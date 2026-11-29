@@ -218,7 +218,7 @@ export class GigiAvatar {
     const still = new Image();
     this.still = still;
     if (!this.solo || !this.soloStill()) still.src = this.dir + 'base.webp';
-    still.alt = 'Gigi the giraffe';
+    still.alt = 'Gigi the Grateful';
     still.className = 'gigi-still';
     r.appendChild(still);
     // clips made before load (solo has the manifest from the start page, so an early attribute can preload one)
