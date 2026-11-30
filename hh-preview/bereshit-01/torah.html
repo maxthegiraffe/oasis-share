@@ -84,6 +84,16 @@ const K = {gold: [226, 180, 72], cream: [240, 226, 190], white: [248, 244, 232],
   pale: [214, 226, 230], sky1: [150, 196, 226], sky2: [96, 150, 206], cloud: [246, 244, 238], mud1: [150, 118, 86], mud2: [132, 100, 70],
   ochre: [214, 158, 78], terra: [186, 86, 50], ochre_d: [178, 124, 60], g1: [92, 150, 72], g2: [70, 124, 58], g3: [120, 170, 86], yellow: [234, 200, 72], red: [196, 52, 44], orange: [226, 128, 48]};
 const PATCH = [0.15, 0.42, 0.68, 0.88];
+function energy(t) {   // 1 through the song's high-energy sections (bass in), a breath outside them
+  let e = 0.18; for (const [a, b] of (TL.energy || [])) e = Math.max(e, Math.min(sm(a - 0.05, a + 0.25, t), 1 - sm(b - 0.3, b + 0.1, t)));
+  return e;
+}
+function beatPulse(t) { const kt = t - V.lastKick(t); return kt < 0 || kt > 1 ? 0 : energy(t) * Math.exp(-kt * 7); }
+function hue(hd, s = 0.8, l = 0.62) {   // hsl -> rgb, for the rainbow
+  hd = ((hd % 360) + 360) % 360 / 360; const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  const f = x => { x = (x + 1) % 1; return x < 1 / 6 ? p + (q - p) * 6 * x : x < 0.5 ? q : x < 2 / 3 ? p + (q - p) * (2 / 3 - x) * 6 : p; };
+  return [f(hd + 1 / 3) * 255, f(hd) * 255, f(hd - 1 / 3) * 255];
+}
 function evening(t) {   // 0..1 dusk while an evening lasts; each morning sweeps it away from below, on the drop
   let d = 0; (EVS.evening || []).forEach((e, n) => { const m = EVS.morning[n]; if (t >= e && t < m) d = Math.max(d, sm(e, e + 3, t)); });
   return d;
@@ -111,6 +121,7 @@ function dynColour(i, t) {   // one scene, transformed day by day: the deep, the
     const crest = ((row % 3) + 3) % 3 === 0;
     let c = crest ? mixc(K.sea1, K.crest, 0.62 + 0.38 * Math.sin(xn * 70 - t * 3.2 + row)) : mixc(row % 3 === 1 ? K.sea1 : K.sea2, K.white, 0.07 + 0.09 * Math.sin(xn * 22 - t * 1.6 + row * 0.7));
     c = mixc(c, [40, 150, 170], 0.18 + 0.18 * Math.sin(t * 0.23 + xn * 3));
+    c = mixc(c, hue(h * 360 + t * 50, 0.8, 0.82), 0.6 * Math.pow(Math.max(0, Math.sin(t * 6 + h * 70)), 16) * (0.4 + energy(t)));   // glimmer
     return bright ? c : mixc(c, [34, 52, 84], 0.3);
   };
   const deep = () => {
@@ -129,9 +140,14 @@ function dynColour(i, t) {   // one scene, transformed day by day: the deep, the
       const dx = (xn - 0.5) * IW, dy = (yn + 0.06) * IH, dd = Math.hypot(dx, dy);
       if (t > C.glow && t < C.light && dd < 30 + 160 * sm(C.glow, C.light, t)) c = mixc(c, K.white, 0.85);
       if (t >= C.light && dd < 1900 * ease((t - C.light) / 1.4) - 40 * h) {
-        const th = Math.atan2(dy, dx);
-        c = dd < 70 ? K.white : (Math.sin(th * 30 + t * 0.85) > 0.1 ? mixc(K.gold, [236, 150, 70], 0.5 + 0.5 * Math.sin(t * 0.5 + dd / 140)) : mixc(K.cream, [250, 236, 200], 0.5 + 0.5 * Math.sin(t * 0.7 - dd / 160)));
-        if (xn > 0.5 && t > C.separate + (xn - 0.5) * 2.4) { c = K.night; if (h > 0.93) c = mixc(K.night2, K.white, 0.5 + 0.5 * Math.sin(t * 3 + h * 50)); }
+        const th = Math.atan2(dy, dx), ray = Math.sin(th * 30 + t * 0.85) > 0.1, pl = beatPulse(t);
+        const rb = hue(dd / 5 - t * 110 + th * 60);   // let there be light: white light breaking into a rainbow, flowing outward
+        c = dd < 70 ? K.white : ray ? mixc(rb, K.gold, 0.3) : mixc(rb, K.cream, 0.45);
+        c = mixc(c, K.white, 0.3 * pl + 0.55 * Math.pow(Math.max(0, Math.sin(t * 7 + h * 90)), 14));   // every stone glimmers; the beat lifts them all
+        if (xn > 0.5 && t > C.separate + (xn - 0.5) * 2.4) {
+          c = mixc(K.night, hue(t * 20 + xn * 200, 0.5, 0.32), 0.25);
+          if (h > 0.86) c = mixc(K.night2, hue(h * 360 + t * 60, 0.7, 0.85), 0.5 + 0.5 * Math.sin(t * 4 + h * 50));   // stars, twinkling in colour
+        }
       }
     } else {   // the waters below: the deep until day two, then water rising into view from the bottom
       const D2 = M.DAY[1];
@@ -170,8 +186,8 @@ function inked(i, t, c) {   // the names: these stones turn, right to left, when
   const ink = INK[i]; if (!ink || t <= ink[1]) return c;
   const nm = NAMES_AT[ink[0]], until = nm[6], col = nm[5] === 'ink_red' ? [118, 30, 18] : [252, 246, 228];
   let u = ease((t - ink[1]) / 0.35); if (until && t > until) u *= 1 - ease((t - until) / 0.6);
-  c = mixc(c, col, u); if (t < ink[1] + 1) c = mixc(c, [255, 222, 140], 0.5 * (1 - (t - ink[1])));
-  return c;
+  c = mixc(c, [255, 226, 150], 0.1 * u); if (t < ink[1] + 1) c = mixc(c, [255, 222, 140], 0.5 * (1 - (t - ink[1])));
+  return c;   // the name itself is drawn above, in clean letters (Max: names in stone were illegible)
 }
 function hitCentre(hk) {
   const [IX, IY, IW, IH] = M.scene, [dcx, dcy, , dr1] = M.dome, cxm = IX + IW / 2;
@@ -193,15 +209,31 @@ function decode(v) {
   return {band: (t, b) => { const f = t * v.fps - 0.5, i = Math.floor(f), r = f - i; return at(i, b) * (1 - r) + at(i + 1, b) * r; },
     lastKick: t => { let lo = 0, hi = KK.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (KK[m] <= t) { k = m; lo = m + 1; } else hi = m - 1; } return k < 0 ? -1e9 : KK[k]; }};
 }
+function drawNames(t) {   // the names, as God gives them: crisp letters with their vowels, written right to left, drawn last so nothing washes over them
+  const VOC = ['יוֹם', 'לָיְלָה', 'שָׁמָיִם', 'אֶרֶץ', 'יַמִּים'];
+  NAMES_AT.forEach(([w, nx, ny, size, when, ink, until], n) => {
+    if (t < when) return;
+    let a = 1; if (until && t > until) a = 1 - ease((t - until) / 0.6); if (a <= 0) return;
+    const px = Math.round(size * 1.05), u = ease((t - when) / 0.9), pop = 1 + 0.1 * Math.exp(-(t - when) * 5), red = ink === 'ink_red';
+    cx.save(); cx.translate(nx, ny); cx.scale(pop, pop); cx.globalAlpha = a;
+    cx.font = `700 ${px}px ${SERIF}`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.direction = 'rtl';
+    const tw = cx.measureText(VOC[n]).width;
+    cx.beginPath(); cx.rect(tw / 2 + 30 - (tw + 60) * u, -px, (tw + 60) * u + 10, px * 2); cx.clip();   // revealed right to left
+    cx.lineJoin = 'round'; cx.lineWidth = px * 0.13; cx.strokeStyle = red ? 'rgba(255,248,232,.97)' : 'rgba(16,20,52,.92)'; cx.strokeText(VOC[n], 0, 0);
+    cx.fillStyle = red ? '#7a1e10' : '#fff8e6'; cx.fillText(VOC[n], 0, 0);
+    if (t < when + 1.2) { cx.globalAlpha = a * 0.6 * (1 - (t - when) / 1.2); cx.fillStyle = '#ffd98a'; cx.fillText(VOC[n], 0, 0); }   // a moment of gold as it is named
+    cx.direction = 'ltr'; cx.restore();
+  });
+}
 function world(t) {
   layTo(t);
   let hk = null; for (const hh of TL.hits) if (hh.t <= t) hk = hh;
   const ht = hk ? t - hk.t : 99, big = hk && hk.p >= 0.85, hc = hk ? hitCentre(hk) : [1680, 640];
-  const lk = V.lastKick(t), kt = t - lk, loud = V.band(t, 0) > 0.55 && t > TL.song.drop - 0.05;
+  const lk = V.lastKick(t), kt = t - lk, loud = energy(t) > 0.5, pl = beatPulse(t);
   let [cxm, cym, zm] = camAt(t);
   const lean = hk ? Math.exp(-Math.max(0, ht - 0.4) / 3) : 0;
   cxm += 26 * Math.sin(t * 0.11) + 0.12 * lean * (hc[0] - cxm); cym += 16 * Math.sin(t * 0.083 + 1) + 0.1 * lean * (hc[1] - cym);
-  zm *= 1 + 0.022 * Math.sin(t * 0.13) + (big ? 0.06 * Math.exp(-ht * 3.5) : hk ? 0.018 * Math.exp(-ht * 5) : 0) + (loud ? 0.012 * Math.exp(-kt * 9) : 0);
+  zm *= 1 + 0.022 * Math.sin(t * 0.13) + (big ? 0.06 * Math.exp(-ht * 3.5) : hk ? 0.018 * Math.exp(-ht * 5) : 0) + 0.018 * pl;
   const sc = zm * W / 1920;
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = WALL; cx.fillRect(0, 0, W, H);
   cx.setTransform(sc, 0, 0, sc, W / 2 - cxm * sc, H / 2 - cym * sc);
@@ -215,12 +247,24 @@ function world(t) {
   // glints on the loud kicks, prismatic: the little psychedelic energy
   if (lk > 0 && lk !== lastKickSeen && kt < 0.12 && laid > 0) {
     lastKickSeen = lk;
-    for (let n = 0, nn = loud ? 130 : 40; n < nn; n++) { const i = Math.floor(hsh(lk * 97 + n) * laid); const X = T[i * F] / 10, Y = T[i * F + 1] / 10; if (X > vx0 && X < vx1 && Y > vy0 && Y < vy1) GL.push([i, lk, hsh(n + lk)]); }
+    for (let n = 0, nn = Math.round(40 + 200 * energy(t)); n < nn; n++) { const i = Math.floor(hsh(lk * 97 + n) * laid); const X = T[i * F] / 10, Y = T[i * F + 1] / 10; if (X > vx0 && X < vx1 && Y > vy0 && Y < vy1) GL.push([i, lk, hsh(n + lk)]); }
   }
   cx.globalCompositeOperation = 'lighter';
   for (let n = GL.length - 1; n >= 0; n--) {
     const [i, t0, hu] = GL[n], a = 1 - (t - t0) / 0.45; if (a <= 0 || t < t0) { GL.splice(n, 1); continue; }
     tilePath(cx, i); cx.fillStyle = `hsla(${(hu * 360 + t * 40) % 360},90%,62%,${0.7 * a})`; cx.fill();
+  }
+  { const [IX, IY, IW] = M.scene, sx = IX + IW / 2, sy = IY - 30, day1 = 1 - sm(C.firmament - 0.5, C.firmament + 1.5, t), lit = sm(C.light - 0.05, C.light + 0.6, t);
+    const ea = energy(t), ra = lit * (0.05 + 0.1 * ea + 0.22 * pl) * (0.35 + 0.65 * day1);
+    if (ra > 0.003) for (let n = 0; n < 22; n++) {   // god-rays, turning slowly, in rainbow
+      const an = Math.PI * (0.06 + 0.88 * n / 21) + 0.05 * Math.sin(t * 0.3 + n), w = 0.022 + 0.012 * Math.sin(n * 1.7 + t), L = 2400;
+      cx.fillStyle = `hsla(${(n * 17 + t * 40) % 360},90%,70%,${ra})`; cx.beginPath(); cx.moveTo(sx, sy);
+      cx.lineTo(sx + Math.cos(an - w) * L, sy + Math.sin(an - w) * L); cx.lineTo(sx + Math.cos(an + w) * L, sy + Math.sin(an + w) * L); cx.fill();
+    }
+    if (ea > 0.5 && kt < 0.6 && t > C.light) {   // a rainbow ring out of the light on every beat
+      const r = 60 + kt * 1500, a = 0.42 * ea * (1 - kt / 0.6);
+      for (let j = 0; j < 5; j++) { cx.strokeStyle = `hsla(${(j * 60 + t * 90) % 360},95%,65%,${a})`; cx.lineWidth = 14; cx.beginPath(); cx.arc(sx, sy, r + j * 16, 0, Math.PI * 2); cx.stroke(); }
+    }
   }
   // the hit: a ring of light running out through the stones, and a flash on the big ones
   if (hk && ht < 1.8) {
@@ -235,15 +279,16 @@ function world(t) {
   for (let n = 0; n < 3; n++) {
     const px = W * (0.5 + 0.42 * Math.sin(t * (0.07 + 0.02 * n) + n * 2.1)), py = H * (0.4 + 0.3 * Math.sin(t * (0.05 + 0.015 * n) + n * 1.3)), rr = W * 0.42;
     const hue = (t * 9 + n * 120) % 360, g = cx.createRadialGradient(px, py, 0, px, py, rr);
-    g.addColorStop(0, `hsla(${hue},85%,62%,${(0.42 + 0.18 * (loud ? 1 : 0)) * sm(4, 18, t)})`); g.addColorStop(1, `hsla(${hue},85%,62%,0)`);
+    g.addColorStop(0, `hsla(${hue},85%,62%,${(0.3 + 0.15 * energy(t)) * sm(4, 18, t)})`); g.addColorStop(1, `hsla(${hue},85%,62%,0)`);
     cx.fillStyle = g; cx.fillRect(0, 0, W, H);
   }
   cx.globalCompositeOperation = 'screen';
-  { const bar = 4 * TL.song.beat, u = (((t - TL.song.drop) % bar) + bar) % bar / bar, bx = -0.35 * W + u * 1.7 * W, a = (loud ? 0.16 : 0.08) * Math.sin(Math.PI * u);
+  { const bar = 4 * TL.song.beat, u = (((t - TL.song.drop) % bar) + bar) % bar / bar, bx = -0.35 * W + u * 1.7 * W, a = (0.07 + 0.14 * energy(t)) * Math.sin(Math.PI * u);
     const g = cx.createLinearGradient(bx - W * 0.18, 0, bx + W * 0.18, H * 0.2); g.addColorStop(0, 'rgba(255,236,200,0)'); g.addColorStop(0.5, `rgba(255,236,200,${a})`); g.addColorStop(1, 'rgba(255,236,200,0)');
     cx.fillStyle = g; cx.fillRect(0, 0, W, H); }
   cx.globalCompositeOperation = 'source-over';
-  if (big && ht < 0.6) { cx.fillStyle = `rgba(255,248,230,${0.5 * hk.p * Math.exp(-ht * 7)})`; cx.fillRect(0, 0, W, H); }
+  cx.setTransform(sc, 0, 0, sc, W / 2 - cxm * sc, H / 2 - cym * sc); drawNames(t); cx.setTransform(1, 0, 0, 1, 0, 0);
+  if (big && ht < 0.9) { cx.fillStyle = `rgba(255,248,230,${(hk.kind === 'light' ? 0.8 : 0.5) * hk.p * Math.exp(-ht * (hk.kind === 'light' ? 4 : 7))})`; cx.fillRect(0, 0, W, H); }
 }
 
 /* ---------- the words: Hebrew and English together, one word a beat; the verse in English after it ---------- */
@@ -326,7 +371,8 @@ function overlay(t) {
 }
 function draw(t) { world(t); cx.globalAlpha = 1; overlay(t); }
 window.ready = (async () => {
-  const [tl, viz, tiles] = await Promise.all([fetch(`tl/${q.get('tl')}.json`).then(r => r.json()), fetch(`viz/${q.get('viz')}.json`).then(r => r.json()), fetch(`tl/${q.get('tl')}-tiles.json`).then(r => r.json())]);
+  const nc = {cache: 'no-store'};   // always the latest timeline and stones, never a stale copy
+  const [tl, viz, tiles] = await Promise.all([fetch(`tl/${q.get('tl')}.json`, nc).then(r => r.json()), fetch(`viz/${q.get('viz')}.json`, nc).then(r => r.json()), fetch(`tl/${q.get('tl')}-tiles.json`, nc).then(r => r.json())]);
   TL = tl; V = decode(viz); M = tiles; T = M.T; F = M.F; NT = T.length / F; PALS = M.PAL; RELAY = M.relays; INK = M.INK || {}; NAMES_AT = M.NAMES_AT || [];
   FLOOR.width = M.W; FLOOR.height = M.H; resetFloor();
   for (const e of TL.events) { EV[e.cue] ??= e.t; (EVS[e.cue] ||= []).push(e.t); }
