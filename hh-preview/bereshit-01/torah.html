@@ -148,10 +148,19 @@ function dynColour(i, t) {   // one scene, transformed day by day: the deep, the
           c = mixc(K.night, hue(t * 20 + xn * 200, 0.5, 0.32), 0.25);
           if (h > 0.86) c = mixc(K.night2, hue(h * 360 + t * 60, 0.7, 0.85), 0.5 + 0.5 * Math.sin(t * 4 + h * 50));   // stars, twinkling in colour
         }
+        const M1 = EVS.morning[0];
+        if (t > M1 + 0.7 * (1 - yn / wl0)) {   // the first morning (a drop): day and night become one sunrise over the waters
+          const sr = yn / wl0;
+          let sk = sr > 0.7 ? mixc([255, 196, 120], [255, 150, 112], (sr - 0.7) / 0.3) : sr > 0.35 ? mixc([238, 160, 196], [255, 196, 120], (sr - 0.35) / 0.35) : mixc([132, 156, 236], [238, 160, 196], sr / 0.35);
+          sk = mixc(sk, hue(t * 12 + xn * 120, 0.6, 0.7), 0.12 + 0.08 * Math.sin(t * 0.5 + xn * 5));   // the dawn keeps shifting
+          const sd = Math.hypot((xn - 0.5) * IW, (yn - wl0) * IH); if (sd < 170) sk = mixc(sk, K.white, Math.pow(1 - sd / 170, 0.7));   // the sun's glow on the horizon
+          c = mixc(sk, c, 0.15);
+          c = mixc(c, K.white, 0.22 * pl + 0.45 * Math.pow(Math.max(0, Math.sin(t * 7 + h * 90)), 14));
+        }
       }
     } else {   // the waters below: the deep until day two, then water rising into view from the bottom
-      const D2 = M.DAY[1];
-      c = t < D2 + 3 * (1 - yn) ? deep() : water(rowOf(), kind === 2 && t > C.seas);
+      const D2 = EVS.morning[0];   // the first morning's drop reveals the waters, all at once
+      c = t < D2 + 0.8 * (1 - yn) ? deep() : water(rowOf(), kind === 2 && t > C.seas);
       if (kind === 2 && t >= C.seas && t < C.seas + 0.9 && yn < seaN + 0.04) c = K.crest;   // the wave on the new shore
     }
   } else if (kind === 7) {   // the dome: it lands all at once, white
@@ -166,6 +175,15 @@ function dynColour(i, t) {   // one scene, transformed day by day: the deep, the
         const cxn = ((0.15 + 0.33 * j + 0.02 * t) % 1.2) - 0.1, cyn = 0.12 + 0.08 * j, ddx = (xn - cxn) / 0.07, ddy = (yn - cyn) / 0.045;
         if (ddx * ddx + ddy * ddy < 1 + 0.25 * Math.sin(xn * 90)) s = K.cloud;
       }
+      const M2 = EVS.morning[1], M3 = EVS.morning[2];
+      if (t > M2) {   // the second morning (a drop): a rainbow arcs across the heaven, from the left
+        const [dcx, dcy, dr0] = M.dome, rr = Math.hypot(X - dcx, Y - dcy) / dr0, ang = Math.atan2(dcy - Y, X - dcx) / Math.PI;
+        if (rr > 0.6 && rr < 0.84 && (1 - ang) < (t - M2) / 1.1) s = mixc(s, hue(275 * (1 - (rr - 0.6) / 0.24) + 8 * Math.sin(t * 0.6), 0.85, 0.6), 0.72 + 0.1 * Math.sin(t * 2 + rr * 20));
+      }
+      if (t > M3) {   // the third morning (a drop): golden hour
+        s = mixc(s, [255, 194, 138], 0.38 * clamp((t - M3) / 0.8, 0, 1) * (0.4 + 0.6 * yn / wl0));
+        const sd = Math.hypot((xn - 0.5) * IW, (yn - wl) * IH); if (sd < 150) s = mixc(s, [255, 246, 214], Math.pow(1 - sd / 150, 0.7));
+      }
       return s;
     };
     if (kind === 4 && t > C.land && t > C.land + 0.8 * (seaN - yn) / Math.max(0.05, seaN - 0.4)) {   // dry land, golden as it rises; named, green fields
@@ -174,6 +192,9 @@ function dynColour(i, t) {   // one scene, transformed day by day: the deep, the
       if (t > C.seas + 0.9 * xn) c = depth < 34 ? [[120, 176, 84], [140, 190, 92], [104, 160, 76]][(band + 3) % 3] : [[226, 168, 88], [204, 118, 70], [232, 190, 112]][(band + 3) % 3];
       (EVS.sprout || []).forEach((sp, n) => { const rad = 0.5 * ease((t - sp) / 3); if (t > sp && Math.abs(xn - PATCH[n]) < rad + 0.04 * h && depth < 22 + 12 * h) c = h < 0.4 ? K.g1 : h < 0.75 ? K.g2 : K.g3; });
       if ((EVS.sprout || []).some((sp, n) => t > sp && Math.abs(xn - PATCH[n]) < 0.5 * ease((t - sp) / 3)) && depth < 22 && h > 0.9) c = h > 0.95 ? K.red : K.yellow;
+      const M3 = EVS.morning[2];
+      if (t > M3 + 0.9 * Math.abs(xn - 0.5) && depth < 40 && h > 0.72) c = h > 0.9 ? K.red : h > 0.82 ? K.yellow : h > 0.77 ? [240, 140, 196] : [250, 250, 240];   // the third morning: the fields burst into flower
+      if (t > M3) c = mixc(c, [255, 200, 140], 0.2);
     } else c = yn < wl ? skyC() : water(rowOf(), false);
   }
   const dk = evening(t);
@@ -213,7 +234,7 @@ function drawNames(t) {   // the names, as God gives them: crisp letters with th
   const VOC = ['יוֹם', 'לָיְלָה', 'שָׁמָיִם', 'אֶרֶץ', 'יַמִּים'];
   NAMES_AT.forEach(([w, nx, ny, size, when, ink, until], n) => {
     if (t < when) return;
-    let a = 1; if (until && t > until) a = 1 - ease((t - until) / 0.6); if (a <= 0) return;
+    let a = 1 - sm(TL.meaningLabel.t0 - 0.4, TL.meaningLabel.t0 + 0.6, t); if (until && t > until) a *= 1 - ease((t - until) / 0.6); if (a <= 0) return;
     const px = Math.round(size * 1.05), u = ease((t - when) / 0.9), pop = 1 + 0.1 * Math.exp(-(t - when) * 5), red = ink === 'ink_red';
     cx.save(); cx.translate(nx, ny); cx.scale(pop, pop); cx.globalAlpha = a;
     cx.font = `700 ${px}px ${SERIF}`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.direction = 'rtl';
@@ -255,23 +276,28 @@ function world(t) {
     tilePath(cx, i); cx.fillStyle = `hsla(${(hu * 360 + t * 40) % 360},90%,62%,${0.7 * a})`; cx.fill();
   }
   { const [IX, IY, IW] = M.scene, sx = IX + IW / 2, sy = IY - 30, day1 = 1 - sm(C.firmament - 0.5, C.firmament + 1.5, t), lit = sm(C.light - 0.05, C.light + 0.6, t);
-    const ea = energy(t), ra = lit * (0.05 + 0.1 * ea + 0.22 * pl) * (0.35 + 0.65 * day1);
+    const quiet = 1 - 0.75 * sm(TL.meaningLabel.t0 - 0.5, TL.meaningLabel.t0 + 1, t), ea = energy(t), ra = lit * (0.025 + 0.04 * ea + 0.07 * pl) * (0.35 + 0.65 * day1) * quiet;
     if (ra > 0.003) for (let n = 0; n < 22; n++) {   // god-rays, turning slowly, in rainbow
       const an = Math.PI * (0.06 + 0.88 * n / 21) + 0.05 * Math.sin(t * 0.3 + n), w = 0.022 + 0.012 * Math.sin(n * 1.7 + t), L = 2400;
       cx.fillStyle = `hsla(${(n * 17 + t * 40) % 360},90%,70%,${ra})`; cx.beginPath(); cx.moveTo(sx, sy);
       cx.lineTo(sx + Math.cos(an - w) * L, sy + Math.sin(an - w) * L); cx.lineTo(sx + Math.cos(an + w) * L, sy + Math.sin(an + w) * L); cx.fill();
     }
     if (ea > 0.5 && kt < 0.6 && t > C.light) {   // a rainbow ring out of the light on every beat
-      const r = 60 + kt * 1500, a = 0.42 * ea * (1 - kt / 0.6);
+      const r = 60 + kt * 1500, a = 0.3 * ea * (1 - kt / 0.6) * quiet;
       for (let j = 0; j < 5; j++) { cx.strokeStyle = `hsla(${(j * 60 + t * 90) % 360},95%,65%,${a})`; cx.lineWidth = 14; cx.beginPath(); cx.arc(sx, sy, r + j * 16, 0, Math.PI * 2); cx.stroke(); }
     }
   }
   // the hit: a ring of light running out through the stones, and a flash on the big ones
-  if (hk && ht < 1.8) {
-    const r = 40 + ht * (big ? 900 : 520), a = (1 - ht / 1.8) * hk.p;
-    const g = cx.createRadialGradient(hc[0], hc[1], Math.max(0, r - 70), hc[0], hc[1], r + 30);
-    g.addColorStop(0, 'rgba(255,214,140,0)'); g.addColorStop(0.6, `rgba(255,214,140,${0.55 * a})`); g.addColorStop(1, 'rgba(255,214,140,0)');
-    cx.fillStyle = g; cx.beginPath(); cx.arc(hc[0], hc[1], r + 30, 0, Math.PI * 2); cx.fill();
+  const HL = hk && hk.kind === 'final' ? 3.2 : 1.8;
+  if (hk && ht < HL) {
+    const r = 40 + ht * (big ? 900 : 520), a = (1 - ht / HL) * hk.p;
+    if (hk.kind === 'dawn' || hk.kind === 'final' || hk.kind === 'light') {   // a rainbow shockwave
+      for (let j = 0; j < 6; j++) { cx.strokeStyle = `hsla(${j * 55 + t * 60},95%,64%,${(hk.kind === 'final' ? 0.38 : 0.55) * a})`; cx.lineWidth = hk.kind === 'final' ? 26 : 20; cx.beginPath(); cx.arc(hc[0], hc[1], Math.max(1, r - j * (hk.kind === 'final' ? 30 : 20)), 0, Math.PI * 2); cx.stroke(); }
+    } else {
+      const g = cx.createRadialGradient(hc[0], hc[1], Math.max(0, r - 70), hc[0], hc[1], r + 30);
+      g.addColorStop(0, 'rgba(255,214,140,0)'); g.addColorStop(0.6, `rgba(255,214,140,${0.55 * a})`); g.addColorStop(1, 'rgba(255,214,140,0)');
+      cx.fillStyle = g; cx.beginPath(); cx.arc(hc[0], hc[1], r + 30, 0, Math.PI * 2); cx.fill();
+    }
   }
   cx.globalCompositeOperation = 'source-over';
   cx.setTransform(1, 0, 0, 1, 0, 0);
@@ -361,7 +387,9 @@ function overlay(t) {
   if (vs) drawVerse(vs, t);
   for (const m of TL.meaning) {
     const en = balance(m.en, `400 ${Math.round(40 * S)}px ${SERIF}`, 1400 * S);
-    centreBlock([{text: ML.text, mono: true, px: Math.round(18 * S), c: ACC, h: 52 * S}, {text: m.he, font: `500 ${Math.round(74 * S)}px ${SERIF}`, c: ACC, h: 104 * S, rtl: true},
+    const [lvHe, ...lvEn] = (m.label || ML.text).split(' · ');
+    centreBlock([{text: lvHe, font: `700 ${Math.round(46 * S)}px ${SERIF}`, c: '#8c2a1e', h: 58 * S, rtl: true}, {text: lvEn.join(' · '), mono: true, px: Math.round(16 * S), c: DIM, h: 44 * S},
+      {text: m.he, font: `500 ${Math.round(74 * S)}px ${SERIF}`, c: ACC, h: 104 * S, rtl: true},
       ...en.map(l => ({text: l, font: `400 ${Math.round(40 * S)}px ${SERIF}`, c: BONE, h: 56 * S})), {text: m.src, mono: true, px: Math.round(16 * S), c: DIM, h: 50 * S}], t, m.t0, m.t1);
   }
   credits(t);

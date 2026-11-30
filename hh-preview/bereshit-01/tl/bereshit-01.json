@@ -338,33 +338,44 @@
  ],
  "meaning": [
   {
-   "he": "בַּעֲשָׂרָה מַאֲמָרוֹת נִבְרָא הָעוֹלָם",
-   "en": "The world was created with ten sayings. Everything you just watched is made of words.",
-   "src": "Mishnah · Pirkei Avot 5:1",
-   "t0": 183.505,
-   "t1": 196.435
+   "label": "פְּשָׁט · Pshat · the story",
+   "he": "יְהִי אוֹר",
+   "en": "Out of darkness and deep water, light comes first. Then each thing is separated, given its name, and seen as good.",
+   "src": "Genesis 1:1–13",
+   "t0": 183.074,
+   "t1": 193.202
   },
   {
-   "he": "יְהִי רָקִיעַ",
-   "en": "The Baal Shem Tov taught: the words “let there be a firmament” never stopped. They stand inside the sky right now, giving it life.",
-   "src": "The Baal Shem Tov, in Tanya, Shaar HaYichud VehaEmunah 1",
-   "t0": 205.701,
+   "label": "רֶמֶז · Remez · the hint",
+   "he": "בְּרֵאשִׁית · שִׁיר תָּאֵב",
+   "en": "Rearrange the letters of the first word, Bereshit, and they spell shir ta’ev: a song of longing. The world begins as a song.",
+   "src": "Tikkunei Zohar 10",
+   "t0": 193.849,
+   "t1": 204.839
+  },
+  {
+   "label": "דְּרָשׁ · Drash · the teaching",
+   "he": "סָתוּם מִכָּל צְדָדָיו וּפָתוּחַ מִלְּפָנָיו",
+   "en": "Why does it all begin with the letter ב? It is closed on every side and open only forward. Every beginning opens ahead.",
+   "src": "Midrash · Bereshit Rabbah 1:10",
+   "t0": 205.486,
    "t1": 216.476
   },
   {
-   "he": "לְעוֹלָם ה׳ דְּבָרְךָ נִצָּב בַּשָּׁמָיִם",
-   "en": "Forever, God, Your word stands in the heavens.",
-   "src": "Psalms 119:89",
+   "label": "סוֹד · Sod · the secret",
+   "he": "צִמְצוּם",
+   "en": "Before anything was, one infinite light filled everything. To make room for a world, it drew itself in. Creation begins with making space.",
+   "src": "Kabbalah · the Arizal, Etz Chaim 1:2",
    "t0": 216.907,
-   "t1": 226.82
+   "t1": 227.682
   }
  ],
  "meaningLabel": {
   "t0": 182.43,
-  "text": "The spiritual meaning"
+  "text": "PaRDeS · four ways to read it"
  },
  "credits": {
-  "t0": 227.12,
+  "t0": 227.98,
   "title": "Sources",
   "lines": [
    [
@@ -372,20 +383,20 @@
     "Genesis 1:1–13"
    ],
    [
-    "Mishnah",
-    "Pirkei Avot 5:1"
+    "Remez",
+    "Tikkunei Zohar 10"
    ],
    [
-    "Chassidut",
-    "The Baal Shem Tov, in Tanya, Shaar HaYichud VehaEmunah 1"
+    "Drash",
+    "Bereshit Rabbah 1:10"
    ],
    [
-    "Psalms",
-    "119:89"
+    "Sod",
+    "Rabbi Isaac Luria (the Arizal), Etz Chaim 1:2"
    ],
    [
     "Texts",
-    "Hebrew from Sefaria · English verses: JPS 1917 · word by word: Hebrew House"
+    "Hebrew from Sefaria · English verses: JPS 1917 · Hebrew House"
    ],
    [
     "Music",
