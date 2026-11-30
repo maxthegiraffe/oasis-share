@@ -21,208 +21,190 @@ body.live #script .he{direction:rtl;text-align:right;color:#f2a93b;font-size:22p
 body.live #script .en{font-size:17px;line-height:1.45}
 body.live #script .src{font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(243,231,209,.55)}
 </style></head>
-<body><canvas id="gl"></canvas><canvas id="out"></canvas><script>
+<body><canvas id="out"></canvas><script>
 /* Hebrew House Torah video: the text verse by verse, the Hebrew with its English below, over an ancient floor mosaic that is laid
    and lives as the words are said. ?tl=<timeline id>&viz=<music map>&w=1920&h=1080 [&live=1&audio=<mp3>]
    Same window API as hhvid.html (ready, setWindow, go, at, planInfo), so render.mjs can render it once Max approves. */
 const q = new URLSearchParams(location.search), W = +(q.get('w') || 1920), H = +(q.get('h') || 1080), S = W / 1920;
-const gl = document.getElementById('gl'), out = document.getElementById('out'); out.width = W; out.height = H; gl.width = W; gl.height = H;
+const out = document.getElementById('out'); out.width = W; out.height = H;
 const cx = out.getContext('2d');
-const ACC = '#f2a93b', BONE = '#f3e7d1', DIM = 'rgba(243,231,209,.62)', SERIF = "'Frank Ruhl Libre', Georgia, serif", MONO = "'IBM Plex Mono', ui-monospace, monospace";
+const ACC = '#7a2416', BONE = '#2b241c', DIM = 'rgba(70,58,44,.75)', SERIF = "'Frank Ruhl Libre', Georgia, serif", MONO = "'IBM Plex Mono', ui-monospace, monospace";
 let TL = null, V = null, T0 = 0, DUR = 0;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u;
 const sm = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
 const fade = (t, a, b, f = 0.5) => Math.max(0, Math.min(1, (t - a) / f, (b - t) / f));
 
-/* ---------- the mosaic: one stone per cell, painted by the story every frame ---------- */
-const CW = 256, CH = 144, N = CW * CH, CELL = new Uint8Array(N * 4), R1 = new Float32Array(N), R2 = new Float32Array(N);
-let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-for (let k = 0; k < N; k++) { R1[k] = rnd(); R2[k] = rnd(); }
-const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-const P = Object.fromEntries(Object.entries({
-  bed: '#000000', dark: '#14161b', dark2: '#191c23', gold: '#e0b04a', cream: '#efe2c0', white: '#fbf6e8', amber: '#f2a93b',
-  night: '#1c2347', dusk: '#3a2a5a', rose: '#c0624a', sky: '#4f7fae', skylow: '#a9c8de', pale: '#dfe8ec', cloud: '#f1ede4', cloud2: '#d8dde2',
-  w0a: '#1a2a40', w0b: '#121d2e', w0c: '#3e5670', w1a: '#2f6a96', w1b: '#1f4b73', w1c: '#e8f1f5', w1d: '#14365a',
-  mud: '#6e5236', mud2: '#5e452d', ochre: '#b8894a', ochre2: '#cfa45a', terra: '#a4532f', sand: '#dcc48e',
-  green: '#5f8a3f', green2: '#72a048', green3: '#47702f', leaf: '#3a5f28', flower: '#e8c440', flower2: '#d4553a',
-  trunk: '#6b4423', trunk2: '#57381c', fruit: '#c8382a', fruit2: '#e9812a', wind: '#cfd6dc', windg: '#f0cd7a', red: '#6e2a1e', black: '#1d1a17'}).map(([k, v]) => [k, hex(v)]));
-const mix = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+/* ---------- the floor: stones laid one by one, like the giraffe mosaic (grateful.gg/mosaic) ----------
+   tiles.json (tessellate.py): every stone's place, angle, size, colour, kind and the moment it is laid. Static stones are
+   drawn once onto the floor canvas; the living ones (the roundel, the seas, the skies, the land, the crowns) are
+   coloured every frame, so the drops turn them, the way the giraffe's portal stones turned. */
+let M = null, T = null, F = 11, NT = 0, PALS = [], RELAY = [];
+const FLOOR = document.createElement('canvas'), fx = FLOOR.getContext('2d');
+const BED = '#8a8173', WALL = '#2a2622';
+let laid = 0, relayAt = 0, lastLaid = -1, DYN = [], dead = new Set();
 let EV = {}, EVS = {}, C = {};
-const ev = n => (EV[n] ?? 1e9), A = 16 / 9, ease = u => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
-const back = u => { u = clamp(u, 0, 1); const c = 2.2; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };   // overshoot, then settle
-const TREES = [[0.08, 0.12, 0.045], [0.2, 0.15, 0.056], [0.34, 0.11, 0.04], [0.63, 0.14, 0.05], [0.77, 0.12, 0.047], [0.91, 0.15, 0.052]];
+const ev = n => (EV[n] ?? 1e9), ease = u => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
+const hsh = i => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); };
+const rgb = (c, f = 1) => `rgb(${Math.min(255, c[0] * f) | 0},${Math.min(255, c[1] * f) | 0},${Math.min(255, c[2] * f) | 0})`;
+const mixc = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+function tilePath(c, i) {
+  const k = i * F, x = T[k] / 10, y = T[k + 1] / 10, a = T[k + 2] / 1000, w = T[k + 3] / 10, h = T[k + 4] / 10, ca = Math.cos(a), sa = Math.sin(a);
+  const cs = [-w / 2, -h / 2, w / 2, -h / 2, w / 2, h / 2, -w / 2, h / 2];
+  c.beginPath();
+  for (let j = 0; j < 4; j++) {
+    const dx = cs[j * 2] + (hsh(i * 4 + j) - 0.5) * 1.1, dy = cs[j * 2 + 1] + (hsh(i * 4 + j + 7) - 0.5) * 1.1;
+    const px = x + dx * ca - dy * sa, py = y + dx * sa + dy * ca; j ? c.lineTo(px, py) : c.moveTo(px, py);
+  }
+  c.closePath();
+}
+function clearRelay(r) {
+  fx.fillStyle = BED; fx.beginPath();
+  if (r.shape === 'rect') fx.rect(r.x, r.y, r.w, r.h);
+  else if (r.shape === 'ellipse') fx.ellipse(r.cx, r.cy, r.rx, r.ry, 0, 0, Math.PI * 2);
+  else if (r.shape === 'frame') { fx.rect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0); fx.rect(r.x0 + r.w, r.y0 + r.w, r.x1 - r.x0 - 2 * r.w, r.y1 - r.y0 - 2 * r.w); }
+  fx.fill(r.shape === 'frame' ? 'evenodd' : 'nonzero');
+  const inside = (x, y) => r.shape === 'rect' ? x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h
+    : r.shape === 'ellipse' ? ((x - r.cx) / r.rx) ** 2 + ((y - r.cy) / r.ry) ** 2 <= 1 : false;
+  for (const i of DYN) if (inside(T[i * F] / 10, T[i * F + 1] / 10)) dead.add(i);   // the living stones under a new figure are lifted
+}
+function resetFloor() { fx.fillStyle = BED; fx.fillRect(0, 0, FLOOR.width, FLOOR.height); laid = 0; relayAt = 0; DYN = []; dead = new Set(); }
+function layTo(t) {
+  if (t < lastLaid - 0.001) resetFloor();
+  while (laid < NT && T[laid * F + 8] / 100 <= t) {
+    const tt = T[laid * F + 8] / 100;
+    while (relayAt < RELAY.length && RELAY[relayAt].t <= tt) clearRelay(RELAY[relayAt++]);
+    if (T[laid * F + 7] === 0) { tilePath(fx, laid); fx.fillStyle = rgb(PALS[T[laid * F + 5]], 1 + T[laid * F + 6] / 1000); fx.fill(); } else DYN.push(laid);
+    laid++;
+  }
+  while (relayAt < RELAY.length && RELAY[relayAt].t <= t) clearRelay(RELAY[relayAt++]);
+  lastLaid = t;
+}
+const K = {gold: [226, 180, 72], cream: [240, 226, 190], white: [248, 244, 232], dark1: [26, 30, 48], dark2: [52, 62, 92], silver: [214, 222, 228],
+  night: [44, 52, 104], night2: [62, 70, 130], dusk: [112, 78, 138], rose: [214, 128, 104], sea1: [70, 126, 184], sea2: [46, 92, 148], crest: [236, 242, 246],
+  pale: [214, 226, 230], sky1: [150, 196, 226], sky2: [96, 150, 206], cloud: [246, 244, 238], mud1: [150, 118, 86], mud2: [132, 100, 70],
+  ochre: [214, 158, 78], terra: [186, 86, 50], ochre_d: [178, 124, 60], g1: [92, 150, 72], g2: [70, 124, 58], g3: [120, 170, 86], yellow: [234, 200, 72], red: [196, 52, 44], orange: [226, 128, 48]};
 const PATCH = [0.15, 0.42, 0.68, 0.88];
-const CLOUDS = [[0.1, 0.2, 0.06], [0.45, 0.15, 0.05], [0.75, 0.23, 0.07], [1.05, 0.13, 0.05]];
-const hill = x => 0.41 - 0.04 * Math.sin(x * 6.28 * 1.2 + 0.4) - 0.02 * Math.sin(x * 6.28 * 2.7 + 1.0);
-function surface(t) { return lerp(0.4, 0.535, sm(C.gather, C.land - 0.2, t)); }
-function duskAt(t, y, hz) {   // evening darkens the sky slowly; morning sweeps it bright from the horizon up, on the drop
-  let d = 0; const E = EVS.evening || [], M = EVS.morning || [];
-  E.forEach((e, i) => { const m = M[i]; if (t >= e && t < m) d = Math.max(d, sm(e, e + 3, t)); else if (t >= m && t < m + 0.7) { if ((hz - y) / hz > (t - m) / 0.7) d = 1; } });
+function evening(t) {   // 0..1 dusk while an evening lasts; each morning sweeps it away from below, on the drop
+  let d = 0; (EVS.evening || []).forEach((e, n) => { const m = EVS.morning[n]; if (t >= e && t < m) d = Math.max(d, sm(e, e + 3, t)); });
   return d;
 }
-function waterAt(x, y, t, surf, bright, turb) {   // the classic mosaic wave scroll: rows of scallops with a white crest, drifting
-  const rh = 0.056, ry = (y - surf) / rh, r = Math.floor(ry), f = ry - r, dir = r % 2 ? 1 : -1;
-  const arc = Math.abs(Math.sin(Math.PI * (x * 5 + r * 0.5 + dir * t * (0.06 + 0.12 * turb))));
-  const crest = 0.1 + (0.78 + 0.1 * turb) * (1 - arc), deep = clamp(r / 7, 0, 1);
-  if (f > crest - 0.09 && f < crest + 0.09) return bright ? P.w1c : P.w0c;
-  const c = bright ? (f < crest ? P.w1a : P.w1b) : (f < crest ? P.w0a : P.w0b);
-  return mix(c, bright ? P.w1d : P.dark, deep * 0.55);
+function morning(t, yn) {   // 0..1 the gold of a sunrise passing over a stone at height yn (0 top, 1 bottom)
+  let g = 0; (EVS.morning || []).forEach(m => { const u = (t - m) / 0.7; if (u >= 0 && u < 2.2) { const front = 1 - u; if (yn > front) g = Math.max(g, (1 - (u - 0) / 2.2)); } });
+  return g;
 }
-function paint(t) {
-  const surf = surface(t), lit = t >= C.light, litR = lit ? 1.7 * ease((t - C.light) / 1.4) : -1, turb = sm(C.tohu, C.tohu + 2, t) * (1 - sm(C.light, C.light + 5, t));
-  const seaBright = t >= C.seas, rise = t >= C.land ? back((t - C.land) / 0.75) : 0, heaven = sm(C.heaven, C.heaven + 1.6, t), bloomX = (t - C.seas) / 0.9;
-  const sprouts = EVS.sprout || [];
-  for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) {
-    const k = j * CW + i, x = (i + 0.5) / CW, y = (j + 0.5) / CH, r1 = R1[k], r2 = R2[k], o = k * 4;
-    let c = null, laid = 0;
-    const bi = Math.min(i, j, CW - 1 - i, CH - 1 - j);
-    if (bi < 3) {   // the frame: dark red, a sawtooth course, cream; laid clockwise under the title
-      const per = 2 * (CW + CH), s = j === bi ? i : (CW - 1 - i === bi ? CW + j : (CH - 1 - j === bi ? CW + CH + (CW - 1 - i) : 2 * CW + CH + (CH - 1 - j)));
-      if (t > 0.6 + 4.6 * (s / per) + 0.2 * r1) { laid = 1; c = bi === 0 ? P.red : bi === 2 ? P.cream : (((i + j) >> 1) % 2 ? P.black : P.cream); }
-      CELL[o] = c ? c[0] : 0; CELL[o + 1] = c ? c[1] : 0; CELL[o + 2] = c ? c[2] : 0; CELL[o + 3] = laid ? 255 : 0; continue;
+function wasDusk(t, yn) {   // during the sunrise sweep, the stones above the front are still dusk
+  let d = 0; (EVS.morning || []).forEach((m, n) => { const u = (t - m) / 0.7; if (u >= 0 && u < 1 && yn < 1 - u) d = 1; });
+  return d;
+}
+function dynColour(i, t) {
+  const k = i * F, kind = T[k + 7], X = T[k] / 10, Y = T[k + 1] / 10, p1 = T[k + 8 + 1], p2 = T[k + 8 + 2], h = hsh(i);
+  let c, ynorm = 0.5;
+  if (kind === 1) {   // the roundel: the deep, the breath, the first light, day and night divided
+    const [rcx, rcy, rr] = M.roundel, xr = (X - rcx) / rr, yr = (Y - rcy) / rr, r = Math.hypot(xr, yr), th = Math.atan2(yr, xr); ynorm = (yr + 1) / 2;
+    const turb = sm(C.tohu, C.tohu + 2, t) * (1 - sm(C.light, C.light + 4, t));
+    c = mixc(K.dark1, K.dark2, 0.5 + 0.5 * Math.sin(r * 16 - th * 2 + t * (0.5 + 1.6 * turb)));
+    if (t > C.wind && t < C.light + 2.5) { const yc = 0.22 * Math.sin(xr * 3 + t * 0.9); if (Math.abs(yr - yc) < 0.045 && xr < -1 + 2 * (t - C.wind) / 3) c = K.silver; }
+    if (t > C.glow && t < C.light && r < 0.16 * (t - C.glow) / 1.1) c = K.white;
+    const lit = t >= C.light ? 1.15 * ease((t - C.light) / 1.2) : -1;
+    if (r < lit - 0.05 * h) {
+      c = r < 0.12 ? K.white : (Math.sin(th * 24 + t * 0.85) > 0.1 ? K.gold : K.cream);
+      if (xr > 0 && t > C.separate + xr * 1.2) { c = r < 0.12 ? K.cream : K.night; if (h > 0.94) c = mixc(K.night2, K.white, 0.5 + 0.5 * Math.sin(t * 3 + h * 50)); }
     }
-    const hT = rise > 0 ? lerp(0.535, hill(x), rise) : 9, isLand = y >= hT && y < 0.535, sky = y < Math.min(surf, hT);
-    // ---- the deep and the dark: laid in the first bars, the heavens from the top, the earth (all water) from below ----
-    if (sky ? t > C.heavens + 1.6 * Math.hypot((x - 0.5) * A, y) * 0.6 + 0.2 * r1 : t > C.earth + 1.4 * Math.hypot((x - 0.5) * A, 1 - y) * 0.6 + 0.2 * r1) laid = 1;
-    if (!laid) { CELL[o] = CELL[o + 1] = CELL[o + 2] = CELL[o + 3] = 0; continue; }
-    if (sky) {
-      c = P.dark;
-      const d0 = Math.hypot((x - 0.5) * A, y + 0.02);
-      if (t > C.glow && !lit && d0 < 0.02 + 0.1 * sm(C.glow, C.light, t)) c = mix(P.dark, P.white, 1 - d0 / 0.12);
-      if (lit && d0 < litR - 0.04 * r1) {   // the first light: rays from the top, turning slowly
-        const ray = Math.sin(Math.atan2(y + 0.02, (x - 0.5) * A) * 24 + t * 0.25);
-        c = d0 < 0.06 ? P.white : ray > 0.15 ? P.gold : P.cream;
-        if (x > 0.5 && t > C.separate + (x - 0.5) * 1.4) c = P.night;   // and the darkness, divided off
-      }
-      if (t >= C.heaven && (surf - y) / surf < heaven * 1.05) {   // heaven: the sky, swept up from the horizon
-        c = mix(P.skylow, P.sky, clamp((surf - y) / 0.36, 0, 1));
-        for (const [cx0, cy, cr] of CLOUDS) {   // clouds drift
-          const cxn = ((cx0 + 0.012 * (t - C.heaven)) % 1.25) - 0.1, dx = (x - cxn) * A, dy = (y - cy) * 2.6;
-          const cd = Math.min(Math.hypot(dx, dy), Math.hypot(dx - cr * 0.9, dy - 0.02), Math.hypot(dx + cr * 0.9, dy - 0.02));
-          if (cd < cr) c = cd < cr * 0.7 ? P.cloud : P.cloud2;
-        }
-      }
-      if (t > C.divide) {   // the waters above: they lift off the deep and rise to the top
-        const yb = lerp(surf, 0.0, ease((t - C.divide) / 2.6)), top = yb, bot = yb + 0.09;
-        if (y >= top && y < bot) c = waterAt(x, y, t, top, true, 0);
-      }
-      if (t > C.firmament) {   // the firmament: the dome lands all at once, flashing white, then settles
-        const dd = Math.hypot((x - 0.5) * A, y - 1.0);
-        if (Math.abs(dd - 0.73) < 0.018) c = t < C.firmament + 0.35 ? P.white : (r1 < 0.5 ? P.pale : P.skylow);
-      }
-      // the breath of God: silver over the dark water, gold in the sky once there is light
-      if (t > C.wind) for (let n = 0; n < (lit ? 1 : 2); n++) {
-        const yc = (lit ? 0.24 + n * 0.07 : surf - 0.025 - n * 0.03) + 0.025 * Math.sin(x * (4.5 + n) - t * (0.7 + 0.2 * n) + n * 2);
-        if (Math.abs(y - yc) < 0.0075 && x < (t - C.wind) / 4) c = lit ? mix(c, P.windg, 0.8) : P.wind;
-      }
-      const dk = duskAt(t, y, Math.min(surf, 0.535));
-      if (dk > 0) c = mix(c, y > Math.min(surf, 0.5) - 0.07 ? P.rose : P.dusk, dk * 0.85);
-      (EVS.morning || []).forEach(m => { if (t > m && t < m + 1.6 && y > Math.min(surf, 0.5) - 0.05) c = mix(c, P.amber, 0.7 * (1 - (t - m) / 1.6)); });
-    } else if (isLand) {
-      const depth = (y - hT) / 0.12, strata = Math.floor(depth * 7 + 0.3 * Math.sin(x * 9)) % 3;
-      c = x < bloomX ? (depth < 0.1 ? P.ochre2 : [P.ochre, P.terra, P.ochre2][strata]) : (strata ? P.mud : P.mud2);
-      if (y > 0.522) c = x < bloomX ? P.sand : P.mud;
-      // grass, popping on each bass stab, spreading from four patches
-      sprouts.forEach((s, n) => { const rad = 0.42 * ease((t - s) / 3.2); if (t > s && Math.abs((x - PATCH[n]) * A) < rad + 0.04 * r1 && depth < 0.5 + 0.25 * r2) c = r1 < 0.4 ? P.green : r1 < 0.75 ? P.green2 : P.green3; });
-      sprouts.forEach((s, n) => { if (t > s && t < s + 1.2 && Math.abs((x - PATCH[n]) * A) < 0.25 * ease((t - s) / 0.5) && depth < 0.35 && r2 > 0.9) c = r1 < 0.5 ? P.flower : P.flower2; });
-      if (t > sprouts[sprouts.length - 1] + 3 && depth < 0.5 && r2 > 0.965) c = r1 < 0.5 ? P.flower : P.flower2;
-    } else {
-      c = waterAt(x, y, t, surf, seaBright && x < bloomX + 0.3, turb);
-      if (t >= C.seas && t < C.seas + 0.9 && y < surf + 0.035) c = P.w1c;   // the wave crashes on the new shore
-      if (t >= C.land && t < C.land + 0.6 && y < surf + 0.05 && r1 > 0.35) c = P.white;   // spray as the land breaks the surface
-      if (t >= C.firmament && t < C.firmament + 0.5 && y < surf + 0.04) c = P.white;
+  } else if (kind === 2 || kind === 6) {   // the seas and the waters above: wave rows, a crest that glitters along, deeper below
+    const row = p1 % 100, xn = p2 / 1000, p3 = p1 >= 100;
+    const crest = row % 3 === 0;
+    c = crest ? mixc(K.sea1, K.crest, 0.62 + 0.38 * Math.sin(xn * 26 - t * 3.2 + row)) : mixc(row % 3 === 1 ? K.sea1 : K.sea2, K.white, 0.07 + 0.09 * Math.sin(xn * 9 - t * 1.6 + row * 0.7));
+    if (p3 && t < C.seas) c = mixc(c, [34, 52, 84], 0.45);
+    if (p3 && t >= C.seas && t < C.seas + 0.9 && row < 2) c = K.crest;   // the wave crashing on the new shore
+    ynorm = 1;
+  } else if (kind === 3) {   // the skies: pale, then heaven's blue swept up from the dome; clouds drifting
+    const xn = p1 / 1000, yn = p2 / 1000, p2nd = X < 2040; ynorm = yn;
+    const blue = !p2nd || (t > C.heaven && (1 - yn) < (t - C.heaven) / 1.2);
+    c = blue ? mixc(K.sky1, K.sky2, clamp(1 - yn * 1.6, 0, 1)) : K.pale;
+    if (blue) for (let j = 0; j < 3; j++) {
+      const cxn = ((0.1 + 0.38 * j + 0.034 * t) % 1.3) - 0.15, cyn = 0.1 + 0.11 * j, dx = (xn - cxn) / 0.13, dy = (yn - cyn) / 0.05;
+      if (dx * dx + dy * dy < 1 + 0.25 * Math.sin(xn * 40)) c = K.cloud;
     }
-    // the trees: they shoot up on the drop, overshoot, settle and sway; fruit pops, one a beat
-    if (t > C.trees) TREES.forEach(([tx, th, tr], n) => {
-      const g = back((t - C.trees - n * 0.06) / 0.55), base = hill(tx), trunkH = th * g, sway = 0.004 * Math.sin(t * 1.2 + n);
-      if (Math.abs((x - tx) * A) < 0.007 && y <= base + 0.004 && y > base - trunkH) { c = r1 < 0.5 ? P.trunk : P.trunk2; laid = 1; }
-      const cyn = base - trunkH - tr * 0.45 * g, cd = Math.hypot((x - tx - sway) * A, y - cyn);
-      if (g > 0.2 && cd < tr * g) {
-        c = r2 < 0.35 ? P.leaf : r2 < 0.7 ? P.green3 : P.green;
-        if (t > C.fruit + n * TL.song.beat && r1 > 0.9) c = r2 < 0.5 ? P.fruit : P.fruit2;
-      }
-    });
-    CELL[o] = c[0]; CELL[o + 1] = c[1]; CELL[o + 2] = c[2]; CELL[o + 3] = 255;
+  } else if (kind === 4) {   // the land: under the flood, then dry land swept up from the shore, then its true colours, grass and flowers
+    const depth = p1, xn = p2 / 1000, px0 = M.panels[2][0] + 28, yn = (Y - M.panels[2][1] - 28) / 584; ynorm = yn;
+    c = (Math.floor(depth / 10) % 2) ? [44, 74, 116] : [36, 62, 100];
+    if (t > C.land && t > C.land + 0.8 * (1 - (yn - 0.4) / 0.4)) {
+      c = Math.floor(depth / 9) % 2 ? K.mud1 : K.mud2;
+      if (t > C.seas + 0.9 * xn) c = [K.ochre, K.terra, K.ochre_d][Math.floor(depth / 11) % 3];
+      (EVS.sprout || []).forEach((s, n) => { const rad = 0.42 * ease((t - s) / 3); if (t > s && Math.abs(xn - PATCH[n]) < rad + 0.04 * h && depth < 16 + 10 * h) c = h < 0.4 ? K.g1 : h < 0.75 ? K.g2 : K.g3; });
+      if ((EVS.sprout || []).some(s => t > s + 0.2) && depth < 16 && h > 0.9 && (EVS.sprout || []).some((s, n) => t > s && Math.abs(xn - PATCH[n]) < 0.42 * ease((t - s) / 3))) c = h > 0.95 ? K.red : K.yellow;
+    }
+  } else if (kind === 5) {   // the crowns: their greens, then fruit, one a beat
+    c = PALS[T[k + 5]];
+    if (p2 === 1 && t > C.fruit + p1 * TL.song.beat) c = h > 0.5 ? K.red : K.orange;
   }
+  const dk = evening(t) * (kind === 4 || kind === 5 ? 0.45 : 0.8);
+  if (dk > 0) c = mixc(c, ynorm > 0.75 ? K.rose : K.dusk, dk * 0.6);
+  if (wasDusk(t, ynorm)) c = mixc(c, K.dusk, 0.5);
+  const g = morning(t, ynorm); if (g > 0) c = mixc(c, K.gold, 0.45 * g);
+  return rgb(c, 1 + T[k + 6] / 1000);
 }
-
-/* ---------- the stones: WebGL tesserae; the hits (flash, a shockwave through the stones, a colour split) and a pulse on every kick ---------- */
-const VS = `#version 300 es
-in vec2 p; out vec2 v; void main(){ v = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5); gl_Position = vec4(p, 0.0, 1.0); }`;
-const FS = `#version 300 es
-precision highp float; in vec2 v; out vec4 o;
-uniform sampler2D cells; uniform vec2 grid; uniform vec3 cam; uniform float t, bright, flash, split, bass, glint;
-uniform vec4 hit; uniform vec4 pulse;   // xy centre, z radius, w strength
-float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-vec3 hue(float x){ return clamp(abs(mod(x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); }
-vec3 stone(vec2 w, out float a){
-  vec2 g = w * grid, id = floor(g), f = fract(g);
-  vec4 c = texture(cells, (id + 0.5) / grid); a = c.a;
-  vec4 ins = 0.06 + 0.07 * vec4(h(id + 1.3), h(id + 2.1), h(id + 3.7), h(id + 4.9));
-  float d = min(min(f.x - ins.x, 1.0 - ins.y - f.x), min(f.y - ins.z, 1.0 - ins.w - f.y));
-  float px = fwidth(g.x), inside = smoothstep(-px, px, d);
-  vec3 grout = vec3(0.2, 0.18, 0.15) * (0.85 + 0.3 * h(floor(g * 3.0))), bed = vec3(0.07, 0.065, 0.06);
-  vec3 col = c.rgb * (0.9 + 0.18 * h(id + 7.7)) * mix(0.74, 1.0, smoothstep(0.0, 0.16, d)) + 0.04 * smoothstep(0.35, 0.0, f.y);
-  // the stones in the shockwave and the beat pulse lift and catch the light
-  vec2 q = (id + 0.5) / grid;
-  float dh = length((q - hit.xy) * vec2(1.7778, 1.0)), rh = exp(-pow((dh - hit.z) / 0.035, 2.0)) * hit.w;
-  float dp = length((q - pulse.xy) * vec2(1.7778, 1.0)), rp = exp(-pow((dp - pulse.z) / 0.03, 2.0)) * pulse.w;
-  col = mix(col, vec3(1.0, 0.86, 0.55), clamp(rh * 0.75 + rp * 0.35, 0.0, 0.85));
-  float gl = pow(max(0.0, sin(t * 0.9 + h(id) * 60.0)), 26.0) * glint;
-  col += hue(h(id + 9.1) + t * 0.05) * gl * 0.28;
-  float band = exp(-pow(fract(w.x * 0.55 + w.y * 0.35 - t * 0.03) - 0.5, 2.0) * 90.0);
-  col = mix(col, col * (0.7 + 0.6 * hue(w.x * 0.8 + t * 0.04)), band * (0.025 + 0.05 * bass));
-  return mix(grout, c.a > 0.5 ? col : bed, inside);
+const HIT_AT = {};
+function hitCentre(hk) {
+  const [rcx, rcy] = M.roundel, [acx, acy, , ar1] = M.arch, p3 = M.panels[2];
+  return ({light: [rcx, rcy], split: [rcx, rcy], dome: [acx, acy - ar1], rise: [acx, acy - ar1], sky: [1680, 500], land: [2400, 640], bloom: [2400, 620],
+    trees: [2400, 480], fruit: [2400, 440], final: [1680, 640],
+    dawn: hk.t < 70 ? [rcx, rcy + 200] : hk.t < 120 ? [1680, 760] : [2400, 660],
+    sprout: [p3[0] + 28 + 584 * PATCH[(EVS.sprout || []).indexOf(hk.t)], p3[1] + 330]})[hk.kind] || [1680, 640];
 }
-void main(){
-  vec2 w = cam.xy + (v - 0.5) * cam.z; float a;
-  vec3 r = split > 0.0 ? vec3(stone(w + vec2(split, 0.0), a).r, stone(w, a).g, stone(w - vec2(split, 0.0), a).b) : stone(w, a);
-  r *= bright;
-  if (w.x < 0.0 || w.y < 0.0 || w.x > 1.0 || w.y > 1.0) r = vec3(0.04);
-  o = vec4(mix(r, vec3(1.0, 0.97, 0.9), flash), 1.0);
-}`;
-const G = gl.getContext('webgl2', {preserveDrawingBuffer: true, antialias: false});
-const mk = (ty, src) => { const s = G.createShader(ty); G.shaderSource(s, src); G.compileShader(s); if (!G.getShaderParameter(s, G.COMPILE_STATUS)) throw new Error(G.getShaderInfoLog(s)); return s; };
-const PR = G.createProgram(); G.attachShader(PR, mk(G.VERTEX_SHADER, VS)); G.attachShader(PR, mk(G.FRAGMENT_SHADER, FS)); G.linkProgram(PR); G.useProgram(PR);
-G.bindBuffer(G.ARRAY_BUFFER, G.createBuffer()); G.bufferData(G.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), G.STATIC_DRAW);
-const ap = G.getAttribLocation(PR, 'p'); G.enableVertexAttribArray(ap); G.vertexAttribPointer(ap, 2, G.FLOAT, false, 0, 0);
-const U = {}; ['cells', 'grid', 'cam', 't', 'bright', 'flash', 'split', 'bass', 'glint', 'hit', 'pulse'].forEach(k => U[k] = G.getUniformLocation(PR, k));
-const TX = G.createTexture(); G.bindTexture(G.TEXTURE_2D, TX);
-G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, CW, CH, 0, G.RGBA, G.UNSIGNED_BYTE, CELL);
-[G.TEXTURE_MIN_FILTER, G.TEXTURE_MAG_FILTER].forEach(p => G.texParameteri(G.TEXTURE_2D, p, G.NEAREST));
-[G.TEXTURE_WRAP_S, G.TEXTURE_WRAP_T].forEach(p => G.texParameteri(G.TEXTURE_2D, p, G.CLAMP_TO_EDGE));
-G.viewport(0, 0, W, H);
+let KF = [];
+function camAt(t) {
+  let i = 0; while (i < KF.length - 2 && t > KF[i + 1][0]) i++;
+  const [t0, x0, y0, z0] = KF[i], [t1, x1, y1, z1] = KF[i + 1], u = sm(t0, t1, t);
+  return [lerp(x0, x1, u), lerp(y0, y1, u), lerp(z0, z1, u)];
+}
+const GL = [];   // prismatic glints: on each loud kick a few dozen laid stones near the action catch the light
+let lastKickSeen = -1;
 function decode(v) {
-  const qb = Uint8Array.from(atob(v.bands), ch => ch.charCodeAt(0)); let acc = 0; const K = Array.from(v.beats, d => (acc += d) / 100), nf = qb.length / 3;
+  const qb = Uint8Array.from(atob(v.bands), ch => ch.charCodeAt(0)); let acc = 0; const KK = Array.from(v.beats, d => (acc += d) / 100), nf = qb.length / 3;
   const at = (i, b) => { i = Math.max(0, Math.min(nf - 1, i)); const y = qb[i * 3 + (b >> 1)]; return ((b & 1) ? (y & 15) : (y >> 4)) / 15; };
   return {band: (t, b) => { const f = t * v.fps - 0.5, i = Math.floor(f), r = f - i; return at(i, b) * (1 - r) + at(i + 1, b) * r; },
-    lastKick: t => { let lo = 0, hi = K.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (K[m] <= t) { k = m; lo = m + 1; } else hi = m - 1; } return k < 0 ? -1e9 : K[k]; }};
+    lastKick: t => { let lo = 0, hi = KK.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (KK[m] <= t) { k = m; lo = m + 1; } else hi = m - 1; } return k < 0 ? -1e9 : KK[k]; }};
 }
-const HIT_AT = {light: [0.5, 0.0], dawn: [0.5, 0.42], dome: [0.5, 0.27], land: [0.5, 0.45], bloom: [0.05, 0.48], trees: [0.5, 0.36],
-  final: [0.5, 0.5], split: [0.5, 0.2], rise: [0.5, 0.3], sky: [0.5, 0.4], fruit: [0.5, 0.33]};
 function world(t) {
-  paint(t);
-  G.bindTexture(G.TEXTURE_2D, TX); G.texSubImage2D(G.TEXTURE_2D, 0, 0, 0, CW, CH, G.RGBA, G.UNSIGNED_BYTE, CELL);
-  // the latest hit: its shockwave, and for the big ones a flash, a punch-in and a colour split
+  layTo(t);
   let hk = null; for (const hh of TL.hits) if (hh.t <= t) hk = hh;
-  const ht = hk ? t - hk.t : 99, big = hk && hk.p >= 0.85, hc = hk ? (hk.kind === 'sprout' ? [PATCH[(EVS.sprout || []).indexOf(hk.t)] ?? 0.5, 0.44] : HIT_AT[hk.kind] || [0.5, 0.5]) : [0.5, 0.5];
-  const hitW = ht < 2.2 ? hk.p * (1 - ht / 2.2) : 0, hitR = ht * (big ? 1.1 : 0.7);
-  // a pulse through the stones on every kick, from the centre of the action
+  const ht = hk ? t - hk.t : 99, big = hk && hk.p >= 0.85, hc = hk ? hitCentre(hk) : [1680, 640];
   const lk = V.lastKick(t), kt = t - lk, loud = V.band(t, 0) > 0.55 && t > TL.song.drop - 0.05;
-  G.uniform4f(U.hit, hc[0], hc[1], hitR, hitW); G.uniform4f(U.pulse, hc[0], hc[1], kt * 0.95, loud && kt < 0.5 ? 0.45 * (1 - kt / 0.5) : 0);
-  const fl = big && ht < 0.6 ? 0.62 * hk.p * Math.exp(-ht * 8) : 0, sp = big && ht < 0.8 ? 0.006 * Math.exp(-ht * 6) : 0;
-  // the camera: a slow drift that never stops, leaning toward each hit, a punch on the big ones, a small bump on each loud kick
-  const lean = hk ? Math.exp(-Math.max(0, ht - 0.5) / 3.5) : 0, punch = big ? 0.06 * Math.exp(-ht * 3.5) : (hk ? 0.015 * Math.exp(-ht * 5) : 0);
-  const z = 1.035 + 0.018 * Math.sin(t * 0.13) + punch + (loud ? 0.007 * Math.exp(-kt * 9) : 0) - 0.03 * sm(C.final + 3, C.final + 9, t);
-  const x = 0.5 + 0.014 * Math.sin(t * 0.083) + 0.05 * lean * (hc[0] - 0.5), y = 0.5 + 0.012 * Math.sin(t * 0.061 + 1) + 0.04 * lean * (hc[1] - 0.5);
-  const sc = 1 / z, X = clamp(x, sc / 2, 1 - sc / 2), Y = clamp(y, sc / 2, 1 - sc / 2);
-  const pre = t < C.light ? lerp(0.66, 0.5, sm(C.darkness, C.darkness + 2, t)) : 1;
-  let dk = 0; (EVS.evening || []).forEach((e, i) => { const m = EVS.morning[i]; if (t >= e && t < m) dk = Math.max(dk, sm(e, e + 3, t)); });
-  const meaningDim = Math.max(...TL.meaning.map(m => fade(t, m.t0 - 0.3, m.t1 + 0.3, 0.8))) * 0.3;
-  G.uniform1i(U.cells, 0); G.uniform2f(U.grid, CW, CH); G.uniform3f(U.cam, X, Y, sc); G.uniform1f(U.t, t);
-  G.uniform1f(U.bright, pre * (1 - 0.18 * dk) * (1 - meaningDim)); G.uniform1f(U.flash, fl); G.uniform1f(U.split, sp);
-  G.uniform1f(U.bass, V.band(t, 0) * (t >= TL.song.drop ? 1 : 0.4)); G.uniform1f(U.glint, t >= C.celebrate ? 0.9 : 0.35 + 0.5 * (loud ? Math.exp(-kt * 6) : 0));
-  G.drawArrays(G.TRIANGLE_STRIP, 0, 4);
+  let [cxm, cym, zm] = camAt(t);
+  const lean = hk ? Math.exp(-Math.max(0, ht - 0.4) / 3) : 0;
+  cxm += 26 * Math.sin(t * 0.11) + 0.12 * lean * (hc[0] - cxm); cym += 16 * Math.sin(t * 0.083 + 1) + 0.1 * lean * (hc[1] - cym);
+  zm *= 1 + 0.022 * Math.sin(t * 0.13) + (big ? 0.06 * Math.exp(-ht * 3.5) : hk ? 0.018 * Math.exp(-ht * 5) : 0) + (loud ? 0.012 * Math.exp(-kt * 9) : 0);
+  const sc = zm * W / 1920;
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = WALL; cx.fillRect(0, 0, W, H);
+  cx.setTransform(sc, 0, 0, sc, W / 2 - cxm * sc, H / 2 - cym * sc);
+  cx.imageSmoothingEnabled = true; cx.drawImage(FLOOR, 0, 0);
+  const vx0 = cxm - W / 2 / sc - 20, vx1 = cxm + W / 2 / sc + 20, vy0 = cym - H / 2 / sc - 20, vy1 = cym + H / 2 / sc + 20;
+  for (const i of DYN) {
+    if (dead.has(i)) continue;
+    const X = T[i * F] / 10, Y = T[i * F + 1] / 10; if (X < vx0 || X > vx1 || Y < vy0 || Y > vy1) continue;
+    tilePath(cx, i); cx.fillStyle = dynColour(i, t); cx.fill();
+  }
+  // glints on the loud kicks, prismatic: the little psychedelic energy
+  if (lk > 0 && lk !== lastKickSeen && kt < 0.12 && laid > 0) {
+    lastKickSeen = lk;
+    for (let n = 0, nn = loud ? 130 : 40; n < nn; n++) { const i = Math.floor(hsh(lk * 97 + n) * laid); const X = T[i * F] / 10, Y = T[i * F + 1] / 10; if (X > vx0 && X < vx1 && Y > vy0 && Y < vy1) GL.push([i, lk, hsh(n + lk)]); }
+  }
+  cx.globalCompositeOperation = 'lighter';
+  for (let n = GL.length - 1; n >= 0; n--) {
+    const [i, t0, hu] = GL[n], a = 1 - (t - t0) / 0.45; if (a <= 0 || t < t0) { GL.splice(n, 1); continue; }
+    tilePath(cx, i); cx.fillStyle = `hsla(${(hu * 360 + t * 40) % 360},90%,62%,${0.7 * a})`; cx.fill();
+  }
+  // the hit: a ring of light running out through the stones, and a flash on the big ones
+  if (hk && ht < 1.8) {
+    const r = 40 + ht * (big ? 900 : 520), a = (1 - ht / 1.8) * hk.p;
+    const g = cx.createRadialGradient(hc[0], hc[1], Math.max(0, r - 70), hc[0], hc[1], r + 30);
+    g.addColorStop(0, 'rgba(255,214,140,0)'); g.addColorStop(0.6, `rgba(255,214,140,${0.55 * a})`); g.addColorStop(1, 'rgba(255,214,140,0)');
+    cx.fillStyle = g; cx.beginPath(); cx.arc(hc[0], hc[1], r + 30, 0, Math.PI * 2); cx.fill();
+  }
+  cx.globalCompositeOperation = 'source-over';
+  cx.setTransform(1, 0, 0, 1, 0, 0);
+  if (big && ht < 0.6) { cx.fillStyle = `rgba(255,248,230,${0.5 * hk.p * Math.exp(-ht * 7)})`; cx.fillRect(0, 0, W, H); }
 }
 
 /* ---------- the words: Hebrew and English together, one word a beat; the verse in English after it ---------- */
@@ -252,25 +234,29 @@ function layoutVerse(vs) {   // the whole verse at once: the Hebrew, and the Eng
 function drawVerse(vs, t) {
   const a = fade(t, vs.t0, vs.t1, 0.45); if (a <= 0) return;
   const L = layoutVerse(vs);
-  cx.save(); cx.globalAlpha = a; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; cx.shadowColor = 'rgba(0,0,0,.8)'; cx.shadowBlur = 12 * S;
+  cx.save(); cx.globalAlpha = a; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
+  cx.font = HEF; let bw = Math.max(...L.he.map(l => cx.measureText(l).width)); cx.font = ENF; bw = Math.max(bw, ...L.en.map(l => cx.measureText(l).width));
+  const px = W / 2 - bw / 2 - 46 * S, py = L.top - 38 * S, pw = bw + 92 * S, ph = L.en0 + (L.en.length - 1) * L.enL + 30 * S - py;
+  cx.fillStyle = 'rgba(246,239,220,.9)'; cx.strokeStyle = 'rgba(140,42,30,.45)'; cx.lineWidth = 2 * S;
+  cx.beginPath(); cx.roundRect(px, py, pw, ph, 14 * S); cx.fill(); cx.stroke();
   cx.fillStyle = DIM; spaced(vs.ref, W / 2, L.top, Math.round(16 * S), 'center');
   cx.font = HEF; cx.fillStyle = ACC; cx.direction = 'rtl'; L.he.forEach((l, i) => cx.fillText(l, W / 2, L.he0 + i * L.heL)); cx.direction = 'ltr';
   cx.font = ENF; cx.fillStyle = BONE; L.en.forEach((l, i) => cx.fillText(l, W / 2, L.en0 + i * L.enL));
   cx.restore();
 }
 function scrim(a, y0) {   // night at the foot of the frame, under the words
-  if (a <= 0) return;
+  return;   // a light floor needs no night under the words: each verse sits on its own cream plaque
   const g = cx.createLinearGradient(0, y0, 0, H); g.addColorStop(0, 'rgba(10,8,6,0)'); g.addColorStop(0.35, `rgba(10,8,6,${0.62 * a})`); g.addColorStop(1, `rgba(10,8,6,${0.86 * a})`);
   cx.fillStyle = g; cx.fillRect(0, y0, W, H - y0);
 }
 function centreBlock(lines, t, t0, t1) {   // the title and the meaning: centred, with a soft oval of night behind
   const a = fade(t, t0, t1, 0.7); if (a <= 0) return;
   cx.save(); cx.globalAlpha = a;
-  const R = 900 * S; cx.save(); cx.translate(W / 2, H * 0.47); cx.scale(1, 0.5);
-  const g = cx.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, 'rgba(10,8,6,.78)'); g.addColorStop(0.6, 'rgba(10,8,6,.5)'); g.addColorStop(1, 'rgba(10,8,6,0)');
+  const R = 900 * S; cx.save(); cx.translate(W / 2, H * 0.74); cx.scale(1, 0.32);
+  const g = cx.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, 'rgba(246,239,220,.94)'); g.addColorStop(0.62, 'rgba(246,239,220,.82)'); g.addColorStop(1, 'rgba(246,239,220,0)');
   cx.fillStyle = g; cx.fillRect(-R, -R, 2 * R, 2 * R); cx.restore();
-  cx.textAlign = 'center'; cx.shadowColor = 'rgba(0,0,0,.7)'; cx.shadowBlur = 12 * S;
-  let y = H * 0.47 - lines.reduce((s, l) => s + l.h, 0) / 2;
+  cx.textAlign = 'center';
+  let y = H * 0.74 - lines.reduce((s, l) => s + l.h, 0) / 2;
   for (const l of lines) { y += l.h; cx.fillStyle = l.c; if (l.mono) spaced(l.text, W / 2, y - 8 * S, l.px, 'center'); else { cx.font = l.font; cx.direction = l.rtl ? 'rtl' : 'ltr'; cx.fillText(l.text, W / 2, y - 10 * S); cx.direction = 'ltr'; } }
   cx.restore();
 }
@@ -279,14 +265,13 @@ function credits(t) {
   const lh = 46 * S, kp = Math.round(14 * S), vF = `400 ${Math.round(28 * S)}px ${SERIF}`, top = H / 2 - (60 * S + C.lines.length * lh) / 2;
   const kw = k => { cx.font = `500 ${kp}px ${MONO}`; return [...k.toUpperCase()].reduce((s, c) => s + cx.measureText(c).width + kp * 0.18, -kp * 0.18); };
   const lw = Math.max(...C.lines.map(([k]) => kw(k))); cx.font = vF; const vw = Math.max(...C.lines.map(([, v]) => cx.measureText(v).width)), g2 = 40 * S, x0 = W / 2 - (lw + g2 + vw) / 2;
-  cx.save(); cx.globalAlpha = a; cx.fillStyle = 'rgba(10,8,6,.72)'; cx.fillRect(0, 0, W, H);
+  cx.save(); cx.globalAlpha = a; cx.fillStyle = 'rgba(244,236,214,.9)'; cx.fillRect(0, 0, W, H);
   cx.fillStyle = ACC; spaced(C.title, W / 2, top, Math.round(19 * S), 'center');
   let y = top + 62 * S; for (const [k, v] of C.lines) { cx.fillStyle = DIM; spaced(k, x0 + lw, y - 4 * S, kp, 'right'); cx.fillStyle = BONE; cx.font = vF; cx.textAlign = 'left'; cx.fillText(v, x0 + lw + g2, y); y += lh; }
   cx.restore();
 }
 function overlay(t) {
   const T = TL.title, ML = TL.meaningLabel;
-  centreBlock([{text: T.he, font: `700 ${Math.round(110 * S)}px ${SERIF}`, c: ACC, h: 120 * S, rtl: true}, {text: T.en, font: `500 ${Math.round(42 * S)}px ${SERIF}`, c: BONE, h: 62 * S}, {text: T.sub, mono: true, px: Math.round(16 * S), c: DIM, h: 40 * S}], t, T.t0, T.t1);
   const vs = TL.verses.find(v => t >= v.t0 && t < v.t1);
   scrim(fade(t, TL.verses[0].t0 - 1, TL.verses[TL.verses.length - 1].t1 + 0.6, 1), H * 0.5);
   if (vs) drawVerse(vs, t);
@@ -297,15 +282,19 @@ function overlay(t) {
   }
   credits(t);
   const la = Math.max(fade(t, 0.3, 11, 1.2), fade(t, TL.credits.t0 - 1, TL.song.len + 1, 1));
-  if (la > 0) { cx.save(); cx.globalAlpha = la; cx.shadowColor = 'rgba(0,0,0,.7)'; cx.shadowBlur = 10; cx.fillStyle = DIM; spaced('Hebrew House · Bereshit', 64 * S, 70 * S, Math.round(16 * S), 'left');
+  if (la > 0) { cx.save(); cx.globalAlpha = la; cx.fillStyle = DIM; spaced('Hebrew House · Bereshit', 64 * S, 70 * S, Math.round(16 * S), 'left');
     cx.fillStyle = BONE; cx.font = `500 ${Math.round(34 * S)}px ${SERIF}`; cx.textAlign = 'left'; cx.fillText('Niggun Aleph', 64 * S, 118 * S); cx.restore(); }
 }
-function draw(t) { world(t); cx.globalAlpha = 1; cx.drawImage(gl, 0, 0, W, H); overlay(t); }
+function draw(t) { world(t); cx.globalAlpha = 1; overlay(t); }
 window.ready = (async () => {
-  const [tl, viz] = await Promise.all([fetch(`tl/${q.get('tl')}.json`).then(r => r.json()), fetch(`viz/${q.get('viz')}.json`).then(r => r.json())]);
-  TL = tl; V = decode(viz);
+  const [tl, viz, tiles] = await Promise.all([fetch(`tl/${q.get('tl')}.json`).then(r => r.json()), fetch(`viz/${q.get('viz')}.json`).then(r => r.json()), fetch(`tl/${q.get('tl')}-tiles.json`).then(r => r.json())]);
+  TL = tl; V = decode(viz); M = tiles; T = M.T; F = M.F; NT = T.length / F; PALS = M.PAL; RELAY = M.relays;
+  FLOOR.width = M.W; FLOOR.height = M.H; resetFloor();
   for (const e of TL.events) { EV[e.cue] ??= e.t; (EVS[e.cue] ||= []).push(e.t); }
   for (const k of ['heavens', 'earth', 'tohu', 'darkness', 'wind', 'glow', 'light', 'separate', 'firmament', 'divide', 'heaven', 'gather', 'land', 'seas', 'trees', 'fruit', 'celebrate', 'final']) C[k] = ev(k);
+  const BB = b => TL.song.drop + b * 4 * TL.song.beat, END = TL.song.len;   // the camera: the title, then each day's panel, then the whole floor
+  KF = [[0, 1680, 190, 2.2], [4.6, 1680, 300, 1.45], [14.5, 960, 745, 0.98], [BB(14) - 1.2, 960, 735, 1.07], [BB(15.5), 1680, 745, 0.98],   // panels high in the frame, the verse below; a slow push in through each day
+        [BB(33) - 1.2, 1680, 735, 1.07], [BB(34.5), 2400, 745, 0.98], [BB(71), 2400, 735, 1.08], [BB(74.5), 1680, 675, 0.82], [END, 1680, 675, 0.86]];
   await Promise.all([`500 54px ${SERIF}`, `700 110px ${SERIF}`, `italic 400 29px ${SERIF}`, `500 16px ${MONO}`].map(f => document.fonts.load(f, 'Aaאב')));
   return true;
 })().then(() => true, e => String(e));
