@@ -1,0 +1,228 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#000}canvas{display:block}#gl{position:absolute;left:-99999px}
+body.live{color:#f3e7d1;font-family:'Frank Ruhl Libre',Georgia,serif}
+body.live #stage{position:relative;max-width:1280px;margin:0 auto}
+body.live #out{width:100%;height:auto}
+body.live #play{position:absolute;inset:0;margin:auto;width:132px;height:132px;border-radius:50%;border:1px solid rgba(243,231,209,.5);background:rgba(11,9,7,.55);color:#f3e7d1;font:500 15px 'IBM Plex Mono',monospace;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+body.live #play[hidden]{display:none}
+body.live #bar{display:flex;align-items:center;gap:12px;max-width:1280px;margin:0 auto;padding:10px 16px;box-sizing:border-box;font:500 13px 'IBM Plex Mono',monospace;color:rgba(243,231,209,.7)}
+body.live #bar button{background:none;border:1px solid rgba(243,231,209,.4);color:#f3e7d1;font:inherit;padding:6px 12px;cursor:pointer;min-width:72px}
+body.live #track{flex:1;height:22px;position:relative;cursor:pointer}
+body.live #track:before{content:'';position:absolute;left:0;right:0;top:10px;height:2px;background:rgba(243,231,209,.2)}
+body.live #fill{position:absolute;left:0;top:10px;height:2px;background:#f2a93b;width:0}
+body.live #note{max-width:880px;margin:18px auto 6px;padding:0 16px;font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(243,231,209,.55)}
+body.live #script{list-style:none;max-width:880px;margin:0 auto 64px;padding:0 16px}
+body.live #script li{display:grid;grid-template-columns:56px 1fr;gap:4px 14px;padding:14px 0 14px 12px;border-top:1px solid rgba(243,231,209,.12);border-left:2px solid transparent;cursor:pointer}
+body.live #script li.on{border-left-color:#f2a93b;background:rgba(242,169,59,.06)}
+body.live #script .t{grid-row:span 3;font:500 13px 'IBM Plex Mono',monospace;color:rgba(243,231,209,.55);padding-top:6px}
+body.live #script .he{direction:rtl;text-align:right;color:#f2a93b;font-size:24px;line-height:1.35}
+body.live #script .en{font-size:18px;line-height:1.45}
+body.live #script .src{font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(243,231,209,.55)}
+body.live #script li.cut .t:after{content:' no room';color:#e5735c}
+</style></head>
+<body><canvas id="gl"></canvas><canvas id="out"></canvas><script src="otiyot/otiyot.js"></script><script>
+// Hebrew House daily video frame: the live letter engine + its teachings + the track's name, drawn into one canvas.
+// ?viz=<id>&tempo=125&letter=alef&w=1920&h=1080&mode=full|short|thumb&title=Kol&he=קול
+const q = new URLSearchParams(location.search), W = +(q.get('w') || 1920), H = +(q.get('h') || 1080), MODE = q.get('mode') || 'full';
+const LET = q.get('letter') || 'alef', TITLE = q.get('title') || '', HE = q.get('he') || '', LNAME = q.get('lname') || '', GLYPH = q.get('glyph') || '';
+const gl = document.getElementById('gl'), out = document.getElementById('out'); out.width = W; out.height = H;
+const cx = out.getContext('2d');
+const eng = Otiyot.create(gl, {viz: `viz/${q.get('viz')}.json`, tempo: +(q.get('tempo') || 0), letter: LET, preserve: true, size: [W, H]});
+let WZ = null, SCH = [], T0 = +(q.get('t0') || 0), DUR = +(q.get('dur') || 0);
+const ACC = '#f2a93b', BONE = '#f3e7d1', DIM = 'rgba(243,231,209,.62)';
+const SERIF = "'Frank Ruhl Libre', Georgia, serif", MONO = "'IBM Plex Mono', ui-monospace, monospace";
+const wzDur = it => Math.min(20, Math.max(7, 3 + (it.en.length + it.he.length * 0.5) / 9));
+const CRED = 20;   // seconds of end credits, when the script has them (album videos)
+const endAt = () => DUR ? T0 + DUR : (eng.end || 1e9);
+function scheduleOrdered() {   // an album script: every line in its written order, spread evenly over the song, each nudged onto a nearby section start
+  const C = eng.plan || [], S = [], stop = endAt() - (WZ.credits ? CRED : 0) - 1.5;
+  const t0 = T0 + 0.8; S.push({it: WZ.intro, t0, t1: t0 + wzDur(WZ.intro)});
+  const ds = WZ.lines.map(wzDur), need = ds.reduce((a, b) => a + b, 0);
+  const build = gap => {   // snapping onto sections drifts later, so shrink the breath until every line fits before the credits
+    const R = [S[0]]; let free = S[0].t1 + gap;
+    WZ.lines.forEach((it, i) => {
+      const near = C.map(c => c.t0 + 0.5).filter(a => a >= free - 0.5 && a <= free + 3 && a + ds[i] <= stop);
+      const a = near.length ? near.reduce((p, x) => Math.abs(x - free) < Math.abs(p - free) ? x : p) : free;
+      if (a + ds[i] > stop) { R.push({it, t0: -1, t1: -1}); return; }   // no room: reported by setWindow as -1
+      R.push({it, t0: a, t1: a + ds[i]}); free = a + ds[i] + gap;
+    });
+    return R;
+  };
+  let R = null;
+  for (let gap = Math.max(1.5, Math.min(8, (stop - S[0].t1 - need) / WZ.lines.length)); gap >= 1.5; gap -= 0.25) {
+    R = build(gap); if (R.every(x => x.t0 >= 0)) break;
+  }
+  return R;
+}
+function spacedW(text, px) { cx.font = `500 ${px}px ${MONO}`; const sp = px * 0.18; return [...text.toUpperCase()].reduce((a, c) => a + cx.measureText(c).width + sp, -sp); }
+function credits(a) {   // the sources, as a still card over the fire for the last CRED seconds
+  const S = W / 1920, C = WZ.credits, lh = 50 * S, h = 70 * S + C.lines.length * lh, top = H / 2 - h / 2 + 30 * S;
+  const kp = Math.round(15 * S), vF = `400 ${Math.round(30 * S)}px ${SERIF}`, g2 = 44 * S;
+  const lw = Math.max(...C.lines.map(([k]) => spacedW(k, kp)));
+  cx.font = vF; const vw = Math.max(...C.lines.map(([, v]) => cx.measureText(v).width));
+  const x0 = W / 2 - (lw + g2 + vw) / 2;
+  cx.save(); cx.globalAlpha = a;
+  const R = (lw + g2 + vw) * 0.62 + 120 * S, ry = h / 2 + 150 * S;
+  cx.save(); cx.translate(W / 2, top + h / 2 - 30 * S); cx.scale(1, ry / R);
+  const g = cx.createRadialGradient(0, 0, 0, 0, 0, R);
+  g.addColorStop(0, 'rgba(11,9,7,.88)'); g.addColorStop(0.6, 'rgba(11,9,7,.68)'); g.addColorStop(1, 'rgba(11,9,7,0)');
+  cx.fillStyle = g; cx.fillRect(-R, -R, 2 * R, 2 * R); cx.restore();
+  cx.shadowColor = 'rgba(0,0,0,.6)'; cx.shadowBlur = 10 * S;
+  cx.fillStyle = ACC; spaced(C.title, W / 2, top, Math.round(20 * S), 'center');
+  let y = top + 70 * S;
+  for (const [k, v] of C.lines) {
+    cx.fillStyle = DIM; spaced(k, x0 + lw, y - 4 * S, kp, 'right');
+    cx.fillStyle = BONE; cx.font = vF; cx.textAlign = 'left'; cx.fillText(v, x0 + lw + g2, y);
+    y += lh;
+  }
+  cx.restore();
+}
+function schedule() {   // the intro first, then one line at a time, each up long enough to read, a breath between; a move's own line first
+  if (WZ.ordered) return scheduleOrdered();
+  const C = eng.plan || [], used = new Set(), S = [];
+  const t0 = T0 + 0.8; S.push({it: WZ.intro, t0, t1: t0 + wzDur(WZ.intro)});
+  let free = S[0].t1 + 3;
+  for (const c of C) {
+    const a = Math.max(c.t0 + 0.5, T0);
+    if (c.t1 < T0 + 1 || a < free || c.t1 - a < 3) continue;
+    if (used.size >= WZ.lines.length) used.clear();
+    const left = WZ.lines.filter(x => !used.has(x)), pick = left.find(x => x.k === c.kind) || left.find(x => x.k === '*') || left[0];
+    if (!pick) continue;
+    used.add(pick); S.push({it: pick, t0: a, t1: a + wzDur(pick)}); free = a + wzDur(pick) + 3;
+  }
+  if (DUR) { const end = T0 + DUR - 0.6; return S.filter(x => x.t0 < end - 4).map(x => ({...x, t1: Math.min(x.t1, end)})); }
+  return S;
+}
+function wrap(text, font, maxW) {
+  cx.font = font; const words = text.split(' '), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (cx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur); return lines;
+}
+function spaced(text, x, y, px, align) {   // letter-spaced mono caps, like the site's small labels
+  cx.font = `500 ${px}px ${MONO}`; const sp = px * 0.18, chars = [...text.toUpperCase()];
+  const w = chars.reduce((a, c) => a + cx.measureText(c).width + sp, -sp);
+  let x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+  cx.textAlign = 'left'; for (const c of chars) { cx.fillText(c, x0, y); x0 += cx.measureText(c).width + sp; }
+}
+function caption(it, a, cxp, anchor, maxW, S, fromBottom) {   // Hebrew line, English, source; anchor = top (or bottom) of the block
+  const heF = `500 ${Math.round(46 * S)}px ${SERIF}`, enF = `400 ${Math.round(33 * S)}px ${SERIF}`;
+  const he = wrap(it.he, heF, maxW), en = wrap(it.en, enF, maxW);
+  const hL = 58 * S, eL = 46 * S, h = he.length * hL + 10 * S + en.length * eL + (it.src ? 44 * S : 0);
+  const cyTop = fromBottom ? anchor - h : anchor;
+  cx.save(); cx.globalAlpha = a;
+  const R = maxW * 0.66, ry = h / 2 + 90 * S;   // a soft oval of night behind the words, fading to nothing at its edge
+  cx.save(); cx.translate(cxp, cyTop + h / 2); cx.scale(1, ry / R);
+  const g = cx.createRadialGradient(0, 0, 0, 0, 0, R);
+  const dk = WZ && WZ.ordered ? [.84, .64] : [.66, .42];   // album videos carry sources: a deeper night behind the words, so they read over the brightest drops
+  g.addColorStop(0, `rgba(11,9,7,${dk[0]})`); g.addColorStop(0.55, `rgba(11,9,7,${dk[1]})`); g.addColorStop(1, 'rgba(11,9,7,0)');
+  cx.fillStyle = g; cx.fillRect(-R, -R, 2 * R, 2 * R); cx.restore();
+  cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; cx.shadowColor = 'rgba(0,0,0,.6)'; cx.shadowBlur = 12 * S;
+  let y = cyTop + 44 * S;
+  cx.fillStyle = ACC; cx.font = heF; cx.direction = 'rtl'; he.forEach(l => { cx.fillText(l, cxp, y); y += hL; }); cx.direction = 'ltr';
+  y += 10 * S - hL + eL;
+  cx.fillStyle = BONE; cx.font = enF; en.forEach(l => { cx.fillText(l, cxp, y); y += eL; });
+  if (it.src) { cx.fillStyle = DIM; spaced(it.src, cxp, y - eL + 44 * S, Math.round(15 * S), 'center'); }
+  cx.restore(); return h;
+}
+const fade = (t, a, b, f = 0.7) => Math.max(0, Math.min(1, (t - a) / f, (b - t) / f));
+function overlay(t) {
+  const S = MODE === 'short' ? 1.45 : W / 1920;
+  const cur = SCH.find(x => t >= x.t0 - 0.7 && t < x.t1 + 0.7);
+  if (MODE === 'full') {
+    if (cur) caption(cur.it, fade(t, cur.t0, cur.t1), W / 2, H - 64 * S, 1150 * S, S, true);
+    if (WZ.credits) { const e = endAt(), cs = e - CRED; if (t > cs - 1.5) credits(fade(t, cs, e - 0.3, 1.2)); }
+    const end = DUR || (eng.end || 1e9), la = Math.max(fade(t, T0 + 0.3, T0 + 14, 1.2), fade(t, end - 16, end + 1, 1.2));
+    if (la > 0) {
+      cx.save(); cx.globalAlpha = la; cx.shadowColor = 'rgba(0,0,0,.7)'; cx.shadowBlur = 10;
+      cx.fillStyle = DIM; spaced(q.get('kicker') || `Hebrew House · Letter ${q.get('n') || ''} of 22`, 64 * S, 78 * S, Math.round(17 * S), 'left');
+      cx.fillStyle = BONE; cx.font = `500 ${Math.round(40 * S)}px ${SERIF}`; cx.textAlign = 'left'; cx.fillText(`${TITLE}  ·  ${HE}`, 64 * S, 132 * S);
+      cx.fillStyle = DIM; spaced('hebrew.house', W - 64 * S, 78 * S, Math.round(17 * S), 'right');
+      cx.restore();
+    }
+  } else if (MODE === 'short') {
+    if (cur) caption(cur.it, fade(t, cur.t0, cur.t1), W / 2, 250, 900, 1.25);
+    cx.save(); cx.shadowColor = 'rgba(0,0,0,.75)'; cx.shadowBlur = 14; cx.textAlign = 'center';
+    cx.fillStyle = BONE; cx.font = `500 64px ${SERIF}`; cx.fillText(`${TITLE}  ·  ${HE}`, W / 2, H * 0.735);
+    cx.fillStyle = DIM; spaced(`Hebrew House · ${LNAME} ${GLYPH}`, W / 2, H * 0.735 + 62, 26, 'center');
+    cx.restore();
+  } else if (MODE === 'cover') {   // album cover: the letter in fire, the artist above, the album below (no URLs, no handles)
+    const g = cx.createLinearGradient(0, H * 0.62, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.7)');
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    cx.save(); cx.shadowColor = 'rgba(0,0,0,.8)'; cx.shadowBlur = W * 0.01; cx.fillStyle = 'rgba(243,231,209,.82)';
+    spaced('Hebrew House', W / 2, H * 0.085, Math.round(W * 0.03), 'center');
+    cx.textAlign = 'center'; cx.fillStyle = BONE; cx.font = `700 ${Math.round(W * 0.085)}px ${SERIF}`; cx.fillText(q.get('album') || TITLE, W / 2, H * 0.90);
+    cx.restore();
+  } else if (MODE === 'thumb') {
+    const g = cx.createLinearGradient(0, H * 0.45, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.78)');
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    cx.save(); cx.shadowColor = 'rgba(0,0,0,.8)'; cx.shadowBlur = 18; cx.textAlign = 'left';
+    cx.fillStyle = DIM; spaced('Hebrew House', 54, 74, 28, 'left');
+    cx.fillStyle = BONE; cx.font = `700 ${Math.round(H * 0.15)}px ${SERIF}`; cx.fillText(`${LNAME} ${GLYPH}`, 50, H - 150);
+    cx.fillStyle = ACC; cx.font = `500 ${Math.round(H * 0.085)}px ${SERIF}`; cx.fillText(`${TITLE} · ${HE}`, 54, H - 62);
+    cx.restore();
+  }
+}
+const SOFT = +(q.get('soft') || 0);   // big stills: soften the fire's simulation grid, keep the words sharp
+function draw(t, dt) { eng.frame(t, dt); cx.globalAlpha = 1; if (SOFT) cx.filter = `blur(${SOFT}px)`; cx.drawImage(gl, 0, 0, W, H); cx.filter = 'none'; overlay(t); }
+window.ready = (async () => {
+  await eng.ready;
+  await Promise.all([`500 46px ${SERIF}`, `400 33px ${SERIF}`, `700 90px ${SERIF}`, `500 20px ${MONO}`].map(f => document.fonts.load(f, 'Aaאב')));
+  WZ = await (await fetch(`wz/${q.get('wz') || LET}.json`)).json();
+  return true;
+})().then(() => true, e => String(e));
+window.setWindow = (t0, dur) => { T0 = t0; DUR = dur; SCH = schedule(); return SCH.map(x => [x.t0.toFixed(1), x.t1.toFixed(1), x.it.en.slice(0, 40)]); };
+window.planInfo = () => (eng.plan || []).map(c => ({t0: c.t0, t1: c.t1, kind: c.kind, mood: c.mood, flash: c.flash}));
+window.go = (i, fps) => { draw(T0 + i / fps, 1 / fps); return out.toDataURL('image/jpeg', 0.93); };
+window.at = (t, fps = 30, warm = 3) => { for (let k = Math.round(fps * warm); k > 0; k--) eng.frame(t - k / fps, 1 / fps); draw(t, 1 / fps); return out.toDataURL('image/jpeg', 0.92); };
+</script><script>
+// ?live=1&audio=<mp3>: a review preview. The same frames the renderer would draw, drawn live while the track plays,
+// with the whole script under it (tap a line to jump). Nothing is rendered.
+if (q.get('live')) (async () => {
+  document.body.classList.add('live');
+  const audio = new Audio(); audio.preload = 'auto';
+  const stage = document.createElement('div'); stage.id = 'stage'; out.parentNode.insertBefore(stage, out); stage.appendChild(out);
+  const play = document.createElement('button'); play.id = 'play'; play.textContent = 'Loading'; play.disabled = true; stage.appendChild(play);
+  const bar = document.createElement('div'); bar.id = 'bar';
+  bar.innerHTML = '<button id="pp">Play</button><span id="tm">0:00</span><div id="track"><div id="fill"></div></div><span id="ln">0:00</span>';
+  document.body.appendChild(bar);
+  const note = document.createElement('p'); note.id = 'note'; document.body.appendChild(note);
+  const list = document.createElement('ol'); list.id = 'script'; document.body.appendChild(list);
+  const $ = id => document.getElementById(id), mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  const ok = await window.ready; if (ok !== true) { play.textContent = 'Error'; console.error(ok); return; }
+  audio.src = URL.createObjectURL(await (await fetch(q.get('audio'))).blob());   // the whole song in memory, so jumping works on any host
+  await new Promise(r => audio.readyState >= 1 ? r() : audio.addEventListener('loadedmetadata', r, {once: true}));
+  const LEN = +(q.get('len') || audio.duration);
+  window.setWindow(0, LEN); $('ln').textContent = mmss(LEN);
+  const rows = SCH.map(x => ({t: x.t0, it: x.it}));
+  if (WZ.credits) rows.push({t: LEN - CRED, it: {he: '', en: WZ.credits.lines.map(([k, v]) => `${k}: ${v}`).join(' · '), src: 'Credits'}});
+  const shown = SCH.filter(x => x.t0 >= 0 && x.it !== WZ.intro).length;
+  note.textContent = `Preview, drawn live in your browser · nothing rendered · ${shown} of ${WZ.lines.length} lines fit · tap a line to jump`;
+  const lis = rows.map(r => {
+    const li = document.createElement('li'); if (r.t < 0) li.className = 'cut';
+    li.innerHTML = `<span class="t">${r.t < 0 ? '' : mmss(r.t)}</span>${r.it.he ? `<span class="he"></span>` : ''}<span class="en"></span><span class="src"></span>`;
+    if (r.it.he) li.querySelector('.he').textContent = r.it.he;
+    li.querySelector('.en').textContent = r.it.en; li.querySelector('.src').textContent = r.it.src || '';
+    if (r.t >= 0) li.onclick = () => { seek(r.t - 1); go(); };
+    list.appendChild(li); return li;
+  });
+  const warm = t => { for (let k = 60; k > 0; k--) eng.frame(Math.max(0, t - k / 30), 1 / 30); };
+  let lastT = 0;
+  const seek = t => { audio.currentTime = Math.max(0, Math.min(LEN - 0.5, t)); lastT = audio.currentTime; warm(lastT); draw(lastT, 1 / 30); };
+  const go = () => { audio.play(); play.hidden = true; $('pp').textContent = 'Pause'; };
+  const toggle = () => audio.paused ? go() : (audio.pause(), $('pp').textContent = 'Play');
+  play.onclick = go; $('pp').onclick = toggle; out.onclick = () => { if (play.hidden) toggle(); };
+  $('track').onclick = e => { const b = $('track').getBoundingClientRect(); seek(LEN * (e.clientX - b.left) / b.width); };
+  audio.onended = () => { $('pp').textContent = 'Play'; };
+  draw(0, 1 / 30); play.textContent = 'Play'; play.disabled = false;
+  let on = -1;
+  (function tick() {
+    const t = audio.currentTime;
+    if (!audio.paused) { draw(t, Math.min(0.1, Math.max(1 / 120, t - lastT))); lastT = t; }
+    $('fill').style.width = (100 * t / LEN) + '%'; $('tm').textContent = mmss(t);
+    let i = -1; rows.forEach((r, k) => { if (r.t >= 0 && t >= r.t - 0.7) i = k; });
+    if (i !== on) { if (on >= 0) lis[on].classList.remove('on'); if (i >= 0) lis[i].classList.add('on'); on = i; }
+    requestAnimationFrame(tick);
+  })();
+})();
+</script></body></html>

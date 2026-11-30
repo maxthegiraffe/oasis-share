@@ -1,0 +1,108 @@
+{
+ "name": "Niggun Aleph",
+ "ordered": true,
+ "intro": {
+  "he": "אָלֶף · בְּרֵאשִׁית",
+  "en": "Album one, Aleph. Song one: the beginning, and the letter that waited.",
+  "src": "Parashat Bereshit · Genesis 1"
+ },
+ "lines": [
+  {
+   "k": "*",
+   "he": "בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ",
+   "en": "In the beginning God created the heavens and the earth.",
+   "src": "Torah · Genesis 1:1"
+  },
+  {
+   "k": "*",
+   "he": "סָתוּם מִכָּל צְדָדָיו וּפָתוּחַ מִלְּפָנָיו",
+   "en": "Why does the Torah open with bet? Bet is closed on every side and open only to the front: ask what comes from here on, not what came before.",
+   "src": "Midrash · Bereshit Rabbah 1:10"
+  },
+  {
+   "k": "*",
+   "he": "אֲנִי רִאשׁוֹן שֶׁל אוֹתִיּוֹת",
+   "en": "For twenty-six generations the aleph protested: I am the first letter, and You did not make Your world with me. God promised: at Sinai I will begin with you. Anochi.",
+   "src": "Midrash · Bereshit Rabbah 1:10"
+  },
+  {
+   "k": "*",
+   "he": "בְּרֵישׁ הוּרְמְנוּתָא דְמַלְכָּא גָּלִיף גְּלוּפֵי בִּטְהִירוּ עִלָּאָה",
+   "en": "At the head of the King's will, He carved engravings into the high, pure light.",
+   "src": "Zohar 1:15a"
+  },
+  {
+   "k": "*",
+   "he": "בְּרֵאשִׁית · שִׁיר תָּאֵב",
+   "en": "Turn the letters of Bereshit and they spell shir ta'ev: a song of longing, the song above all songs.",
+   "src": "Tikkunei Zohar 10"
+  },
+  {
+   "k": "*",
+   "he": "וְהָאָרֶץ הָיְתָה תֹהוּ וָבֹהוּ וְחֹשֶׁךְ עַל־פְּנֵי תְהוֹם וְרוּחַ אֱלֹהִים מְרַחֶפֶת עַל־פְּנֵי הַמָּיִם",
+   "en": "The earth was empty and void, darkness lay on the deep, and the breath of God hovered over the waters.",
+   "src": "Torah · Genesis 1:2"
+  },
+  {
+   "k": "*",
+   "he": "תֹּהוּ · בֹהוּ",
+   "en": "Tohu is a green line circling the whole world, where darkness comes from. Bohu, smooth stones sunk in the deep, where the waters come from.",
+   "src": "Talmud · Chagigah 12a"
+  },
+  {
+   "k": "*",
+   "he": "צִמְצוּם",
+   "en": "Before anything was made, one simple light filled everything. It drew itself in, and left an empty space where a world could be.",
+   "src": "Kabbalah · the Arizal, Etz Chaim 1:2"
+  },
+  {
+   "k": "*",
+   "he": "כְּיוֹנָה שֶׁמְּרַחֶפֶת עַל בָּנֶיהָ וְאֵינָהּ נוֹגַעַת",
+   "en": "The breath of God hovered like a dove over her young: close, and not touching.",
+   "src": "Talmud · Ben Zoma, Chagigah 15a"
+  },
+  {
+   "k": "*",
+   "he": "אָנֹכִי",
+   "en": "And at Sinai, some say, the people heard only the aleph of Anochi: a letter with no sound, holding every word.",
+   "src": "Chassidut · Rabbi Menachem Mendel of Rymanów"
+  }
+ ],
+ "credits": {
+  "title": "Sources",
+  "lines": [
+   [
+    "Torah",
+    "Genesis 1:1–2"
+   ],
+   [
+    "Midrash",
+    "Bereshit Rabbah 1:10"
+   ],
+   [
+    "Talmud",
+    "Chagigah 12a, 15a"
+   ],
+   [
+    "Zohar",
+    "Zohar 1:15a · Tikkunei Zohar 10"
+   ],
+   [
+    "Kabbalah",
+    "Rabbi Isaac Luria (the Arizal), Etz Chaim 1:2"
+   ],
+   [
+    "Chassidut",
+    "Rabbi Menachem Mendel of Rymanów"
+   ],
+   [
+    "Texts",
+    "Hebrew and Aramaic from Sefaria · English by Hebrew House"
+   ],
+   [
+    "Music",
+    "Niggun Aleph · Hebrew House"
+   ]
+  ]
+ }
+}
