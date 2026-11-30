@@ -22,7 +22,7 @@ body.live #script .en{font-size:17px;line-height:1.45}
 body.live #script .src{font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(243,231,209,.55)}
 </style></head>
 <body><canvas id="gl"></canvas><canvas id="out"></canvas><script>
-/* Hebrew House Torah video: the text word by word, Hebrew with its English, over an ancient floor mosaic that is laid
+/* Hebrew House Torah video: the text verse by verse, the Hebrew with its English below, over an ancient floor mosaic that is laid
    and lives as the words are said. ?tl=<timeline id>&viz=<music map>&w=1920&h=1080 [&live=1&audio=<mp3>]
    Same window API as hhvid.html (ready, setWindow, go, at, planInfo), so render.mjs can render it once Max approves. */
 const q = new URLSearchParams(location.search), W = +(q.get('w') || 1920), H = +(q.get('h') || 1080), S = W / 1920;
@@ -258,35 +258,25 @@ function spaced(text, x, y, px, align) {
   for (const c of ch) { cx.fillText(c, x0, y); x0 += cx.measureText(c).width + sp; }
   cx.textAlign = keep;   // leave the caller's alignment as it was
 }
-const HEF = `500 ${Math.round(54 * S)}px ${SERIF}`, GLF = `400 ${Math.round(23 * S)}px ${SERIF}`, ENF = `italic 400 ${Math.round(29 * S)}px ${SERIF}`;
-function layoutVerse(vs) {   // rows of word boxes, right to left, centred; computed once so nothing shifts as words arrive
+const HEF = `500 ${Math.round(66 * S)}px ${SERIF}`, ENF = `400 ${Math.round(40 * S)}px ${SERIF}`;
+function layoutVerse(vs) {   // the whole verse at once: the Hebrew, and the English below it as written (Max, 11-30)
   if (vs._lay) return vs._lay;
-  const maxW = 1640 * S, gap = 44 * S, boxes = vs.words.map(w => { cx.font = HEF; const a = cx.measureText(w.he).width; cx.font = GLF; const b = cx.measureText(w.en).width; return Math.max(a, b); });
-  const rows = []; let row = [], rw = 0;
-  boxes.forEach((bw, i) => { if (row.length && rw + gap + bw > maxW) { rows.push({items: row, w: rw}); row = []; rw = 0; } row.push(i); rw += (row.length > 1 ? gap : 0) + bw; });
-  if (row.length) rows.push({items: row, w: rw});
-  const en = wrap(vs.english, ENF, 1560 * S), rowH = 96 * S, enH = en.length * 40 * S;
-  const bottom = H - 62 * S, top = bottom - enH - 18 * S - rows.length * rowH;
-  const pos = [];
-  rows.forEach((r, ri) => { let xr = W / 2 + r.w / 2; r.items.forEach(i => { pos[i] = {x: xr - boxes[i] / 2, y: top + ri * rowH + 56 * S}; xr -= boxes[i] + gap; }); });
-  return (vs._lay = {pos, en, top, enY: top + rows.length * rowH + 30 * S});
+  const balance = (text, font, maxW) => {   // same number of lines, but as even as they can be: no word left alone on a line
+    const n = wrap(text, font, maxW).length; if (n < 2) return wrap(text, font, maxW);
+    let lo = maxW * 0.4, hi = maxW; for (let k = 0; k < 14; k++) { const mid = (lo + hi) / 2; if (wrap(text, font, mid).length <= n) hi = mid; else lo = mid; }
+    return wrap(text, font, hi);
+  };
+  const he = balance(vs.he, HEF, 1660 * S), en = balance(vs.english, ENF, 1600 * S), heL = 88 * S, enL = 54 * S;
+  const top = H - 66 * S - (en.length - 1) * enL - 74 * S - (he.length - 1) * heL - 64 * S;
+  return (vs._lay = {he, en, heL, enL, top, he0: top + 64 * S, en0: top + 64 * S + (he.length - 1) * heL + 74 * S});
 }
 function drawVerse(vs, t) {
-  const a = fade(t, vs.t0 - 0.35, vs.t1, 0.35); if (a <= 0) return;
+  const a = fade(t, vs.t0, vs.t1, 0.45); if (a <= 0) return;
   const L = layoutVerse(vs);
-  cx.save(); cx.globalAlpha = a; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; cx.shadowColor = 'rgba(0,0,0,.75)'; cx.shadowBlur = 10 * S;
-  cx.fillStyle = DIM; spaced(vs.ref, W / 2, L.top - 16 * S, Math.round(15 * S), 'center');
-  let cur = -1; vs.words.forEach((w, i) => { if (t >= w.t - 0.02) cur = i; });
-  vs.words.forEach((w, i) => {
-    if (t < w.t - 0.02) return;
-    const age = t - w.t, pop = 1 + 0.14 * Math.exp(-age * 9), on = i === cur && t < vs.tEnglish + 0.3, p = L.pos[i];
-    cx.save(); cx.globalAlpha = a * Math.min(1, age / 0.1 + 0.2); cx.translate(p.x, p.y); cx.scale(pop, pop);
-    cx.font = HEF; cx.direction = 'rtl'; cx.fillStyle = on ? ACC : BONE; cx.fillText(w.he, 0, 0); cx.direction = 'ltr';
-    cx.font = GLF; cx.fillStyle = on ? BONE : 'rgba(243,231,209,.7)'; cx.fillText(w.en, 0, 34 * S);
-    cx.restore();
-  });
-  const ea = sm(vs.tEnglish, vs.tEnglish + 0.45, t);
-  if (ea > 0) { cx.globalAlpha = a * ea; cx.font = ENF; cx.fillStyle = BONE; L.en.forEach((l, i) => cx.fillText(l, W / 2, L.enY + 10 * S + i * 40 * S)); }
+  cx.save(); cx.globalAlpha = a; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; cx.shadowColor = 'rgba(0,0,0,.8)'; cx.shadowBlur = 12 * S;
+  cx.fillStyle = DIM; spaced(vs.ref, W / 2, L.top, Math.round(16 * S), 'center');
+  cx.font = HEF; cx.fillStyle = ACC; cx.direction = 'rtl'; L.he.forEach((l, i) => cx.fillText(l, W / 2, L.he0 + i * L.heL)); cx.direction = 'ltr';
+  cx.font = ENF; cx.fillStyle = BONE; L.en.forEach((l, i) => cx.fillText(l, W / 2, L.en0 + i * L.enL));
   cx.restore();
 }
 function scrim(a, y0) {   // night at the foot of the frame, under the words
@@ -318,8 +308,8 @@ function credits(t) {
 function overlay(t) {
   const T = TL.title, ML = TL.meaningLabel;
   centreBlock([{text: T.he, font: `700 ${Math.round(110 * S)}px ${SERIF}`, c: ACC, h: 120 * S, rtl: true}, {text: T.en, font: `500 ${Math.round(42 * S)}px ${SERIF}`, c: BONE, h: 62 * S}, {text: T.sub, mono: true, px: Math.round(16 * S), c: DIM, h: 40 * S}], t, T.t0, T.t1);
-  const vs = TL.verses.find(v => t >= v.t0 - 0.4 && t < v.t1 + 0.4);
-  scrim(fade(t, TL.verses[0].t0 - 1, TL.verses[TL.verses.length - 1].t1 + 0.6, 1), H * 0.56);
+  const vs = TL.verses.find(v => t >= v.t0 && t < v.t1);
+  scrim(fade(t, TL.verses[0].t0 - 1, TL.verses[TL.verses.length - 1].t1 + 0.6, 1), H * 0.5);
   if (vs) drawVerse(vs, t);
   for (const m of TL.meaning) {
     const en = wrap(m.en, `400 ${Math.round(32 * S)}px ${SERIF}`, 1250 * S);
@@ -359,9 +349,9 @@ if (q.get('live')) (async () => {
   audio.src = URL.createObjectURL(await (await fetch(q.get('audio'))).blob());
   await new Promise(r => audio.readyState >= 1 ? r() : audio.addEventListener('loadedmetadata', r, {once: true}));
   const LEN = TL.song.len; $('ln').textContent = mmss(LEN);
-  note.textContent = `Preview, drawn live in your browser · nothing rendered · ${TL.verses.length} verses, ${TL.verses.reduce((s, v) => s + v.words.length, 0)} words · tap a verse to jump`;
+  note.textContent = `Preview, drawn live in your browser · nothing rendered · ${TL.verses.length} verses · tap a verse to jump`;
   const rows = [{t: 0, he: TL.title.he, en: TL.title.en, src: TL.title.sub},
-    ...TL.verses.map(v => ({t: v.t0, he: v.words.map(w => w.he).join(' '), en: v.english, src: v.ref})),
+    ...TL.verses.map(v => ({t: v.t0, he: v.he, en: v.english, src: v.ref})),
     ...TL.meaning.map(m => ({t: m.t0, he: m.he, en: m.en, src: 'The spiritual meaning · ' + m.src})),
     {t: TL.credits.t0, he: '', en: TL.credits.lines.map(([k, v]) => `${k}: ${v}`).join(' · '), src: 'Credits'}];
   const lis = rows.map(r => {

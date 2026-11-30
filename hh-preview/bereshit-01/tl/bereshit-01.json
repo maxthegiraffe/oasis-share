@@ -8,1473 +8,132 @@
  "title": {
   "he": "בְּרֵאשִׁית",
   "en": "Bereshit · In the Beginning",
-  "sub": "Genesis 1:1–23",
-  "t0": 0.6,
-  "t1": 11.383999999999999
+  "sub": "Genesis 1:1–13 · Days one to three",
+  "t0": 0.4,
+  "t1": 5.219
  },
  "verses": [
   {
    "ref": "Genesis 1:1",
-   "t0": 12.184,
-   "tEnglish": 15.955,
-   "t1": 18.434,
-   "words": [
-    {
-     "he": "בְּרֵאשִׁית",
-     "en": "In the beginning",
-     "t": 12.184
-    },
-    {
-     "he": "בָּרָא",
-     "en": "created",
-     "t": 12.723
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 13.262
-    },
-    {
-     "he": "אֵת",
-     "en": "—",
-     "t": 13.8
-    },
-    {
-     "he": "הַשָּׁמַיִם",
-     "en": "the heavens",
-     "t": 14.339
-    },
-    {
-     "he": "וְאֵת",
-     "en": "and",
-     "t": 14.878
-    },
-    {
-     "he": "הָאָרֶץ",
-     "en": "the earth",
-     "t": 15.417
-    }
-   ],
+   "t0": 5.719,
+   "t1": 12.184,
+   "he": "בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ",
    "english": "In the beginning God created the heaven and the earth."
   },
   {
    "ref": "Genesis 1:2",
-   "t0": 18.649,
-   "tEnglish": 25.114,
-   "t1": 27.054,
-   "words": [
-    {
-     "he": "וְהָאָרֶץ",
-     "en": "And the earth",
-     "t": 18.649
-    },
-    {
-     "he": "הָיְתָה",
-     "en": "was",
-     "t": 19.188
-    },
-    {
-     "he": "תֹהוּ",
-     "en": "formless",
-     "t": 19.727
-    },
-    {
-     "he": "וָבֹהוּ",
-     "en": "and void",
-     "t": 20.265
-    },
-    {
-     "he": "וְחֹשֶׁךְ",
-     "en": "and darkness",
-     "t": 20.804
-    },
-    {
-     "he": "עַל־פְּנֵי",
-     "en": "upon the face of",
-     "t": 21.343
-    },
-    {
-     "he": "תְהוֹם",
-     "en": "the deep",
-     "t": 21.882
-    },
-    {
-     "he": "וְרוּחַ",
-     "en": "and the breath of",
-     "t": 22.42
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 22.959
-    },
-    {
-     "he": "מְרַחֶפֶת",
-     "en": "hovered",
-     "t": 23.498
-    },
-    {
-     "he": "עַל־פְּנֵי",
-     "en": "over the face of",
-     "t": 24.037
-    },
-    {
-     "he": "הַמָּיִם",
-     "en": "the waters",
-     "t": 24.575
-    }
-   ],
+   "t0": 12.184,
+   "t1": 27.269,
+   "he": "וְהָאָרֶץ הָיְתָה תֹהוּ וָבֹהוּ וְחֹשֶׁךְ עַל־פְּנֵי תְהוֹם וְרוּחַ אֱלֹהִים מְרַחֶפֶת עַל־פְּנֵי הַמָּיִם",
    "english": "Now the earth was unformed and void, and darkness was upon the face of the deep; and the spirit of God hovered over the face of the waters."
   },
   {
    "ref": "Genesis 1:3",
    "t0": 27.269,
-   "tEnglish": 29.963,
-   "t1": 31.363,
-   "words": [
-    {
-     "he": "וַיֹּאמֶר",
-     "en": "And said",
-     "t": 27.269
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 27.808
-    },
-    {
-     "he": "יְהִי",
-     "en": "Let there be",
-     "t": 28.347
-    },
-    {
-     "he": "אוֹר",
-     "en": "light",
-     "t": 28.885
-    },
-    {
-     "he": "וַיְהִי־אוֹר",
-     "en": "and there was light",
-     "t": 29.424
-    }
-   ],
+   "t1": 38.044,
+   "he": "וַיֹּאמֶר אֱלֹהִים יְהִי אוֹר וַיְהִי־אוֹר",
    "english": "And God said: ‘Let there be light.’ And there was light."
   },
   {
    "ref": "Genesis 1:4",
-   "t0": 31.579,
-   "tEnglish": 36.966,
-   "t1": 39.983,
-   "words": [
-    {
-     "he": "וַיַּרְא",
-     "en": "And saw",
-     "t": 31.579
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 32.118
-    },
-    {
-     "he": "אֶת־הָאוֹר",
-     "en": "the light",
-     "t": 32.656
-    },
-    {
-     "he": "כִּי־טוֹב",
-     "en": "that it was good",
-     "t": 33.195
-    },
-    {
-     "he": "וַיַּבְדֵּל",
-     "en": "and separated",
-     "t": 33.734
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 34.273
-    },
-    {
-     "he": "בֵּין",
-     "en": "between",
-     "t": 34.811
-    },
-    {
-     "he": "הָאוֹר",
-     "en": "the light",
-     "t": 35.35
-    },
-    {
-     "he": "וּבֵין",
-     "en": "and between",
-     "t": 35.889
-    },
-    {
-     "he": "הַחֹשֶׁךְ",
-     "en": "the darkness",
-     "t": 36.428
-    }
-   ],
+   "t0": 38.044,
+   "t1": 50.974,
+   "he": "וַיַּרְא אֱלֹהִים אֶת־הָאוֹר כִּי־טוֹב וַיַּבְדֵּל אֱלֹהִים בֵּין הָאוֹר וּבֵין הַחֹשֶׁךְ",
    "english": "And God saw the light, that it was good; and God divided the light from the darkness."
   },
   {
    "ref": "Genesis 1:5",
-   "t0": 40.199,
-   "tEnglish": 46.125,
-   "t1": 48.603,
-   "words": [
-    {
-     "he": "וַיִּקְרָא",
-     "en": "And called",
-     "t": 40.199
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 40.738
-    },
-    {
-     "he": "לָאוֹר",
-     "en": "the light",
-     "t": 41.276
-    },
-    {
-     "he": "יוֹם",
-     "en": "Day",
-     "t": 41.815
-    },
-    {
-     "he": "וְלַחֹשֶׁךְ",
-     "en": "and the darkness",
-     "t": 42.354
-    },
-    {
-     "he": "קָרָא",
-     "en": "He called",
-     "t": 42.893
-    },
-    {
-     "he": "לָיְלָה",
-     "en": "Night",
-     "t": 43.431
-    },
-    {
-     "he": "וַיְהִי־עֶרֶב",
-     "en": "and there was evening",
-     "t": 43.97
-    },
-    {
-     "he": "וַיְהִי־בֹקֶר",
-     "en": "and there was morning",
-     "t": 44.509
-    },
-    {
-     "he": "יוֹם",
-     "en": "day",
-     "t": 45.048
-    },
-    {
-     "he": "אֶחָד",
-     "en": "one",
-     "t": 45.586
-    }
-   ],
+   "t0": 50.974,
+   "t1": 66.059,
+   "he": "וַיִּקְרָא אֱלֹהִים לָאוֹר יוֹם וְלַחֹשֶׁךְ קָרָא לָיְלָה וַיְהִי־עֶרֶב וַיְהִי־בֹקֶר יוֹם אֶחָד",
    "english": "And God called the light Day, and the darkness He called Night. And there was evening and there was morning, one day."
   },
   {
    "ref": "Genesis 1:6",
-   "t0": 48.819,
-   "tEnglish": 54.745,
-   "t1": 57.223,
-   "words": [
-    {
-     "he": "וַיֹּאמֶר",
-     "en": "And said",
-     "t": 48.819
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 49.358
-    },
-    {
-     "he": "יְהִי",
-     "en": "Let there be",
-     "t": 49.896
-    },
-    {
-     "he": "רָקִיעַ",
-     "en": "a firmament",
-     "t": 50.435
-    },
-    {
-     "he": "בְּתוֹךְ",
-     "en": "in the midst of",
-     "t": 50.974
-    },
-    {
-     "he": "הַמָּיִם",
-     "en": "the waters",
-     "t": 51.513
-    },
-    {
-     "he": "וִיהִי",
-     "en": "and let it",
-     "t": 52.051
-    },
-    {
-     "he": "מַבְדִּיל",
-     "en": "divide",
-     "t": 52.59
-    },
-    {
-     "he": "בֵּין",
-     "en": "between",
-     "t": 53.129
-    },
-    {
-     "he": "מַיִם",
-     "en": "waters",
-     "t": 53.668
-    },
-    {
-     "he": "לָמָיִם",
-     "en": "and waters",
-     "t": 54.206
-    }
-   ],
+   "t0": 66.059,
+   "t1": 83.298,
+   "he": "וַיֹּאמֶר אֱלֹהִים יְהִי רָקִיעַ בְּתוֹךְ הַמָּיִם וִיהִי מַבְדִּיל בֵּין מַיִם לָמָיִם",
    "english": "And God said: ‘Let there be a firmament in the midst of the waters, and let it divide the waters from the waters.’"
   },
   {
    "ref": "Genesis 1:7",
-   "t0": 57.439,
-   "tEnglish": 65.52,
-   "t1": 67.998,
-   "words": [
-    {
-     "he": "וַיַּעַשׂ",
-     "en": "And made",
-     "t": 57.439
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 57.977
-    },
-    {
-     "he": "אֶת־הָרָקִיעַ",
-     "en": "the firmament",
-     "t": 58.516
-    },
-    {
-     "he": "וַיַּבְדֵּל",
-     "en": "and divided",
-     "t": 59.055
-    },
-    {
-     "he": "בֵּין",
-     "en": "between",
-     "t": 59.594
-    },
-    {
-     "he": "הַמַּיִם",
-     "en": "the waters",
-     "t": 60.132
-    },
-    {
-     "he": "אֲשֶׁר",
-     "en": "that were",
-     "t": 60.671
-    },
-    {
-     "he": "מִתַּחַת",
-     "en": "under",
-     "t": 61.21
-    },
-    {
-     "he": "לָרָקִיעַ",
-     "en": "the firmament",
-     "t": 61.749
-    },
-    {
-     "he": "וּבֵין",
-     "en": "and between",
-     "t": 62.287
-    },
-    {
-     "he": "הַמַּיִם",
-     "en": "the waters",
-     "t": 62.826
-    },
-    {
-     "he": "אֲשֶׁר",
-     "en": "that were",
-     "t": 63.365
-    },
-    {
-     "he": "מֵעַל",
-     "en": "above",
-     "t": 63.904
-    },
-    {
-     "he": "לָרָקִיעַ",
-     "en": "the firmament",
-     "t": 64.442
-    },
-    {
-     "he": "וַיְהִי־כֵן",
-     "en": "and it was so",
-     "t": 64.981
-    }
-   ],
+   "t0": 83.298,
+   "t1": 100.538,
+   "he": "וַיַּעַשׂ אֱלֹהִים אֶת־הָרָקִיעַ וַיַּבְדֵּל בֵּין הַמַּיִם אֲשֶׁר מִתַּחַת לָרָקִיעַ וּבֵין הַמַּיִם אֲשֶׁר מֵעַל לָרָקִיעַ וַיְהִי־כֵן",
    "english": "And God made the firmament, and divided the waters which were under the firmament from the waters which were above the firmament; and it was so."
   },
   {
    "ref": "Genesis 1:8",
-   "t0": 68.214,
-   "tEnglish": 72.524,
-   "t1": 74.463,
-   "words": [
-    {
-     "he": "וַיִּקְרָא",
-     "en": "And called",
-     "t": 68.214
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 68.752
-    },
-    {
-     "he": "לָרָקִיעַ",
-     "en": "the firmament",
-     "t": 69.291
-    },
-    {
-     "he": "שָׁמָיִם",
-     "en": "Heaven",
-     "t": 69.83
-    },
-    {
-     "he": "וַיְהִי־עֶרֶב",
-     "en": "and there was evening",
-     "t": 70.369
-    },
-    {
-     "he": "וַיְהִי־בֹקֶר",
-     "en": "and there was morning",
-     "t": 70.907
-    },
-    {
-     "he": "יוֹם",
-     "en": "day",
-     "t": 71.446
-    },
-    {
-     "he": "שֵׁנִי",
-     "en": "second",
-     "t": 71.985
-    }
-   ],
+   "t0": 100.538,
+   "t1": 113.468,
+   "he": "וַיִּקְרָא אֱלֹהִים לָרָקִיעַ שָׁמָיִם וַיְהִי־עֶרֶב וַיְהִי־בֹקֶר יוֹם שֵׁנִי",
    "english": "And God called the firmament Heaven. And there was evening and there was morning, a second day."
   },
   {
    "ref": "Genesis 1:9",
-   "t0": 74.679,
-   "tEnglish": 80.605,
-   "t1": 83.083,
-   "words": [
-    {
-     "he": "וַיֹּאמֶר",
-     "en": "And said",
-     "t": 74.679
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 75.217
-    },
-    {
-     "he": "יִקָּווּ",
-     "en": "Let gather",
-     "t": 75.756
-    },
-    {
-     "he": "הַמַּיִם",
-     "en": "the waters",
-     "t": 76.295
-    },
-    {
-     "he": "מִתַּחַת",
-     "en": "under",
-     "t": 76.834
-    },
-    {
-     "he": "הַשָּׁמַיִם",
-     "en": "the heavens",
-     "t": 77.372
-    },
-    {
-     "he": "אֶל־מָקוֹם",
-     "en": "into a place",
-     "t": 77.911
-    },
-    {
-     "he": "אֶחָד",
-     "en": "one",
-     "t": 78.45
-    },
-    {
-     "he": "וְתֵרָאֶה",
-     "en": "and let appear",
-     "t": 78.989
-    },
-    {
-     "he": "הַיַּבָּשָׁה",
-     "en": "the dry land",
-     "t": 79.527
-    },
-    {
-     "he": "וַיְהִי־כֵן",
-     "en": "and it was so",
-     "t": 80.066
-    }
-   ],
+   "t0": 113.468,
+   "t1": 130.708,
+   "he": "וַיֹּאמֶר אֱלֹהִים יִקָּווּ הַמַּיִם מִתַּחַת הַשָּׁמַיִם אֶל־מָקוֹם אֶחָד וְתֵרָאֶה הַיַּבָּשָׁה וַיְהִי־כֵן",
    "english": "And God said: ‘Let the waters under the heaven be gathered together unto one place, and let the dry land appear.’ And it was so."
   },
   {
    "ref": "Genesis 1:10",
-   "t0": 83.298,
-   "tEnglish": 89.225,
-   "t1": 91.703,
-   "words": [
-    {
-     "he": "וַיִּקְרָא",
-     "en": "And called",
-     "t": 83.298
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 83.837
-    },
-    {
-     "he": "לַיַּבָּשָׁה",
-     "en": "the dry land",
-     "t": 84.376
-    },
-    {
-     "he": "אֶרֶץ",
-     "en": "Earth",
-     "t": 84.915
-    },
-    {
-     "he": "וּלְמִקְוֵה",
-     "en": "and the gathering of",
-     "t": 85.453
-    },
-    {
-     "he": "הַמַּיִם",
-     "en": "the waters",
-     "t": 85.992
-    },
-    {
-     "he": "קָרָא",
-     "en": "He called",
-     "t": 86.531
-    },
-    {
-     "he": "יַמִּים",
-     "en": "Seas",
-     "t": 87.07
-    },
-    {
-     "he": "וַיַּרְא",
-     "en": "and saw",
-     "t": 87.608
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 88.147
-    },
-    {
-     "he": "כִּי־טוֹב",
-     "en": "that it was good",
-     "t": 88.686
-    }
-   ],
+   "t0": 130.708,
+   "t1": 147.948,
+   "he": "וַיִּקְרָא אֱלֹהִים לַיַּבָּשָׁה אֶרֶץ וּלְמִקְוֵה הַמַּיִם קָרָא יַמִּים וַיַּרְא אֱלֹהִים כִּי־טוֹב",
    "english": "And God called the dry land Earth, and the gathering together of the waters called He Seas; and God saw that it was good."
   },
   {
    "ref": "Genesis 1:11",
-   "t0": 91.918,
-   "tEnglish": 101.077,
-   "t1": 102.478,
-   "words": [
-    {
-     "he": "וַיֹּאמֶר",
-     "en": "And said",
-     "t": 91.918
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 92.457
-    },
-    {
-     "he": "תַּדְשֵׁא",
-     "en": "Let sprout",
-     "t": 92.996
-    },
-    {
-     "he": "הָאָרֶץ",
-     "en": "the earth",
-     "t": 93.535
-    },
-    {
-     "he": "דֶּשֶׁא",
-     "en": "grass",
-     "t": 94.073
-    },
-    {
-     "he": "עֵשֶׂב",
-     "en": "plants",
-     "t": 94.612
-    },
-    {
-     "he": "מַזְרִיעַ",
-     "en": "yielding",
-     "t": 95.151
-    },
-    {
-     "he": "זֶרַע",
-     "en": "seed",
-     "t": 95.69
-    },
-    {
-     "he": "עֵץ",
-     "en": "trees",
-     "t": 96.228
-    },
-    {
-     "he": "פְּרִי",
-     "en": "of fruit",
-     "t": 96.767
-    },
-    {
-     "he": "עֹשֶׂה",
-     "en": "making",
-     "t": 97.306
-    },
-    {
-     "he": "פְּרִי",
-     "en": "fruit",
-     "t": 97.845
-    },
-    {
-     "he": "לְמִינוֹ",
-     "en": "after its kind",
-     "t": 98.383
-    },
-    {
-     "he": "אֲשֶׁר",
-     "en": "whose",
-     "t": 98.922
-    },
-    {
-     "he": "זַרְעוֹ־בוֹ",
-     "en": "seed is in it",
-     "t": 99.461
-    },
-    {
-     "he": "עַל־הָאָרֶץ",
-     "en": "upon the earth",
-     "t": 100.0
-    },
-    {
-     "he": "וַיְהִי־כֵן",
-     "en": "and it was so",
-     "t": 100.538
-    }
-   ],
+   "t0": 147.948,
+   "t1": 167.343,
+   "he": "וַיֹּאמֶר אֱלֹהִים תַּדְשֵׁא הָאָרֶץ דֶּשֶׁא עֵשֶׂב מַזְרִיעַ זֶרַע עֵץ פְּרִי עֹשֶׂה פְּרִי לְמִינוֹ אֲשֶׁר זַרְעוֹ־בוֹ עַל־הָאָרֶץ וַיְהִי־כֵן",
    "english": "And God said: ‘Let the earth put forth grass, herb yielding seed, and fruit-tree bearing fruit after its kind, wherein is the seed thereof, upon the earth.’ And it was so."
   },
   {
    "ref": "Genesis 1:12",
-   "t0": 102.693,
-   "tEnglish": 110.774,
-   "t1": 113.253,
-   "words": [
-    {
-     "he": "וַתּוֹצֵא",
-     "en": "And brought forth",
-     "t": 102.693
-    },
-    {
-     "he": "הָאָרֶץ",
-     "en": "the earth",
-     "t": 103.232
-    },
-    {
-     "he": "דֶּשֶׁא",
-     "en": "grass",
-     "t": 103.771
-    },
-    {
-     "he": "עֵשֶׂב",
-     "en": "plants",
-     "t": 104.31
-    },
-    {
-     "he": "מַזְרִיעַ",
-     "en": "yielding",
-     "t": 104.848
-    },
-    {
-     "he": "זֶרַע",
-     "en": "seed",
-     "t": 105.387
-    },
-    {
-     "he": "לְמִינֵהוּ",
-     "en": "after its kind",
-     "t": 105.926
-    },
-    {
-     "he": "וְעֵץ",
-     "en": "and trees",
-     "t": 106.464
-    },
-    {
-     "he": "עֹשֶׂה־פְּרִי",
-     "en": "making fruit",
-     "t": 107.003
-    },
-    {
-     "he": "אֲשֶׁר",
-     "en": "whose",
-     "t": 107.542
-    },
-    {
-     "he": "זַרְעוֹ־בוֹ",
-     "en": "seed is in it",
-     "t": 108.081
-    },
-    {
-     "he": "לְמִינֵהוּ",
-     "en": "after its kind",
-     "t": 108.619
-    },
-    {
-     "he": "וַיַּרְא",
-     "en": "and saw",
-     "t": 109.158
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 109.697
-    },
-    {
-     "he": "כִּי־טוֹב",
-     "en": "that it was good",
-     "t": 110.236
-    }
-   ],
+   "t0": 167.343,
+   "t1": 186.737,
+   "he": "וַתּוֹצֵא הָאָרֶץ דֶּשֶׁא עֵשֶׂב מַזְרִיעַ זֶרַע לְמִינֵהוּ וְעֵץ עֹשֶׂה־פְּרִי אֲשֶׁר זַרְעוֹ־בוֹ לְמִינֵהוּ וַיַּרְא אֱלֹהִים כִּי־טוֹב",
    "english": "And the earth brought forth grass, herb yielding seed after its kind, and tree bearing fruit, wherein is the seed thereof, after its kind; and God saw that it was good."
   },
   {
    "ref": "Genesis 1:13",
-   "t0": 113.468,
-   "tEnglish": 115.623,
-   "t1": 117.563,
-   "words": [
-    {
-     "he": "וַיְהִי־עֶרֶב",
-     "en": "And there was evening",
-     "t": 113.468
-    },
-    {
-     "he": "וַיְהִי־בֹקֶר",
-     "en": "and there was morning",
-     "t": 114.007
-    },
-    {
-     "he": "יוֹם",
-     "en": "day",
-     "t": 114.546
-    },
-    {
-     "he": "שְׁלִישִׁי",
-     "en": "third",
-     "t": 115.084
-    }
-   ],
-   "english": "And there was evening and there was morning, a third day."
-  },
-  {
-   "ref": "Genesis 1:14",
-   "t0": 117.778,
-   "tEnglish": 126.398,
-   "t1": 128.338,
-   "words": [
-    {
-     "he": "וַיֹּאמֶר",
-     "en": "And said",
-     "t": 117.778
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 118.317
-    },
-    {
-     "he": "יְהִי",
-     "en": "Let there be",
-     "t": 118.856
-    },
-    {
-     "he": "מְאֹרֹת",
-     "en": "lights",
-     "t": 119.394
-    },
-    {
-     "he": "בִּרְקִיעַ",
-     "en": "in the firmament of",
-     "t": 119.933
-    },
-    {
-     "he": "הַשָּׁמַיִם",
-     "en": "the heavens",
-     "t": 120.472
-    },
-    {
-     "he": "לְהַבְדִּיל",
-     "en": "to divide",
-     "t": 121.011
-    },
-    {
-     "he": "בֵּין",
-     "en": "between",
-     "t": 121.549
-    },
-    {
-     "he": "הַיּוֹם",
-     "en": "the day",
-     "t": 122.088
-    },
-    {
-     "he": "וּבֵין",
-     "en": "and between",
-     "t": 122.627
-    },
-    {
-     "he": "הַלָּיְלָה",
-     "en": "the night",
-     "t": 123.166
-    },
-    {
-     "he": "וְהָיוּ",
-     "en": "and let them be",
-     "t": 123.704
-    },
-    {
-     "he": "לְאֹתֹת",
-     "en": "for signs",
-     "t": 124.243
-    },
-    {
-     "he": "וּלְמוֹעֲדִים",
-     "en": "and for seasons",
-     "t": 124.782
-    },
-    {
-     "he": "וּלְיָמִים",
-     "en": "and for days",
-     "t": 125.321
-    },
-    {
-     "he": "וְשָׁנִים",
-     "en": "and years",
-     "t": 125.859
-    }
-   ],
-   "english": "And God said: ‘Let there be lights in the firmament of the heaven to divide the day from the night; and let them be for signs, and for seasons, and for days and years;"
-  },
-  {
-   "ref": "Genesis 1:15",
-   "t0": 128.553,
-   "tEnglish": 132.324,
-   "t1": 134.802,
-   "words": [
-    {
-     "he": "וְהָיוּ",
-     "en": "And let them be",
-     "t": 128.553
-    },
-    {
-     "he": "לִמְאוֹרֹת",
-     "en": "for lights",
-     "t": 129.092
-    },
-    {
-     "he": "בִּרְקִיעַ",
-     "en": "in the firmament of",
-     "t": 129.631
-    },
-    {
-     "he": "הַשָּׁמַיִם",
-     "en": "the heavens",
-     "t": 130.169
-    },
-    {
-     "he": "לְהָאִיר",
-     "en": "to give light",
-     "t": 130.708
-    },
-    {
-     "he": "עַל־הָאָרֶץ",
-     "en": "upon the earth",
-     "t": 131.247
-    },
-    {
-     "he": "וַיְהִי־כֵן",
-     "en": "and it was so",
-     "t": 131.785
-    }
-   ],
-   "english": "and let them be for lights in the firmament of the heaven to give light upon the earth.’ And it was so."
-  },
-  {
-   "ref": "Genesis 1:16",
-   "t0": 135.018,
-   "tEnglish": 143.099,
-   "t1": 145.577,
-   "words": [
-    {
-     "he": "וַיַּעַשׂ",
-     "en": "And made",
-     "t": 135.018
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 135.557
-    },
-    {
-     "he": "אֶת־שְׁנֵי",
-     "en": "the two",
-     "t": 136.095
-    },
-    {
-     "he": "הַמְּאֹרֹת",
-     "en": "lights",
-     "t": 136.634
-    },
-    {
-     "he": "הַגְּדֹלִים",
-     "en": "great",
-     "t": 137.173
-    },
-    {
-     "he": "אֶת־הַמָּאוֹר",
-     "en": "the light",
-     "t": 137.712
-    },
-    {
-     "he": "הַגָּדֹל",
-     "en": "greater",
-     "t": 138.25
-    },
-    {
-     "he": "לְמֶמְשֶׁלֶת",
-     "en": "to rule",
-     "t": 138.789
-    },
-    {
-     "he": "הַיּוֹם",
-     "en": "the day",
-     "t": 139.328
-    },
-    {
-     "he": "וְאֶת־הַמָּאוֹר",
-     "en": "and the light",
-     "t": 139.867
-    },
-    {
-     "he": "הַקָּטֹן",
-     "en": "lesser",
-     "t": 140.405
-    },
-    {
-     "he": "לְמֶמְשֶׁלֶת",
-     "en": "to rule",
-     "t": 140.944
-    },
-    {
-     "he": "הַלַּיְלָה",
-     "en": "the night",
-     "t": 141.483
-    },
-    {
-     "he": "וְאֵת",
-     "en": "and",
-     "t": 142.022
-    },
-    {
-     "he": "הַכּוֹכָבִים",
-     "en": "the stars",
-     "t": 142.56
-    }
-   ],
-   "english": "And God made the two great lights: the greater light to rule the day, and the lesser light to rule the night; and the stars."
-  },
-  {
-   "ref": "Genesis 1:17",
-   "t0": 145.793,
-   "tEnglish": 149.564,
-   "t1": 152.042,
-   "words": [
-    {
-     "he": "וַיִּתֵּן",
-     "en": "And set",
-     "t": 145.793
-    },
-    {
-     "he": "אֹתָם",
-     "en": "them",
-     "t": 146.332
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 146.87
-    },
-    {
-     "he": "בִּרְקִיעַ",
-     "en": "in the firmament of",
-     "t": 147.409
-    },
-    {
-     "he": "הַשָּׁמָיִם",
-     "en": "the heavens",
-     "t": 147.948
-    },
-    {
-     "he": "לְהָאִיר",
-     "en": "to give light",
-     "t": 148.487
-    },
-    {
-     "he": "עַל־הָאָרֶץ",
-     "en": "upon the earth",
-     "t": 149.025
-    }
-   ],
-   "english": "And God set them in the firmament of the heaven to give light upon the earth,"
-  },
-  {
-   "ref": "Genesis 1:18",
-   "t0": 152.258,
-   "tEnglish": 158.184,
-   "t1": 160.662,
-   "words": [
-    {
-     "he": "וְלִמְשֹׁל",
-     "en": "and to rule",
-     "t": 152.258
-    },
-    {
-     "he": "בַּיּוֹם",
-     "en": "over the day",
-     "t": 152.797
-    },
-    {
-     "he": "וּבַלַּיְלָה",
-     "en": "and over the night",
-     "t": 153.335
-    },
-    {
-     "he": "וּלְהַבְדִּיל",
-     "en": "and to divide",
-     "t": 153.874
-    },
-    {
-     "he": "בֵּין",
-     "en": "between",
-     "t": 154.413
-    },
-    {
-     "he": "הָאוֹר",
-     "en": "the light",
-     "t": 154.952
-    },
-    {
-     "he": "וּבֵין",
-     "en": "and between",
-     "t": 155.49
-    },
-    {
-     "he": "הַחֹשֶׁךְ",
-     "en": "the darkness",
-     "t": 156.029
-    },
-    {
-     "he": "וַיַּרְא",
-     "en": "and saw",
-     "t": 156.568
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 157.106
-    },
-    {
-     "he": "כִּי־טוֹב",
-     "en": "that it was good",
-     "t": 157.645
-    }
-   ],
-   "english": "and to rule over the day and over the night, and to divide the light from the darkness; and God saw that it was good."
-  },
-  {
-   "ref": "Genesis 1:19",
-   "t0": 160.878,
-   "tEnglish": 163.033,
-   "t1": 164.972,
-   "words": [
-    {
-     "he": "וַיְהִי־עֶרֶב",
-     "en": "And there was evening",
-     "t": 160.878
-    },
-    {
-     "he": "וַיְהִי־בֹקֶר",
-     "en": "and there was morning",
-     "t": 161.416
-    },
-    {
-     "he": "יוֹם",
-     "en": "day",
-     "t": 161.955
-    },
-    {
-     "he": "רְבִיעִי",
-     "en": "fourth",
-     "t": 162.494
-    }
-   ],
-   "english": "And there was evening and there was morning, a fourth day."
-  },
-  {
-   "ref": "Genesis 1:20",
-   "t0": 165.188,
-   "tEnglish": 172.191,
-   "t1": 173.592,
-   "words": [
-    {
-     "he": "וַיֹּאמֶר",
-     "en": "And said",
-     "t": 165.188
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 165.726
-    },
-    {
-     "he": "יִשְׁרְצוּ",
-     "en": "Let swarm",
-     "t": 166.265
-    },
-    {
-     "he": "הַמַּיִם",
-     "en": "the waters",
-     "t": 166.804
-    },
-    {
-     "he": "שֶׁרֶץ",
-     "en": "with swarms of",
-     "t": 167.343
-    },
-    {
-     "he": "נֶפֶשׁ",
-     "en": "souls",
-     "t": 167.881
-    },
-    {
-     "he": "חַיָּה",
-     "en": "living",
-     "t": 168.42
-    },
-    {
-     "he": "וְעוֹף",
-     "en": "and birds",
-     "t": 168.959
-    },
-    {
-     "he": "יְעוֹפֵף",
-     "en": "let fly",
-     "t": 169.498
-    },
-    {
-     "he": "עַל־הָאָרֶץ",
-     "en": "above the earth",
-     "t": 170.036
-    },
-    {
-     "he": "עַל־פְּנֵי",
-     "en": "across the face of",
-     "t": 170.575
-    },
-    {
-     "he": "רְקִיעַ",
-     "en": "the firmament of",
-     "t": 171.114
-    },
-    {
-     "he": "הַשָּׁמָיִם",
-     "en": "the heavens",
-     "t": 171.653
-    }
-   ],
-   "english": "And God said: ‘Let the waters swarm with swarms of living creatures, and let fowl fly above the earth in the open firmament of heaven.’"
-  },
-  {
-   "ref": "Genesis 1:21",
-   "t0": 173.808,
-   "tEnglish": 184.044,
-   "t1": 186.522,
-   "words": [
-    {
-     "he": "וַיִּבְרָא",
-     "en": "And created",
-     "t": 173.808
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 174.346
-    },
-    {
-     "he": "אֶת־הַתַּנִּינִם",
-     "en": "the sea creatures",
-     "t": 174.885
-    },
-    {
-     "he": "הַגְּדֹלִים",
-     "en": "great",
-     "t": 175.424
-    },
-    {
-     "he": "וְאֵת",
-     "en": "and",
-     "t": 175.963
-    },
-    {
-     "he": "כׇּל־נֶפֶשׁ",
-     "en": "every soul",
-     "t": 176.501
-    },
-    {
-     "he": "הַחַיָּה",
-     "en": "living",
-     "t": 177.04
-    },
-    {
-     "he": "הָרֹמֶשֶׂת",
-     "en": "that moves",
-     "t": 177.579
-    },
-    {
-     "he": "אֲשֶׁר",
-     "en": "with which",
-     "t": 178.118
-    },
-    {
-     "he": "שָׁרְצוּ",
-     "en": "swarmed",
-     "t": 178.656
-    },
-    {
-     "he": "הַמַּיִם",
-     "en": "the waters",
-     "t": 179.195
-    },
-    {
-     "he": "לְמִינֵהֶם",
-     "en": "after their kinds",
-     "t": 179.734
-    },
-    {
-     "he": "וְאֵת",
-     "en": "and",
-     "t": 180.273
-    },
-    {
-     "he": "כׇּל־עוֹף",
-     "en": "every bird",
-     "t": 180.811
-    },
-    {
-     "he": "כָּנָף",
-     "en": "winged",
-     "t": 181.35
-    },
-    {
-     "he": "לְמִינֵהוּ",
-     "en": "after its kind",
-     "t": 181.889
-    },
-    {
-     "he": "וַיַּרְא",
-     "en": "and saw",
-     "t": 182.428
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 182.966
-    },
-    {
-     "he": "כִּי־טוֹב",
-     "en": "that it was good",
-     "t": 183.505
-    }
-   ],
-   "english": "And God created the great sea-monsters, and every living creature that creepeth, wherewith the waters swarmed, after its kind, and every winged fowl after its kind; and God saw that it was good."
-  },
-  {
-   "ref": "Genesis 1:22",
    "t0": 186.737,
-   "tEnglish": 193.202,
-   "t1": 195.142,
-   "words": [
-    {
-     "he": "וַיְבָרֶךְ",
-     "en": "And blessed",
-     "t": 186.737
-    },
-    {
-     "he": "אֹתָם",
-     "en": "them",
-     "t": 187.276
-    },
-    {
-     "he": "אֱלֹהִים",
-     "en": "God",
-     "t": 187.815
-    },
-    {
-     "he": "לֵאמֹר",
-     "en": "saying",
-     "t": 188.354
-    },
-    {
-     "he": "פְּרוּ",
-     "en": "Be fruitful",
-     "t": 188.892
-    },
-    {
-     "he": "וּרְבוּ",
-     "en": "and multiply",
-     "t": 189.431
-    },
-    {
-     "he": "וּמִלְאוּ",
-     "en": "and fill",
-     "t": 189.97
-    },
-    {
-     "he": "אֶת־הַמַּיִם",
-     "en": "the waters",
-     "t": 190.509
-    },
-    {
-     "he": "בַּיַּמִּים",
-     "en": "in the seas",
-     "t": 191.047
-    },
-    {
-     "he": "וְהָעוֹף",
-     "en": "and the birds",
-     "t": 191.586
-    },
-    {
-     "he": "יִרֶב",
-     "en": "let multiply",
-     "t": 192.125
-    },
-    {
-     "he": "בָּאָרֶץ",
-     "en": "on the earth",
-     "t": 192.664
-    }
-   ],
-   "english": "And God blessed them, saying: ‘Be fruitful, and multiply, and fill the waters in the seas, and let fowl multiply in the earth.’"
-  },
-  {
-   "ref": "Genesis 1:23",
-   "t0": 195.357,
-   "tEnglish": 197.512,
-   "t1": 201.068,
-   "words": [
-    {
-     "he": "וַיְהִי־עֶרֶב",
-     "en": "And there was evening",
-     "t": 195.357
-    },
-    {
-     "he": "וַיְהִי־בֹקֶר",
-     "en": "and there was morning",
-     "t": 195.896
-    },
-    {
-     "he": "יוֹם",
-     "en": "day",
-     "t": 196.435
-    },
-    {
-     "he": "חֲמִישִׁי",
-     "en": "fifth",
-     "t": 196.974
-    }
-   ],
-   "english": "And there was evening and there was morning, a fifth day."
+   "t1": 197.512,
+   "he": "וַיְהִי־עֶרֶב וַיְהִי־בֹקֶר יוֹם שְׁלִישִׁי",
+   "english": "And there was evening and there was morning, a third day."
   }
  ],
  "events": [
   {
    "cue": "heavens",
-   "t": 14.339,
+   "t": 9.487,
    "ref": "Genesis 1:1"
   },
   {
    "cue": "earth",
-   "t": 15.417,
+   "t": 10.817,
    "ref": "Genesis 1:1"
   },
   {
    "cue": "tohu",
-   "t": 19.727,
+   "t": 16.257,
    "ref": "Genesis 1:2"
   },
   {
    "cue": "darkness",
-   "t": 20.804,
+   "t": 18.067,
    "ref": "Genesis 1:2"
   },
   {
    "cue": "wind",
-   "t": 22.42,
+   "t": 20.783,
    "ref": "Genesis 1:2"
   },
   {
    "cue": "glow",
-   "t": 28.347,
+   "t": 28.324,
    "ref": "Genesis 1:3"
   },
   {
@@ -1484,148 +143,88 @@
   },
   {
    "cue": "separate",
-   "t": 33.734,
+   "t": 43.785,
    "ref": "Genesis 1:4"
   },
   {
    "cue": "evening",
-   "t": 43.97,
+   "t": 60.189,
    "ref": "Genesis 1:5"
   },
   {
    "cue": "morning",
-   "t": 44.509,
+   "t": 61.177,
    "ref": "Genesis 1:5"
   },
   {
    "cue": "firmament",
-   "t": 50.435,
+   "t": 72.077,
    "ref": "Genesis 1:6"
   },
   {
    "cue": "divide",
-   "t": 52.59,
+   "t": 76.591,
    "ref": "Genesis 1:6"
   },
   {
    "cue": "heaven",
-   "t": 69.83,
+   "t": 106.163,
    "ref": "Genesis 1:8"
   },
   {
    "cue": "evening",
-   "t": 70.369,
+   "t": 107.326,
    "ref": "Genesis 1:8"
   },
   {
    "cue": "morning",
-   "t": 70.907,
+   "t": 108.49,
    "ref": "Genesis 1:8"
   },
   {
    "cue": "gather",
-   "t": 75.756,
+   "t": 118.358,
    "ref": "Genesis 1:9"
   },
   {
    "cue": "land",
-   "t": 78.989,
+   "t": 125.129,
    "ref": "Genesis 1:9"
   },
   {
    "cue": "seas",
-   "t": 87.07,
+   "t": 141.24,
    "ref": "Genesis 1:10"
   },
   {
    "cue": "grass",
-   "t": 92.996,
+   "t": 152.329,
    "ref": "Genesis 1:11"
   },
   {
    "cue": "trees",
-   "t": 96.228,
+   "t": 157.257,
    "ref": "Genesis 1:11"
   },
   {
    "cue": "grow",
-   "t": 102.693,
+   "t": 170.136,
    "ref": "Genesis 1:12"
   },
   {
    "cue": "fruit",
-   "t": 107.003,
+   "t": 177.583,
    "ref": "Genesis 1:12"
   },
   {
    "cue": "evening",
-   "t": 113.468,
+   "t": 189.0,
    "ref": "Genesis 1:13"
   },
   {
    "cue": "morning",
-   "t": 114.007,
+   "t": 190.94,
    "ref": "Genesis 1:13"
-  },
-  {
-   "cue": "lights",
-   "t": 119.394,
-   "ref": "Genesis 1:14"
-  },
-  {
-   "cue": "sun",
-   "t": 137.712,
-   "ref": "Genesis 1:16"
-  },
-  {
-   "cue": "moon",
-   "t": 139.867,
-   "ref": "Genesis 1:16"
-  },
-  {
-   "cue": "stars",
-   "t": 142.56,
-   "ref": "Genesis 1:16"
-  },
-  {
-   "cue": "evening",
-   "t": 160.878,
-   "ref": "Genesis 1:19"
-  },
-  {
-   "cue": "morning",
-   "t": 161.416,
-   "ref": "Genesis 1:19"
-  },
-  {
-   "cue": "fish",
-   "t": 166.265,
-   "ref": "Genesis 1:20"
-  },
-  {
-   "cue": "birds",
-   "t": 168.959,
-   "ref": "Genesis 1:20"
-  },
-  {
-   "cue": "serpent",
-   "t": 174.885,
-   "ref": "Genesis 1:21"
-  },
-  {
-   "cue": "multiply",
-   "t": 188.892,
-   "ref": "Genesis 1:22"
-  },
-  {
-   "cue": "evening",
-   "t": 195.357,
-   "ref": "Genesis 1:23"
-  },
-  {
-   "cue": "morning",
-   "t": 195.896,
-   "ref": "Genesis 1:23"
   }
  ],
  "meaning": [
@@ -1633,28 +232,28 @@
    "he": "בַּעֲשָׂרָה מַאֲמָרוֹת נִבְרָא הָעוֹלָם",
    "en": "The world was created with ten sayings. Everything you just watched is made of words.",
    "src": "Mishnah · Pirkei Avot 5:1",
-   "t0": 202.77,
-   "t1": 213.07
+   "t0": 199.21,
+   "t1": 209.51
   },
   {
    "he": "לְעוֹלָם ה׳ דְּבָרְךָ נִצָּב בַּשָּׁמָיִם",
    "en": "Forever, God, Your word stands in the heavens. The words “let there be a firmament” never stopped: they stand inside the sky right now, giving it life. If they were withdrawn for one instant, the heavens would be nothing.",
    "src": "The Baal Shem Tov, in Tanya, Shaar HaYichud VehaEmunah 1 · Psalms 119:89",
-   "t0": 213.87,
-   "t1": 227.07
+   "t0": 210.31,
+   "t1": 223.51
   }
  ],
  "meaningLabel": {
-  "t0": 201.57,
+  "t0": 198.01,
   "text": "The spiritual meaning"
  },
  "credits": {
-  "t0": 227.47,
+  "t0": 223.91,
   "title": "Sources",
   "lines": [
    [
     "Torah",
-    "Genesis 1:1–23"
+    "Genesis 1:1–13"
    ],
    [
     "Mishnah",
