@@ -355,29 +355,58 @@ function spaced(text, x, y, px, align) {
   for (const c of ch) { cx.fillText(c, x0, y); x0 += cx.measureText(c).width + sp; }
   cx.textAlign = keep;   // leave the caller's alignment as it was
 }
-const HEF = `500 ${Math.round(66 * S)}px ${SERIF}`, ENF = `400 ${Math.round(40 * S)}px ${SERIF}`;
+const HEF = `500 ${Math.round(64 * S)}px ${SERIF}`, ENF = `400 ${Math.round(40 * S)}px ${SERIF}`;
+const TEXT = (q.get('text') || 'a').toLowerCase();   // a: Hebrew above, English written word by word below · b: sing-along · c: half-verses
 function balance(text, font, maxW) {   // same number of lines, but as even as they can be: no word left alone on a line
   const n = wrap(text, font, maxW).length; if (n < 2) return wrap(text, font, maxW);
   let lo = maxW * 0.4, hi = maxW; for (let k = 0; k < 14; k++) { const mid = (lo + hi) / 2; if (wrap(text, font, mid).length <= n) hi = mid; else lo = mid; }
   return wrap(text, font, hi);
 }
-function layoutVerse(vs) {   // the whole verse at once: the Hebrew, and the English below it as written (Max, 11-30)
-  if (vs._lay) return vs._lay;
-  const he = balance(vs.he, HEF, 1660 * S), en = balance(vs.english, ENF, 1600 * S), heL = 88 * S, enL = 54 * S;
-  const top = H - 66 * S - (en.length - 1) * enL - 74 * S - (he.length - 1) * heL - 64 * S;
-  return (vs._lay = {he, en, heL, enL, top, he0: top + 64 * S, en0: top + 64 * S + (he.length - 1) * heL + 74 * S});
+const snap = (t, t0) => t0 + Math.round((t - t0) / (TL.song.beat / 2)) * (TL.song.beat / 2);   // onto the eighth notes
+function wordTimes(n, t0, t1) {   // n words spread over most of the span, each landing on an eighth note
+  const a = t0 + 0.5, b = t0 + Math.max(1.2, 0.78 * (t1 - t0)), out = [];
+  for (let i = 0; i < n; i++) out.push(snap(a + (b - a) * (n > 1 ? i / (n - 1) : 0), t0));
+  return out;
+}
+function plaque(x, y, w, h) { cx.fillStyle = 'rgba(246,239,220,.93)'; cx.strokeStyle = 'rgba(140,42,30,.45)'; cx.lineWidth = 2 * S; cx.beginPath(); cx.roundRect(x, y, w, h, 14 * S); cx.fill(); cx.stroke(); }
+function wordLines(text, font, maxW) {   // the balanced lines, each as its words with x offsets (fixed, so nothing shifts while words arrive)
+  cx.font = font; const sp = cx.measureText(' ').width;
+  return balance(text, font, maxW).map(l => { const ws = l.split(' '); let x = 0; const items = ws.map(w => { const it = {w, x}; x += cx.measureText(w).width + sp; return it; }); return {items, w: x - sp}; });
+}
+function drawLinesLTR(lines, y0, lh, font, col, shown, t, times, base) {   // English, word by word, each word rising in
+  cx.font = font; cx.textAlign = 'left'; let k = base;
+  lines.forEach((L, li) => { const x0 = W / 2 - L.w / 2; L.items.forEach(it => { const tw = times ? times[k] : -1; k++;
+    if (times && t < tw) return; const age = times ? t - tw : 9, a = Math.min(1, age / 0.18);
+    cx.globalAlpha = a; cx.fillStyle = col; cx.fillText(it.w, x0 + it.x, y0 + li * lh + 10 * S * (1 - a)); }); });
+  cx.globalAlpha = 1; return k;
+}
+function drawLinesRTL(lines, y0, lh, font, t, times) {   // Hebrew, each word lighting in turn, right to left
+  cx.font = font; cx.textAlign = 'right'; cx.direction = 'rtl'; let k = 0;
+  lines.forEach((L, li) => { const xr = W / 2 + L.w / 2; L.items.forEach(it => { const tw = times ? times[k] : -1; k++;
+    const lit = !times || t >= tw, now = times && t >= tw && t < tw + 0.6;
+    cx.fillStyle = now ? '#b8321c' : lit ? ACC : 'rgba(122,36,22,.32)'; cx.fillText(it.w, xr - it.x, y0 + li * 78 * S); }); });
+  cx.direction = 'ltr'; cx.textAlign = 'center';
 }
 function drawVerse(vs, t) {
-  const a = fade(t, vs.t0, vs.t1, 0.45); if (a <= 0) return;
-  const L = layoutVerse(vs);
-  cx.save(); cx.globalAlpha = a; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
-  cx.font = HEF; let bw = Math.max(...L.he.map(l => cx.measureText(l).width)); cx.font = ENF; bw = Math.max(bw, ...L.en.map(l => cx.measureText(l).width));
-  const px = W / 2 - bw / 2 - 46 * S, py = L.top - 38 * S, pw = bw + 92 * S, ph = L.en0 + (L.en.length - 1) * L.enL + 30 * S - py;
-  cx.fillStyle = 'rgba(246,239,220,.9)'; cx.strokeStyle = 'rgba(140,42,30,.45)'; cx.lineWidth = 2 * S;
-  cx.beginPath(); cx.roundRect(px, py, pw, ph, 14 * S); cx.fill(); cx.stroke();
-  cx.fillStyle = DIM; spaced(vs.ref, W / 2, L.top, Math.round(16 * S), 'center');
-  cx.font = HEF; cx.fillStyle = ACC; cx.direction = 'rtl'; L.he.forEach((l, i) => cx.fillText(l, W / 2, L.he0 + i * L.heL)); cx.direction = 'ltr';
-  cx.font = ENF; cx.fillStyle = BONE; L.en.forEach((l, i) => cx.fillText(l, W / 2, L.en0 + i * L.enL));
+  const a = fade(t, vs.t0, vs.t1, 0.4); if (a <= 0) return;
+  cx.save(); cx.globalAlpha = a; cx.textBaseline = 'alphabetic';
+  let he = vs.he, en = vs.english, t0 = vs.t0, t1 = vs.t1, part = '';
+  if (TEXT === 'c' && vs.heParts) {   // two halves, split at the verse's own pause
+    const mid = snap(vs.t0 + (vs.t1 - vs.t0) * Math.min(0.62, Math.max(0.38, vs.heParts[0].length / vs.he.length)), vs.t0), first = t < mid;
+    he = vs.heParts[first ? 0 : 1]; en = vs.enParts[first ? 0 : 1]; t0 = first ? vs.t0 : mid; t1 = first ? mid : vs.t1; part = first ? ' · 1/2' : ' · 2/2';
+    cx.globalAlpha = a * fade(t, t0, t1, 0.3);
+  }
+  const heL = wordLines(he, HEF, 1700 * S), enL = wordLines(en, ENF, 1640 * S);
+  // above the picture: the Hebrew
+  const hh = 40 * S + heL.length * 78 * S, hy = 14 * S;
+  plaque(W / 2 - Math.max(...heL.map(l => l.w)) / 2 - 40 * S, hy, Math.max(...heL.map(l => l.w)) + 80 * S, hh);
+  cx.fillStyle = DIM; spaced(vs.ref + part, W / 2, hy + 24 * S, Math.round(14 * S), 'center');
+  const nHe = heL.reduce((s, l) => s + l.items.length, 0), nEn = enL.reduce((s, l) => s + l.items.length, 0);
+  drawLinesRTL(heL, hy + 86 * S, 78 * S, HEF, t, TEXT === 'b' ? wordTimes(nHe, t0, t1) : null);
+  // below the picture: the English
+  const eh = 30 * S + enL.length * 52 * S, ey = H - 14 * S - eh;
+  plaque(W / 2 - Math.max(...enL.map(l => l.w)) / 2 - 40 * S, ey, Math.max(...enL.map(l => l.w)) + 80 * S, eh);
+  drawLinesLTR(enL, ey + 50 * S, 52 * S, ENF, BONE, null, t, TEXT === 'c' ? null : wordTimes(nEn, t0, t1), 0);
   cx.restore();
 }
 function scrim(a, y0) {   // night at the foot of the frame, under the words
