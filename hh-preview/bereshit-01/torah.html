@@ -38,7 +38,7 @@ const fade = (t, a, b, f = 0.5) => Math.max(0, Math.min(1, (t - a) / f, (b - t) 
    tiles.json (tessellate.py): every stone's place, angle, size, colour, kind and the moment it is laid. Static stones are
    drawn once onto the floor canvas; the living ones (the roundel, the seas, the skies, the land, the crowns) are
    coloured every frame, so the drops turn them, the way the giraffe's portal stones turned. */
-let M = null, T = null, F = 11, NT = 0, PALS = [], RELAY = [];
+let M = null, T = null, F = 11, NT = 0, PALS = [], RELAY = [], INK = {}, NAMES_AT = [];
 const FLOOR = document.createElement('canvas'), fx = FLOOR.getContext('2d');
 const BED = '#8a8173', WALL = '#2a2622';
 let laid = 0, relayAt = 0, lastLaid = -1, DYN = [], dead = new Set();
@@ -73,7 +73,7 @@ function layTo(t) {
   while (laid < NT && T[laid * F + 8] / 100 <= t) {
     const tt = T[laid * F + 8] / 100;
     while (relayAt < RELAY.length && RELAY[relayAt].t <= tt) clearRelay(RELAY[relayAt++]);
-    if (T[laid * F + 7] === 0) { tilePath(fx, laid); fx.fillStyle = rgb(PALS[T[laid * F + 5]], 1 + T[laid * F + 6] / 1000); fx.fill(); } else DYN.push(laid);
+    if (T[laid * F + 7] === 0 && !INK[laid]) { tilePath(fx, laid); fx.fillStyle = rgb(PALS[T[laid * F + 5]], 1 + T[laid * F + 6] / 1000); fx.fill(); } else DYN.push(laid);   // stones that will spell a name stay alive
     laid++;
   }
   while (relayAt < RELAY.length && RELAY[relayAt].t <= t) clearRelay(RELAY[relayAt++]);
@@ -99,6 +99,15 @@ function wasDusk(t, yn) {   // during the sunrise sweep, the stones above the fr
 function dynColour(i, t) {
   const k = i * F, kind = T[k + 7], X = T[k] / 10, Y = T[k + 1] / 10, p1 = T[k + 8 + 1], p2 = T[k + 8 + 2], h = hsh(i);
   let c, ynorm = 0.5;
+  if (kind >= 2 && kind !== 5) {   // days two and three are the deep (Genesis 1:2) until their day turns them
+    const pn = X < 2040 ? 1 : 2, xn = (X - M.panels[pn][0] - 28) / 584, yn = (Y - M.panels[pn][1] - 28) / 584, D = M.DAY[pn];
+    if (t < D + 3 * (pn === 2 && kind === 3 ? yn : 1 - yn)) {
+      let d = mixc(K.dark1, K.dark2, 0.5 + 0.5 * Math.sin(yn * 34 - xn * 5 + t * 0.7));
+      if (t > C.light) d = mixc(d, [52, 80, 124], 0.4 * sm(C.light, C.light + 3, t) * (0.6 + 0.4 * Math.sin(xn * 12 + t * 1.1)));
+      const dk = evening(t); if (dk > 0) d = mixc(d, K.dusk, dk * 0.3);
+      return rgb(d, 1 + T[k + 6] / 1000);
+    }
+  }
   if (kind === 1) {   // the roundel: the deep, the breath, the first light, day and night divided
     const [rcx, rcy, rr] = M.roundel, xr = (X - rcx) / rr, yr = (Y - rcy) / rr, r = Math.hypot(xr, yr), th = Math.atan2(yr, xr); ynorm = (yr + 1) / 2;
     const turb = sm(C.tohu, C.tohu + 2, t) * (1 - sm(C.light, C.light + 4, t));
@@ -107,20 +116,29 @@ function dynColour(i, t) {
     if (t > C.glow && t < C.light && r < 0.16 * (t - C.glow) / 1.1) c = K.white;
     const lit = t >= C.light ? 1.15 * ease((t - C.light) / 1.2) : -1;
     if (r < lit - 0.05 * h) {
-      c = r < 0.12 ? K.white : (Math.sin(th * 24 + t * 0.85) > 0.1 ? K.gold : K.cream);
+      c = r < 0.12 ? K.white : (Math.sin(th * 24 + t * 0.85) > 0.1 ? mixc(K.gold, [236, 150, 70], 0.5 + 0.5 * Math.sin(t * 0.5 + r * 6)) : mixc(K.cream, [250, 236, 200], 0.5 + 0.5 * Math.sin(t * 0.7 - r * 5)));
       if (xr > 0 && t > C.separate + xr * 1.2) { c = r < 0.12 ? K.cream : K.night; if (h > 0.94) c = mixc(K.night2, K.white, 0.5 + 0.5 * Math.sin(t * 3 + h * 50)); }
     }
   } else if (kind === 2 || kind === 6) {   // the seas and the waters above: wave rows, a crest that glitters along, deeper below
     const row = p1 % 100, xn = p2 / 1000, p3 = p1 >= 100;
     const crest = row % 3 === 0;
     c = crest ? mixc(K.sea1, K.crest, 0.62 + 0.38 * Math.sin(xn * 26 - t * 3.2 + row)) : mixc(row % 3 === 1 ? K.sea1 : K.sea2, K.white, 0.07 + 0.09 * Math.sin(xn * 9 - t * 1.6 + row * 0.7));
-    if (p3 && t < C.seas) c = mixc(c, [34, 52, 84], 0.45);
+    c = mixc(c, [40, 150, 170], 0.18 + 0.18 * Math.sin(t * 0.23 + xn * 3));   // the sea drifts between blue and teal
+    if (p3 && t < C.seas) c = mixc(c, [34, 52, 84], 0.35);
     if (p3 && t >= C.seas && t < C.seas + 0.9 && row < 2) c = K.crest;   // the wave crashing on the new shore
     ynorm = 1;
+  } else if (kind === 7) {   // the firmament: water until the drop, then it lands all at once in white
+    const xn = p2 / 1000;
+    c = t < C.firmament ? (p1 % 3 === 0 ? mixc(K.sea1, K.crest, 0.6 + 0.4 * Math.sin(xn * 26 - t * 3.2 + p1)) : K.sea2)
+      : t < C.firmament + 0.35 ? K.white : mixc(p1 % 3 !== 1 ? K.white : K.pale, [255, 236, 190], 0.15 + 0.15 * Math.sin(t * 1.3 + xn * 8));
+    ynorm = 0.5;
   } else if (kind === 3) {   // the skies: pale, then heaven's blue swept up from the dome; clouds drifting
     const xn = p1 / 1000, yn = p2 / 1000, p2nd = X < 2040; ynorm = yn;
+    if (p2nd && t < C.firmament + 0.6 * yn) {   // before the firmament there is only water (Genesis 1:2)
+      const row = Math.floor(yn * 40); return rgb(row % 3 === 0 ? mixc(K.sea1, K.crest, 0.6 + 0.4 * Math.sin(xn * 26 - t * 3.2 + row)) : mixc(row % 3 === 1 ? K.sea1 : K.sea2, [40, 150, 170], 0.2 + 0.18 * Math.sin(t * 0.23 + xn * 3)), 1 + T[k + 6] / 1000);
+    }
     const blue = !p2nd || (t > C.heaven && (1 - yn) < (t - C.heaven) / 1.2);
-    c = blue ? mixc(K.sky1, K.sky2, clamp(1 - yn * 1.6, 0, 1)) : K.pale;
+    c = blue ? mixc(mixc(K.sky1, K.sky2, clamp(1 - yn * 1.6, 0, 1)), [170, 150, 220], 0.12 + 0.12 * Math.sin(t * 0.19 + xn * 2)) : K.pale;   // heaven drifts toward lavender and back
     if (blue) for (let j = 0; j < 3; j++) {
       const cxn = ((0.1 + 0.38 * j + 0.034 * t) % 1.3) - 0.15, cyn = 0.1 + 0.11 * j, dx = (xn - cxn) / 0.13, dy = (yn - cyn) / 0.05;
       if (dx * dx + dy * dy < 1 + 0.25 * Math.sin(xn * 40)) c = K.cloud;
@@ -129,11 +147,14 @@ function dynColour(i, t) {
     const depth = p1, xn = p2 / 1000, px0 = M.panels[2][0] + 28, yn = (Y - M.panels[2][1] - 28) / 584; ynorm = yn;
     c = (Math.floor(depth / 10) % 2) ? [44, 74, 116] : [36, 62, 100];
     if (t > C.land && t > C.land + 0.8 * (1 - (yn - 0.4) / 0.4)) {
-      c = Math.floor(depth / 9) % 2 ? K.mud1 : K.mud2;
-      if (t > C.seas + 0.9 * xn) c = [K.ochre, K.terra, K.ochre_d][Math.floor(depth / 11) % 3];
+      const band = Math.floor(depth / 9 + 0.6 * Math.sin(xn * 9 + t * 0.4)) % 3;
+      c = [[230, 186, 104], [214, 150, 80], [226, 168, 96]][(band + 3) % 3];   // golden as it rises
+      if (t > C.seas + 0.9 * xn) c = depth < 30 ? [[120, 176, 84], [140, 190, 92], [104, 160, 76]][(band + 3) % 3] : [[226, 168, 88], [204, 118, 70], [232, 190, 112]][(band + 3) % 3];   // named: green fields over warm earth
       (EVS.sprout || []).forEach((s, n) => { const rad = 0.42 * ease((t - s) / 3); if (t > s && Math.abs(xn - PATCH[n]) < rad + 0.04 * h && depth < 16 + 10 * h) c = h < 0.4 ? K.g1 : h < 0.75 ? K.g2 : K.g3; });
       if ((EVS.sprout || []).some(s => t > s + 0.2) && depth < 16 && h > 0.9 && (EVS.sprout || []).some((s, n) => t > s && Math.abs(xn - PATCH[n]) < 0.42 * ease((t - s) / 3))) c = h > 0.95 ? K.red : K.yellow;
     }
+  } else if (kind === 0) {   // a plain stone that will spell a name
+    c = PALS[T[k + 5]];
   } else if (kind === 5) {   // the crowns: their greens, then fruit, one a beat
     c = PALS[T[k + 5]];
     if (p2 === 1 && t > C.fruit + p1 * TL.song.beat) c = h > 0.5 ? K.red : K.orange;
@@ -142,6 +163,10 @@ function dynColour(i, t) {
   if (dk > 0) c = mixc(c, ynorm > 0.75 ? K.rose : K.dusk, dk * 0.6);
   if (wasDusk(t, ynorm)) c = mixc(c, K.dusk, 0.5);
   const g = morning(t, ynorm); if (g > 0) c = mixc(c, K.gold, 0.45 * g);
+  const ink = INK[i];   // the names: these stones turn, right to left, when God gives the name
+  if (ink && t > ink[1]) { const u = ease((t - ink[1]) / 0.35), col = NAMES_AT[ink[0]][5] === 'ink_red' ? [118, 30, 18] : [252, 246, 228];
+    c = mixc(c, col, u); if (t < ink[1] + 1) c = mixc(c, [255, 222, 140], 0.5 * (1 - (t - ink[1])));
+  }
   return rgb(c, 1 + T[k + 6] / 1000);
 }
 const HIT_AT = {};
@@ -204,6 +229,18 @@ function world(t) {
   }
   cx.globalCompositeOperation = 'source-over';
   cx.setTransform(1, 0, 0, 1, 0, 0);
+  cx.globalCompositeOperation = 'soft-light';
+  for (let n = 0; n < 3; n++) {
+    const px = W * (0.5 + 0.42 * Math.sin(t * (0.07 + 0.02 * n) + n * 2.1)), py = H * (0.4 + 0.3 * Math.sin(t * (0.05 + 0.015 * n) + n * 1.3)), rr = W * 0.42;
+    const hue = (t * 9 + n * 120) % 360, g = cx.createRadialGradient(px, py, 0, px, py, rr);
+    g.addColorStop(0, `hsla(${hue},85%,62%,${(0.42 + 0.18 * (loud ? 1 : 0)) * sm(4, 18, t)})`); g.addColorStop(1, `hsla(${hue},85%,62%,0)`);
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  }
+  cx.globalCompositeOperation = 'screen';
+  { const bar = 4 * TL.song.beat, u = (((t - TL.song.drop) % bar) + bar) % bar / bar, bx = -0.35 * W + u * 1.7 * W, a = (loud ? 0.16 : 0.08) * Math.sin(Math.PI * u);
+    const g = cx.createLinearGradient(bx - W * 0.18, 0, bx + W * 0.18, H * 0.2); g.addColorStop(0, 'rgba(255,236,200,0)'); g.addColorStop(0.5, `rgba(255,236,200,${a})`); g.addColorStop(1, 'rgba(255,236,200,0)');
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H); }
+  cx.globalCompositeOperation = 'source-over';
   if (big && ht < 0.6) { cx.fillStyle = `rgba(255,248,230,${0.5 * hk.p * Math.exp(-ht * 7)})`; cx.fillRect(0, 0, W, H); }
 }
 
@@ -288,13 +325,12 @@ function overlay(t) {
 function draw(t) { world(t); cx.globalAlpha = 1; overlay(t); }
 window.ready = (async () => {
   const [tl, viz, tiles] = await Promise.all([fetch(`tl/${q.get('tl')}.json`).then(r => r.json()), fetch(`viz/${q.get('viz')}.json`).then(r => r.json()), fetch(`tl/${q.get('tl')}-tiles.json`).then(r => r.json())]);
-  TL = tl; V = decode(viz); M = tiles; T = M.T; F = M.F; NT = T.length / F; PALS = M.PAL; RELAY = M.relays;
+  TL = tl; V = decode(viz); M = tiles; T = M.T; F = M.F; NT = T.length / F; PALS = M.PAL; RELAY = M.relays; INK = M.INK || {}; NAMES_AT = M.NAMES_AT || [];
   FLOOR.width = M.W; FLOOR.height = M.H; resetFloor();
   for (const e of TL.events) { EV[e.cue] ??= e.t; (EVS[e.cue] ||= []).push(e.t); }
   for (const k of ['heavens', 'earth', 'tohu', 'darkness', 'wind', 'glow', 'light', 'separate', 'firmament', 'divide', 'heaven', 'gather', 'land', 'seas', 'trees', 'fruit', 'celebrate', 'final']) C[k] = ev(k);
   const BB = b => TL.song.drop + b * 4 * TL.song.beat, END = TL.song.len;   // the camera: the title, then each day's panel, then the whole floor
-  KF = [[0, 1680, 190, 2.2], [4.6, 1680, 300, 1.45], [14.5, 960, 745, 0.98], [BB(14) - 1.2, 960, 735, 1.07], [BB(15.5), 1680, 745, 0.98],   // panels high in the frame, the verse below; a slow push in through each day
-        [BB(33) - 1.2, 1680, 735, 1.07], [BB(34.5), 2400, 745, 0.98], [BB(71), 2400, 735, 1.08], [BB(74.5), 1680, 675, 0.82], [END, 1680, 675, 0.86]];
+  KF = M.KF;   // the same path tessellate.py planned the floor around, so the camera never finds bare mortar
   await Promise.all([`500 54px ${SERIF}`, `700 110px ${SERIF}`, `italic 400 29px ${SERIF}`, `500 16px ${MONO}`].map(f => document.fonts.load(f, 'Aaאב')));
   return true;
 })().then(() => true, e => String(e));
