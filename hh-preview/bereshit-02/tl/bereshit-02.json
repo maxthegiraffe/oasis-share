@@ -19,7 +19,13 @@
    "t0": 21.63,
    "t1": 40.83,
    "he": "וַיֹּאמֶר אֱלֹהִים יְהִי מְאֹרֹת בִּרְקִיעַ הַשָּׁמַיִם לְהַבְדִּיל בֵּין הַיּוֹם וּבֵין הַלָּיְלָה וְהָיוּ לְאֹתֹת וּלְמוֹעֲדִים וּלְיָמִים וְשָׁנִים",
-   "english": "And God said: ‘Let there be lights in the firmament of the heaven to divide the day from the night; and let them be for signs, and for seasons, and for days and years;"
+   "english": "And God said: ‘Let there be lights in the firmament of the heaven to divide the day from the night; and let them be for signs, and for seasons, and for days and years;",
+   "anchors": [
+    [
+     3,
+     31.23
+    ]
+   ]
   },
   {
    "ref": "Genesis 1:15",
@@ -33,7 +39,21 @@
    "t0": 54.27,
    "t1": 73.47,
    "he": "וַיַּעַשׂ אֱלֹהִים אֶת־שְׁנֵי הַמְּאֹרֹת הַגְּדֹלִים אֶת־הַמָּאוֹר הַגָּדֹל לְמֶמְשֶׁלֶת הַיּוֹם וְאֶת־הַמָּאוֹר הַקָּטֹן לְמֶמְשֶׁלֶת הַלַּיְלָה וְאֵת הַכּוֹכָבִים",
-   "english": "And God made the two great lights: the greater light to rule the day, and the lesser light to rule the night; and the stars."
+   "english": "And God made the two great lights: the greater light to rule the day, and the lesser light to rule the night; and the stars.",
+   "anchors": [
+    [
+     6,
+     61.95
+    ],
+    [
+     10,
+     67.71
+    ],
+    [
+     14,
+     71.55
+    ]
+   ]
   },
   {
    "ref": "Genesis 1:17",
@@ -54,35 +74,81 @@
    "t0": 100.35,
    "t1": 111.87,
    "he": "וַיְהִי־עֶרֶב וַיְהִי־בֹקֶר יוֹם רְבִיעִי",
-   "english": "And there was evening and there was morning, a fourth day."
+   "english": "And there was evening and there was morning, a fourth day.",
+   "anchors": [
+    [
+     0,
+     101.5
+    ],
+    [
+     1,
+     110.0
+    ]
+   ]
   },
   {
    "ref": "Genesis 1:20",
    "t0": 111.87,
    "t1": 127.23,
    "he": "וַיֹּאמֶר אֱלֹהִים יִשְׁרְצוּ הַמַּיִם שֶׁרֶץ נֶפֶשׁ חַיָּה וְעוֹף יְעוֹפֵף עַל־הָאָרֶץ עַל־פְּנֵי רְקִיעַ הַשָּׁמָיִם",
-   "english": "And God said: ‘Let the waters swarm with swarms of living creatures, and let fowl fly above the earth in the open firmament of heaven.’"
+   "english": "And God said: ‘Let the waters swarm with swarms of living creatures, and let fowl fly above the earth in the open firmament of heaven.’",
+   "anchors": [
+    [
+     2,
+     113.5
+    ],
+    [
+     7,
+     120.0
+    ]
+   ]
   },
   {
    "ref": "Genesis 1:21",
    "t0": 127.23,
    "t1": 146.43,
    "he": "וַיִּבְרָא אֱלֹהִים אֶת־הַתַּנִּינִם הַגְּדֹלִים וְאֵת כׇּל־נֶפֶשׁ הַחַיָּה הָרֹמֶשֶׂת אֲשֶׁר שָׁרְצוּ הַמַּיִם לְמִינֵהֶם וְאֵת כׇּל־עוֹף כָּנָף לְמִינֵהוּ וַיַּרְא אֱלֹהִים כִּי־טוֹב",
-   "english": "And God created the great sea-monsters, and every living creature that creepeth, wherewith the waters swarmed, after its kind, and every winged fowl after its kind; and God saw that it was good."
+   "english": "And God created the great sea-monsters, and every living creature that creepeth, wherewith the waters swarmed, after its kind, and every winged fowl after its kind; and God saw that it was good.",
+   "anchors": [
+    [
+     2,
+     138.75
+    ],
+    [
+     13,
+     143.0
+    ]
+   ]
   },
   {
    "ref": "Genesis 1:22",
    "t0": 146.43,
    "t1": 161.79,
    "he": "וַיְבָרֶךְ אֹתָם אֱלֹהִים לֵאמֹר פְּרוּ וּרְבוּ וּמִלְאוּ אֶת־הַמַּיִם בַּיַּמִּים וְהָעוֹף יִרֶב בָּאָרֶץ",
-   "english": "And God blessed them, saying: ‘Be fruitful, and multiply, and fill the waters in the seas, and let fowl multiply in the earth.’"
+   "english": "And God blessed them, saying: ‘Be fruitful, and multiply, and fill the waters in the seas, and let fowl multiply in the earth.’",
+   "anchors": [
+    [
+     4,
+     154.11
+    ]
+   ]
   },
   {
    "ref": "Genesis 1:23",
    "t0": 161.79,
-   "t1": 173.31,
+   "t1": 188.67,
    "he": "וַיְהִי־עֶרֶב וַיְהִי־בֹקֶר יוֹם חֲמִישִׁי",
-   "english": "And there was evening and there was morning, a fifth day."
+   "english": "And there was evening and there was morning, a fifth day.",
+   "anchors": [
+    [
+     0,
+     167.55
+    ],
+    [
+     1,
+     186.75
+    ]
+   ]
   }
  ],
  "events": [
@@ -104,35 +170,35 @@
   },
   {
    "cue": "seasons",
-   "t": 77.31
+   "t": 84.99
   },
   {
    "cue": "evening",
-   "t": 103.23
+   "t": 101.5
   },
   {
-   "cue": "seasons_end",
-   "t": 104.19
+   "cue": "morning",
+   "t": 110.0
   },
   {
    "cue": "glints",
-   "t": 115.71
+   "t": 113.5
+  },
+  {
+   "cue": "birds",
+   "t": 120.0
   },
   {
    "cue": "swarm",
    "t": 138.75
   },
   {
-   "cue": "morning",
+   "cue": "tanin",
    "t": 138.75
   },
   {
-   "cue": "birds",
-   "t": 139.71
-  },
-  {
-   "cue": "tanin",
-   "t": 140.67
+   "cue": "flock",
+   "t": 143.0
   },
   {
    "cue": "multiply",
@@ -174,7 +240,7 @@
   },
   {
    "t": 138.75,
-   "kind": "dawn",
+   "kind": "swarm",
    "p": 1.0
   },
   {
@@ -238,8 +304,8 @@
    "he": "פְּרוּ וּרְבוּ",
    "en": "Lights are hung in the sky to mark the days and the years. Then the waters swarm, birds fly, and for the first time living things are blessed: be fruitful and multiply.",
    "src": "Genesis 1:14–23",
-   "t0": 187.134,
-   "t1": 202.11
+   "t0": 189.246,
+   "t1": 202.494
   },
   {
    "label": "רֶמֶז · Remez · the hint",
@@ -267,7 +333,7 @@
   }
  ],
  "meaningLabel": {
-  "t0": 186.83399999999997,
+  "t0": 188.946,
   "text": "PaRDeS · four ways to read it"
  },
  "credits": {
