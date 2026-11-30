@@ -96,86 +96,88 @@ function wasDusk(t, yn) {   // during the sunrise sweep, the stones above the fr
   let d = 0; (EVS.morning || []).forEach((m, n) => { const u = (t - m) / 0.7; if (u >= 0 && u < 1 && yn < 1 - u) d = 1; });
   return d;
 }
-function dynColour(i, t) {
-  const k = i * F, kind = T[k + 7], X = T[k] / 10, Y = T[k + 1] / 10, p1 = T[k + 8 + 1], p2 = T[k + 8 + 2], h = hsh(i);
-  let c, ynorm = 0.5;
-  if (kind >= 2 && kind !== 5) {   // days two and three are the deep (Genesis 1:2) until their day turns them
-    const pn = X < 2040 ? 1 : 2, xn = (X - M.panels[pn][0] - 28) / 584, yn = (Y - M.panels[pn][1] - 28) / 584, D = M.DAY[pn];
-    if (t < D + 3 * (pn === 2 && kind === 3 ? yn : 1 - yn)) {
-      let d = mixc(K.dark1, K.dark2, 0.5 + 0.5 * Math.sin(yn * 34 - xn * 5 + t * 0.7));
-      if (t > C.light) d = mixc(d, [52, 80, 124], 0.4 * sm(C.light, C.light + 3, t) * (0.6 + 0.4 * Math.sin(xn * 12 + t * 1.1)));
-      const dk = evening(t); if (dk > 0) d = mixc(d, K.dusk, dk * 0.3);
-      return rgb(d, 1 + T[k + 6] / 1000);
-    }
+function dynColour(i, t) {   // one scene, transformed day by day: the deep, the light, the dome, the gathering, the land
+  const k = i * F, kind = T[k + 7], X = T[k] / 10, Y = T[k + 1] / 10, p1 = T[k + 9], p2 = T[k + 10], h = hsh(i), shade = 1 + T[k + 6] / 1000;
+  if (kind === 5) {   // the crowns: their greens, then fruit, one a beat
+    let c = PALS[T[k + 5]]; if (p2 === 1 && t > C.fruit + p1 * TL.song.beat) c = h > 0.5 ? K.red : K.orange;
+    const dk = evening(t); if (dk > 0) c = mixc(c, K.dusk, dk * 0.3);
+    return rgb(inked(i, t, c), shade);
   }
-  if (kind === 1) {   // the roundel: the deep, the breath, the first light, day and night divided
-    const [rcx, rcy, rr] = M.roundel, xr = (X - rcx) / rr, yr = (Y - rcy) / rr, r = Math.hypot(xr, yr), th = Math.atan2(yr, xr); ynorm = (yr + 1) / 2;
-    const turb = sm(C.tohu, C.tohu + 2, t) * (1 - sm(C.light, C.light + 4, t));
-    c = mixc(K.dark1, K.dark2, 0.5 + 0.5 * Math.sin(r * 16 - th * 2 + t * (0.5 + 1.6 * turb)));
-    if (t > C.wind && t < C.light + 2.5) { const yc = 0.22 * Math.sin(xr * 3 + t * 0.9); if (Math.abs(yr - yc) < 0.045 && xr < -1 + 2 * (t - C.wind) / 3) c = K.silver; }
-    if (t > C.glow && t < C.light && r < 0.16 * (t - C.glow) / 1.1) c = K.white;
-    const lit = t >= C.light ? 1.15 * ease((t - C.light) / 1.2) : -1;
-    if (r < lit - 0.05 * h) {
-      c = r < 0.12 ? K.white : (Math.sin(th * 24 + t * 0.85) > 0.1 ? mixc(K.gold, [236, 150, 70], 0.5 + 0.5 * Math.sin(t * 0.5 + r * 6)) : mixc(K.cream, [250, 236, 200], 0.5 + 0.5 * Math.sin(t * 0.7 - r * 5)));
-      if (xr > 0 && t > C.separate + xr * 1.2) { c = r < 0.12 ? K.cream : K.night; if (h > 0.94) c = mixc(K.night2, K.white, 0.5 + 0.5 * Math.sin(t * 3 + h * 50)); }
+  if (kind === 0) return rgb(inked(i, t, PALS[T[k + 5]]), shade);
+  const [IX, IY, IW, IH] = M.scene, xn = (X - IX) / IW, yn = (Y - IY) / IH, wl0 = (M.WL0 - IY) / IH, seaN = (M.SEA - IY) / IH;
+  const wl = lerp(wl0, seaN, sm(C.gather, C.land - 0.2, t));   // day three: the waters gather down to the shore
+  const turb = sm(C.tohu, C.tohu + 2, t) * (1 - sm(C.light, C.light + 4, t));
+  const water = (row, bright) => {
+    const crest = ((row % 3) + 3) % 3 === 0;
+    let c = crest ? mixc(K.sea1, K.crest, 0.62 + 0.38 * Math.sin(xn * 70 - t * 3.2 + row)) : mixc(row % 3 === 1 ? K.sea1 : K.sea2, K.white, 0.07 + 0.09 * Math.sin(xn * 22 - t * 1.6 + row * 0.7));
+    c = mixc(c, [40, 150, 170], 0.18 + 0.18 * Math.sin(t * 0.23 + xn * 3));
+    return bright ? c : mixc(c, [34, 52, 84], 0.3);
+  };
+  const deep = () => {
+    let d = mixc(K.dark1, K.dark2, 0.5 + 0.5 * Math.sin(yn * 40 - xn * 9 + t * (0.6 + 1.4 * turb)));
+    if (t > C.light) d = mixc(d, [52, 80, 124], 0.4 * sm(C.light, C.light + 3, t) * (0.6 + 0.4 * Math.sin(xn * 14 + t * 1.1)));
+    return d;
+  };
+  const rowOf = () => (kind === 2 || kind === 6) ? p1 : Math.floor(Y / 10);
+  let c;
+  // ---- before the dome: the deep; then light above the waters, day and night divided ----
+  const domeAt = C.firmament + (kind === 3 ? 0.8 * yn : kind === 6 ? 0.25 : 0);
+  if (t < domeAt || (kind === 4 && t < C.land && yn >= wl0) || kind === 2) {
+    if (yn < wl0 && kind !== 2) {   // above the waters
+      c = deep();
+      if (t > C.wind && t < C.light + 2.5) { const yc = 0.5 + 0.07 * Math.sin(xn * 7 + t * 0.9); if (Math.abs(yn - yc) < 0.02 && xn < (t - C.wind) / 3.5) c = K.silver; }
+      const dx = (xn - 0.5) * IW, dy = (yn + 0.06) * IH, dd = Math.hypot(dx, dy);
+      if (t > C.glow && t < C.light && dd < 30 + 160 * sm(C.glow, C.light, t)) c = mixc(c, K.white, 0.85);
+      if (t >= C.light && dd < 1900 * ease((t - C.light) / 1.4) - 40 * h) {
+        const th = Math.atan2(dy, dx);
+        c = dd < 70 ? K.white : (Math.sin(th * 30 + t * 0.85) > 0.1 ? mixc(K.gold, [236, 150, 70], 0.5 + 0.5 * Math.sin(t * 0.5 + dd / 140)) : mixc(K.cream, [250, 236, 200], 0.5 + 0.5 * Math.sin(t * 0.7 - dd / 160)));
+        if (xn > 0.5 && t > C.separate + (xn - 0.5) * 2.4) { c = K.night; if (h > 0.93) c = mixc(K.night2, K.white, 0.5 + 0.5 * Math.sin(t * 3 + h * 50)); }
+      }
+    } else {   // the waters below: the deep until day two, then water rising into view from the bottom
+      const D2 = M.DAY[1];
+      c = t < D2 + 3 * (1 - yn) ? deep() : water(rowOf(), kind === 2 && t > C.seas);
+      if (kind === 2 && t >= C.seas && t < C.seas + 0.9 && yn < seaN + 0.04) c = K.crest;   // the wave on the new shore
     }
-  } else if (kind === 2 || kind === 6) {   // the seas and the waters above: wave rows, a crest that glitters along, deeper below
-    const row = p1 % 100, xn = p2 / 1000, p3 = p1 >= 100;
-    const crest = row % 3 === 0;
-    c = crest ? mixc(K.sea1, K.crest, 0.62 + 0.38 * Math.sin(xn * 26 - t * 3.2 + row)) : mixc(row % 3 === 1 ? K.sea1 : K.sea2, K.white, 0.07 + 0.09 * Math.sin(xn * 9 - t * 1.6 + row * 0.7));
-    c = mixc(c, [40, 150, 170], 0.18 + 0.18 * Math.sin(t * 0.23 + xn * 3));   // the sea drifts between blue and teal
-    if (p3 && t < C.seas) c = mixc(c, [34, 52, 84], 0.35);
-    if (p3 && t >= C.seas && t < C.seas + 0.9 && row < 2) c = K.crest;   // the wave crashing on the new shore
-    ynorm = 1;
-  } else if (kind === 7) {   // the firmament: water until the drop, then it lands all at once in white
-    const xn = p2 / 1000;
-    c = t < C.firmament ? (p1 % 3 === 0 ? mixc(K.sea1, K.crest, 0.6 + 0.4 * Math.sin(xn * 26 - t * 3.2 + p1)) : K.sea2)
-      : t < C.firmament + 0.35 ? K.white : mixc(p1 % 3 !== 1 ? K.white : K.pale, [255, 236, 190], 0.15 + 0.15 * Math.sin(t * 1.3 + xn * 8));
-    ynorm = 0.5;
-  } else if (kind === 3) {   // the skies: pale, then heaven's blue swept up from the dome; clouds drifting
-    const xn = p1 / 1000, yn = p2 / 1000, p2nd = X < 2040; ynorm = yn;
-    if (p2nd && t < C.firmament + 0.6 * yn) {   // before the firmament there is only water (Genesis 1:2)
-      const row = Math.floor(yn * 40); return rgb(row % 3 === 0 ? mixc(K.sea1, K.crest, 0.6 + 0.4 * Math.sin(xn * 26 - t * 3.2 + row)) : mixc(row % 3 === 1 ? K.sea1 : K.sea2, [40, 150, 170], 0.2 + 0.18 * Math.sin(t * 0.23 + xn * 3)), 1 + T[k + 6] / 1000);
-    }
-    const blue = !p2nd || (t > C.heaven && (1 - yn) < (t - C.heaven) / 1.2);
-    c = blue ? mixc(mixc(K.sky1, K.sky2, clamp(1 - yn * 1.6, 0, 1)), [170, 150, 220], 0.12 + 0.12 * Math.sin(t * 0.19 + xn * 2)) : K.pale;   // heaven drifts toward lavender and back
-    if (blue) for (let j = 0; j < 3; j++) {
-      const cxn = ((0.1 + 0.38 * j + 0.034 * t) % 1.3) - 0.15, cyn = 0.1 + 0.11 * j, dx = (xn - cxn) / 0.13, dy = (yn - cyn) / 0.05;
-      if (dx * dx + dy * dy < 1 + 0.25 * Math.sin(xn * 40)) c = K.cloud;
-    }
-  } else if (kind === 4) {   // the land: under the flood, then dry land swept up from the shore, then its true colours, grass and flowers
-    const depth = p1, xn = p2 / 1000, px0 = M.panels[2][0] + 28, yn = (Y - M.panels[2][1] - 28) / 584; ynorm = yn;
-    c = (Math.floor(depth / 10) % 2) ? [44, 74, 116] : [36, 62, 100];
-    if (t > C.land && t > C.land + 0.8 * (1 - (yn - 0.4) / 0.4)) {
-      const band = Math.floor(depth / 9 + 0.6 * Math.sin(xn * 9 + t * 0.4)) % 3;
-      c = [[230, 186, 104], [214, 150, 80], [226, 168, 96]][(band + 3) % 3];   // golden as it rises
-      if (t > C.seas + 0.9 * xn) c = depth < 30 ? [[120, 176, 84], [140, 190, 92], [104, 160, 76]][(band + 3) % 3] : [[226, 168, 88], [204, 118, 70], [232, 190, 112]][(band + 3) % 3];   // named: green fields over warm earth
-      (EVS.sprout || []).forEach((s, n) => { const rad = 0.42 * ease((t - s) / 3); if (t > s && Math.abs(xn - PATCH[n]) < rad + 0.04 * h && depth < 16 + 10 * h) c = h < 0.4 ? K.g1 : h < 0.75 ? K.g2 : K.g3; });
-      if ((EVS.sprout || []).some(s => t > s + 0.2) && depth < 16 && h > 0.9 && (EVS.sprout || []).some((s, n) => t > s && Math.abs(xn - PATCH[n]) < 0.42 * ease((t - s) / 3))) c = h > 0.95 ? K.red : K.yellow;
-    }
-  } else if (kind === 0) {   // a plain stone that will spell a name
-    c = PALS[T[k + 5]];
-  } else if (kind === 5) {   // the crowns: their greens, then fruit, one a beat
-    c = PALS[T[k + 5]];
-    if (p2 === 1 && t > C.fruit + p1 * TL.song.beat) c = h > 0.5 ? K.red : K.orange;
+  } else if (kind === 7) {   // the dome: it lands all at once, white
+    c = t < C.firmament + 0.35 ? K.white : mixc(p1 % 3 !== 1 ? K.white : K.pale, [255, 236, 190], 0.15 + 0.15 * Math.sin(t * 1.3 + xn * 8));
+  } else if (kind === 6) {   // the waters above the dome
+    c = water(p1, true);
+  } else {   // under the dome: sky above the water line (heaven's blue, clouds); water below it; on day three the land
+    const skyC = () => {
+      const blue = t > C.heaven && (1 - yn / wl0) < (t - C.heaven) / 1.2;
+      let s = blue ? mixc(mixc(K.sky1, K.sky2, clamp(1 - yn / wl0 * 1.3, 0, 1)), [170, 150, 220], 0.12 + 0.12 * Math.sin(t * 0.19 + xn * 2)) : mixc(K.pale, [255, 240, 214], 0.2 + 0.2 * Math.sin(t * 0.4 + xn * 4));
+      if (blue) for (let j = 0; j < 3; j++) {
+        const cxn = ((0.15 + 0.33 * j + 0.02 * t) % 1.2) - 0.1, cyn = 0.12 + 0.08 * j, ddx = (xn - cxn) / 0.07, ddy = (yn - cyn) / 0.045;
+        if (ddx * ddx + ddy * ddy < 1 + 0.25 * Math.sin(xn * 90)) s = K.cloud;
+      }
+      return s;
+    };
+    if (kind === 4 && t > C.land && t > C.land + 0.8 * (seaN - yn) / Math.max(0.05, seaN - 0.4)) {   // dry land, golden as it rises; named, green fields
+      const depth = p1, band = Math.floor(depth / 9 + 0.6 * Math.sin(xn * 20 + t * 0.4)) % 3;
+      c = [[230, 186, 104], [214, 150, 80], [226, 168, 96]][(band + 3) % 3];
+      if (t > C.seas + 0.9 * xn) c = depth < 34 ? [[120, 176, 84], [140, 190, 92], [104, 160, 76]][(band + 3) % 3] : [[226, 168, 88], [204, 118, 70], [232, 190, 112]][(band + 3) % 3];
+      (EVS.sprout || []).forEach((sp, n) => { const rad = 0.5 * ease((t - sp) / 3); if (t > sp && Math.abs(xn - PATCH[n]) < rad + 0.04 * h && depth < 22 + 12 * h) c = h < 0.4 ? K.g1 : h < 0.75 ? K.g2 : K.g3; });
+      if ((EVS.sprout || []).some((sp, n) => t > sp && Math.abs(xn - PATCH[n]) < 0.5 * ease((t - sp) / 3)) && depth < 22 && h > 0.9) c = h > 0.95 ? K.red : K.yellow;
+    } else c = yn < wl ? skyC() : water(rowOf(), false);
   }
-  const dk = evening(t) * (kind === 4 || kind === 5 ? 0.45 : 0.8);
-  if (dk > 0) c = mixc(c, ynorm > 0.75 ? K.rose : K.dusk, dk * 0.6);
-  if (wasDusk(t, ynorm)) c = mixc(c, K.dusk, 0.5);
-  const g = morning(t, ynorm); if (g > 0) c = mixc(c, K.gold, 0.45 * g);
-  const ink = INK[i];   // the names: these stones turn, right to left, when God gives the name
-  if (ink && t > ink[1]) { const u = ease((t - ink[1]) / 0.35), col = NAMES_AT[ink[0]][5] === 'ink_red' ? [118, 30, 18] : [252, 246, 228];
-    c = mixc(c, col, u); if (t < ink[1] + 1) c = mixc(c, [255, 222, 140], 0.5 * (1 - (t - ink[1])));
-  }
-  return rgb(c, 1 + T[k + 6] / 1000);
+  const dk = evening(t);
+  if (dk > 0) c = mixc(c, yn > 0.7 ? K.rose : K.dusk, dk * 0.55);
+  if (wasDusk(t, yn)) c = mixc(c, K.dusk, 0.5);
+  const g = morning(t, yn); if (g > 0) c = mixc(c, K.gold, 0.45 * g);
+  return rgb(inked(i, t, c), shade);
 }
-const HIT_AT = {};
+function inked(i, t, c) {   // the names: these stones turn, right to left, when God gives the name; day and night give way to the dome
+  const ink = INK[i]; if (!ink || t <= ink[1]) return c;
+  const nm = NAMES_AT[ink[0]], until = nm[6], col = nm[5] === 'ink_red' ? [118, 30, 18] : [252, 246, 228];
+  let u = ease((t - ink[1]) / 0.35); if (until && t > until) u *= 1 - ease((t - until) / 0.6);
+  c = mixc(c, col, u); if (t < ink[1] + 1) c = mixc(c, [255, 222, 140], 0.5 * (1 - (t - ink[1])));
+  return c;
+}
 function hitCentre(hk) {
-  const [rcx, rcy] = M.roundel, [acx, acy, , ar1] = M.arch, p3 = M.panels[2];
-  return ({light: [rcx, rcy], split: [rcx, rcy], dome: [acx, acy - ar1], rise: [acx, acy - ar1], sky: [1680, 500], land: [2400, 640], bloom: [2400, 620],
-    trees: [2400, 480], fruit: [2400, 440], final: [1680, 640],
-    dawn: hk.t < 70 ? [rcx, rcy + 200] : hk.t < 120 ? [1680, 760] : [2400, 660],
-    sprout: [p3[0] + 28 + 584 * PATCH[(EVS.sprout || []).indexOf(hk.t)], p3[1] + 330]})[hk.kind] || [1680, 640];
+  const [IX, IY, IW, IH] = M.scene, [dcx, dcy, , dr1] = M.dome, cxm = IX + IW / 2;
+  return ({light: [cxm, IY], split: [IX + IW * 0.62, IY + 200], dome: [dcx, dcy - dr1], rise: [dcx, dcy - dr1], sky: [cxm, IY + 330], land: [cxm, IY + 480],
+    bloom: [IX + IW * 0.25, IY + 500], trees: [cxm, IY + 380], fruit: [cxm, IY + 360], final: [cxm, IY + IH / 2], dawn: [cxm, M.WL0],
+    sprout: [IX + IW * PATCH[(EVS.sprout || []).indexOf(hk.t)], IY + 470]})[hk.kind] || [cxm, IY + IH / 2];
 }
 let KF = [];
 function camAt(t) {
