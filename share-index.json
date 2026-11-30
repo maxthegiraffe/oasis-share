@@ -61,6 +61,10 @@
 "s":"unblocked"
 },
 {
+"p":"/cybermonday/grads",
+"s":"cybermonday-grads"
+},
+{
 "p":"/g/hava-bloom/voice-empowerment-session",
 "s":"hava-bloom/voice-empowerment-session"
 },
@@ -1009,6 +1013,10 @@
 {
 "p":"/p/sunday-potluck-nov-22",
 "s":"brunch"
+},
+{
+"p":"/repipe/offer",
+"s":"repipe-offer"
 },
 {
 "p":"/repipe/site",
