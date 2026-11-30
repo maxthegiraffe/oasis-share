@@ -1,0 +1,744 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Bereshit · Hebrew House</title>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#000}canvas{display:block}#gl{position:absolute;left:-99999px}
+body.live{color:#f3e7d1;font-family:'Frank Ruhl Libre',Georgia,serif}
+body.live #stage{position:relative;max-width:1280px;margin:0 auto}
+body.live #out{width:100%;height:auto}
+body.live #play{position:absolute;inset:0;margin:auto;width:132px;height:132px;border-radius:50%;border:1px solid rgba(243,231,209,.5);background:rgba(11,9,7,.6);color:#f3e7d1;font:500 15px 'IBM Plex Mono',monospace;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+body.live #play[hidden]{display:none}
+body.live #bar{display:flex;align-items:center;gap:12px;max-width:1280px;margin:0 auto;padding:10px 16px;box-sizing:border-box;font:500 13px 'IBM Plex Mono',monospace;color:rgba(243,231,209,.7)}
+body.live #bar button{background:none;border:1px solid rgba(243,231,209,.4);color:#f3e7d1;font:inherit;padding:6px 12px;cursor:pointer;min-width:72px}
+body.live #track{flex:1;height:22px;position:relative;cursor:pointer}
+body.live #track:before{content:'';position:absolute;left:0;right:0;top:10px;height:2px;background:rgba(243,231,209,.2)}
+body.live #fill{position:absolute;left:0;top:10px;height:2px;background:#f2a93b;width:0}
+body.live #note{max-width:880px;margin:18px auto 6px;padding:0 16px;font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(243,231,209,.55)}
+body.live #script{list-style:none;max-width:880px;margin:0 auto 64px;padding:0 16px}
+body.live #script li{display:grid;grid-template-columns:56px 1fr;gap:4px 14px;padding:14px 0 14px 12px;border-top:1px solid rgba(243,231,209,.12);border-left:2px solid transparent;cursor:pointer}
+body.live #script li.on{border-left-color:#f2a93b;background:rgba(242,169,59,.06)}
+body.live #script .t{grid-row:span 3;font:500 13px 'IBM Plex Mono',monospace;color:rgba(243,231,209,.55);padding-top:6px}
+body.live #script .he{direction:rtl;text-align:right;color:#f2a93b;font-size:22px;line-height:1.5}
+body.live #script .en{font-size:17px;line-height:1.45}
+body.live #script .src{font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(243,231,209,.55)}
+</style></head>
+<body><canvas id="out"></canvas><script>
+/* Hebrew House Torah video: the text verse by verse, the Hebrew with its English below, over an ancient floor mosaic that is laid
+   and lives as the words are said. ?tl=<timeline id>&viz=<music map>&w=1920&h=1080 [&live=1&audio=<mp3>]
+   Same window API as hhvid.html (ready, setWindow, go, at, planInfo), so render.mjs can render it once Max approves. */
+const q = new URLSearchParams(location.search), W = +(q.get('w') || 1920), H = +(q.get('h') || 1080), S = W / 1920;
+const out = document.getElementById('out'); out.width = W; out.height = H;
+const cx = out.getContext('2d');
+const ACC = '#7a2416', BONE = '#2b241c', DIM = 'rgba(70,58,44,.75)', SERIF = "'Frank Ruhl Libre', Georgia, serif", MONO = "'IBM Plex Mono', ui-monospace, monospace";
+let TL = null, V = null, T0 = 0, DUR = 0;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u;
+const sm = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+const fade = (t, a, b, f = 0.5) => Math.max(0, Math.min(1, (t - a) / f, (b - t) / f));
+
+/* ---------- the floor: stones laid one by one, like the giraffe mosaic (grateful.gg/mosaic) ----------
+   tiles.json (tessellate.py): every stone's place, angle, size, colour, kind and the moment it is laid. Static stones are
+   drawn once onto the floor canvas; the living ones (the roundel, the seas, the skies, the land, the crowns) are
+   coloured every frame, so the drops turn them, the way the giraffe's portal stones turned. */
+let M = null, T = null, F = 11, NT = 0, PALS = [], RELAY = [], INK = {}, NAMES_AT = [];
+const FLOOR = document.createElement('canvas'), fx = FLOOR.getContext('2d');
+const BED = '#8a8173', WALL = '#2a2622';
+let laid = 0, relayAt = 0, lastLaid = -1, DYN = [], dead = new Set();
+let EV = {}, EVS = {}, C = {};
+const ev = n => (EV[n] ?? 1e9), ease = u => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
+const hsh = i => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); };
+const rgb = (c, f = 1) => `rgb(${Math.min(255, c[0] * f) | 0},${Math.min(255, c[1] * f) | 0},${Math.min(255, c[2] * f) | 0})`;
+const mixc = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+function tilePath(c, i) {
+  const k = i * F, x = T[k] / 10, y = T[k + 1] / 10, a = T[k + 2] / 1000, w = T[k + 3] / 10, h = T[k + 4] / 10, ca = Math.cos(a), sa = Math.sin(a);
+  const cs = [-w / 2, -h / 2, w / 2, -h / 2, w / 2, h / 2, -w / 2, h / 2];
+  c.beginPath();
+  for (let j = 0; j < 4; j++) {
+    const dx = cs[j * 2] + (hsh(i * 4 + j) - 0.5) * 1.1, dy = cs[j * 2 + 1] + (hsh(i * 4 + j + 7) - 0.5) * 1.1;
+    const px = x + dx * ca - dy * sa, py = y + dx * sa + dy * ca; j ? c.lineTo(px, py) : c.moveTo(px, py);
+  }
+  c.closePath();
+}
+function clearRelay(r) {
+  fx.fillStyle = BED; fx.beginPath();
+  if (r.shape === 'rect') fx.rect(r.x, r.y, r.w, r.h);
+  else if (r.shape === 'ellipse') fx.ellipse(r.cx, r.cy, r.rx, r.ry, 0, 0, Math.PI * 2);
+  else if (r.shape === 'frame') { fx.rect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0); fx.rect(r.x0 + r.w, r.y0 + r.w, r.x1 - r.x0 - 2 * r.w, r.y1 - r.y0 - 2 * r.w); }
+  fx.fill(r.shape === 'frame' ? 'evenodd' : 'nonzero');
+  const inside = (x, y) => r.shape === 'rect' ? x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h
+    : r.shape === 'ellipse' ? ((x - r.cx) / r.rx) ** 2 + ((y - r.cy) / r.ry) ** 2 <= 1 : false;
+  for (const i of DYN) if (inside(T[i * F] / 10, T[i * F + 1] / 10)) dead.add(i);   // the living stones under a new figure are lifted
+}
+function resetFloor() { fx.fillStyle = BED; fx.fillRect(0, 0, FLOOR.width, FLOOR.height); if (M.scene) { const [a, b, c, d] = M.scene; fx.fillStyle = '#121420'; fx.fillRect(a - 30, b - 30, c + 60, d + 60); } laid = 0; relayAt = 0; DYN = []; dead = new Set(); }
+function layTo(t) {
+  if (t < lastLaid - 0.001) resetFloor();
+  while (laid < NT && T[laid * F + 8] / 100 <= t) {
+    const tt = T[laid * F + 8] / 100;
+    while (relayAt < RELAY.length && RELAY[relayAt].t <= tt) clearRelay(RELAY[relayAt++]);
+    if (T[laid * F + 7] === 0 && !INK[laid]) { tilePath(fx, laid); fx.fillStyle = rgb(PALS[T[laid * F + 5]], 1 + T[laid * F + 6] / 1000); fx.fill(); } else DYN.push(laid);   // stones that will spell a name stay alive
+    laid++;
+  }
+  while (relayAt < RELAY.length && RELAY[relayAt].t <= t) clearRelay(RELAY[relayAt++]);
+  lastLaid = t;
+}
+const K = {gold: [226, 180, 72], cream: [240, 226, 190], white: [248, 244, 232], dark1: [26, 30, 48], dark2: [52, 62, 92], silver: [214, 222, 228],
+  night: [44, 52, 104], night2: [62, 70, 130], dusk: [112, 78, 138], rose: [214, 128, 104], sea1: [70, 126, 184], sea2: [46, 92, 148], crest: [236, 242, 246],
+  pale: [214, 226, 230], sky1: [150, 196, 226], sky2: [96, 150, 206], cloud: [246, 244, 238], mud1: [150, 118, 86], mud2: [132, 100, 70],
+  ochre: [214, 158, 78], terra: [186, 86, 50], ochre_d: [178, 124, 60], g1: [92, 150, 72], g2: [70, 124, 58], g3: [120, 170, 86], yellow: [234, 200, 72], red: [196, 52, 44], orange: [226, 128, 48]};
+const PATCH = [0.15, 0.42, 0.68, 0.88], BANG_Y = 0.36;
+let FX = true;   // false = the picture only (for the evolution test)
+function energy(t) {   // 1 through the song's high-energy sections (bass in), a breath outside them
+  let e = 0.18; for (const [a, b] of (TL.energy || [])) e = Math.max(e, Math.min(sm(a - 0.05, a + 0.25, t), 1 - sm(b - 0.3, b + 0.1, t)));
+  return e;
+}
+function daylight(t) {   // where the day is: 0 at its morning, 1 at its evening (null at night)
+  const E = EVS.evening || [], Mo = EVS.morning || [];
+  const days = [[C.light, E[0]], [Mo[0], E[1]], [Mo[1], E[2]], [Mo[2], TL.song.len]];
+  for (const [a, b] of days) if (t >= a && t < b) return clamp((t - a) / (b - a), 0, 1);
+  return null;
+}
+function skyNow(t, xn, sr, IW, IH, hzN) {   // the sky at height sr (0 top, 1 horizon): dawn rose, noon blue, gold late; the light's glow travelling with the day
+  if (P2()) { const [IX, IY] = M.scene; return sky2(t, IX + xn * IW, IY + sr * hzN * IH, xn, sr); }
+  const u = daylight(t) ?? 0.5;
+  const noon = mixc([64, 132, 214], [168, 214, 244], Math.pow(sr, 1.2));
+  const dawn = sr > 0.55 ? mixc([255, 186, 110], [255, 128, 96], (sr - 0.55) / 0.45) : mixc([120, 108, 200], [255, 186, 110], sr / 0.55);
+  const warm = clamp(Math.max(1 - u / 0.3, (u - 0.7) / 0.3), 0, 1);
+  let c = mixc(noon, dawn, warm);
+  const lx = 0.08 + 0.84 * u, ly = 0.95 - 0.85 * Math.sin(Math.PI * u), d = Math.hypot((xn - lx) * IW, (sr - ly) * IH * hzN);
+  if (d < 520) c = mixc(c, [255, 230, 170], 0.7 * Math.pow(1 - d / 520, 1.8));   // the light, crossing the sky with the day
+  if (d < 120) c = mixc(c, [255, 252, 240], Math.pow(1 - d / 120, 0.5));
+  return c;
+}
+function beatPulse(t) { const kt = t - V.lastKick(t); return kt < 0 || kt > 1 ? 0 : energy(t) * Math.exp(-kt * 7); }
+function hue(hd, s = 0.8, l = 0.62) {   // hsl -> rgb, for the rainbow
+  hd = ((hd % 360) + 360) % 360 / 360; const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  const f = x => { x = (x + 1) % 1; return x < 1 / 6 ? p + (q - p) * 6 * x : x < 0.5 ? q : x < 2 / 3 ? p + (q - p) * (2 / 3 - x) * 6 : p; };
+  return [f(hd + 1 / 3) * 255, f(hd) * 255, f(hd - 1 / 3) * 255];
+}
+function evening(t) {   // 0..1 dusk while an evening lasts; each morning sweeps it away from below, on the drop
+  let d = 0; (EVS.evening || []).forEach((e, n) => { const m = EVS.morning[n]; if (t >= e && t < m) d = Math.max(d, sm(e, e + 3, t)); });
+  return d;
+}
+function morning(t, yn) {   // 0..1 the gold of a sunrise passing over a stone at height yn (0 top, 1 bottom)
+  let g = 0; (EVS.morning || []).forEach(m => { const u = (t - m) / 0.7; if (u >= 0 && u < 2.2) { const front = 1 - u; if (yn > front) g = Math.max(g, (1 - (u - 0) / 2.2)); } });
+  return g;
+}
+function wasDusk(t, yn) {   // during the sunrise sweep, the stones above the front are still dusk
+  let d = 0; (EVS.morning || []).forEach((m, n) => { const u = (t - m) / 0.7; if (u >= 0 && u < 1 && yn < 1 - u) d = 1; });
+  return d;
+}
+function dynColour(i, t) {   // one scene, transformed day by day: the deep, the light, the dome, the gathering, the land
+  const k = i * F, kind = T[k + 7], X = T[k] / 10, Y = T[k + 1] / 10, p1 = T[k + 9], p2 = T[k + 10], h = hsh(i), shade = 1 + T[k + 6] / 1000;
+  if (kind === 5) {   // the crowns: their greens, then fruit, one a beat
+    let c = PALS[T[k + 5]]; if (p2 === 1 && t > C.fruit + p1 * TL.song.beat) c = h > 0.5 ? K.red : K.orange;
+    const sea5 = season(t); if (sea5 !== null) c = seasonCrown(c, h, sea5);
+    const dk = evening(t); if (dk > 0) c = mixc(c, K.dusk, dk * 0.3);
+    return rgb(inked(i, t, c), shade);
+  }
+  if (kind === 0) return rgb(inked(i, t, PALS[T[k + 5]]), shade);
+  const [IX, IY, IW, IH] = M.scene, xn = (X - IX) / IW, yn = (Y - IY) / IH, wl0 = (M.WL0 - IY) / IH, seaN = (M.SEA - IY) / IH, VS6 = S1.vs6;
+  const wl = lerp(wl0, seaN, sm(C.gather, C.land - 0.2, t));   // day three: the waters gather down to the shore
+  const turb = sm(C.tohu, C.tohu + 2, t) * (1 - sm(C.light, C.light + 4, t));
+  const water = (row, bright) => {
+    const crest = ((row % 3) + 3) % 3 === 0;
+    let c = crest ? mixc(K.sea1, K.crest, 0.62 + 0.38 * Math.sin(xn * 70 - t * 3.2 + row)) : mixc(row % 3 === 1 ? K.sea1 : K.sea2, K.white, 0.07 + 0.09 * Math.sin(xn * 22 - t * 1.6 + row * 0.7));
+    c = mixc(c, [40, 150, 170], 0.18 + 0.18 * Math.sin(t * 0.23 + xn * 3));
+    const ws = sm(C.gather - 0.5, C.gather + 2, t) * (1 - sm(C.land - 0.5, C.land + 1.5, t));
+    if (ws > 0) {   // let the waters be gathered unto one place: a whirlpool
+      const wx = (xn - 0.5) * (IW / IH), wy = yn - (seaN + 0.06), wr = Math.hypot(wx, wy), wa = Math.atan2(wy, wx), k = ws * Math.max(0, 1 - wr * 2.6);
+      if (k > 0) c = mixc(c, Math.sin(wa * 4 + wr * 34 - t * 5) > 0.2 ? K.crest : [18, 50, 96], 0.75 * k);
+    }
+    c = mixc(c, hue(h * 360 + t * 50, 0.8, 0.82), 0.6 * Math.pow(Math.max(0, Math.sin(t * 6 + h * 70)), 16) * (0.4 + energy(t)));   // glimmer
+    return bright ? c : mixc(c, [34, 52, 84], 0.3);
+  };
+  const deep = () => {
+    let d = mixc(K.dark1, K.dark2, 0.5 + 0.5 * Math.sin(yn * 40 - xn * 9 + t * (0.6 + 1.4 * turb)));
+    const vx = (xn - 0.5) * (IW / IH), vy = yn - 0.62, vr = Math.hypot(vx, vy), va = Math.atan2(vy, vx);   // tohu vavohu: the deep turning on itself
+    const arm = Math.max(0, Math.sin(va * 3 + vr * 16 - t * (0.8 + 2.4 * turb)));
+    d = mixc(d, [86, 92, 170], (0.18 + 0.5 * turb) * arm * Math.max(0, 1 - vr * 1.1));
+    if (vr < 0.05 + 0.03 * turb) d = mixc(d, [20, 16, 40], 0.7);
+    if (t > C.light) d = mixc(d, [52, 80, 124], 0.4 * sm(C.light, C.light + 3, t) * (0.6 + 0.4 * Math.sin(xn * 14 + t * 1.1)));
+    return d;
+  };
+  const rowOf = () => (kind === 2 || kind === 6) ? p1 : Math.floor(Y / 10);
+  let c;
+  // ---- before the dome: the deep; then light above the waters, day and night divided ----
+  const domeAt = C.firmament + (kind === 3 ? 0.8 * yn : kind === 6 ? 0.25 : 0);
+  if (t < domeAt || (kind === 4 && t < C.land && yn >= wl0) || kind === 2) {
+    if (yn < wl0 && kind !== 2) {   // above the waters
+      c = deep();
+      if (t > C.wind && t < C.light + 2.5) { const yc = 0.5 + 0.07 * Math.sin(xn * 7 + t * 0.9); if (Math.abs(yn - yc) < 0.02 && xn < (t - C.wind) / 3.5) c = K.silver; }
+      const dx = (xn - 0.5) * IW, dy = (yn - BANG_Y) * IH, dd = Math.hypot(dx, dy);   // the Big Bang's point
+      if (t > S1.vs3 && t < C.light && dd < 6 + 26 * sm(S1.vs3, C.light, t) * (0.8 + 0.2 * Math.sin(t * 40))) c = mixc(c, K.white, 0.95);   // the single point, trembling
+      if (t >= C.light && dd < 1900 * ease((t - C.light) / 0.8) - 40 * h) {
+        if (kind === 7 && t > VS6 && t < C.firmament) {   // let there be a firmament: the dome assembles, beat by beat
+        const nb = Math.max(1, Math.round((C.firmament - VS6) / TL.song.beat)), f = Math.floor((t - VS6) / TL.song.beat) / nb;
+        if (xn < f * 1.02) { const fr = Math.exp(-((t - VS6) - Math.floor(xn * nb) * TL.song.beat) * 2.5); return rgb(mixc(K.white, [255, 206, 110], 0.75 * fr), shade); }
+      }
+      const th = Math.atan2(dy, dx), ray = Math.sin(th * 30 + t * 0.85) > 0.1, pl = beatPulse(t);
+        const rb = hue(dd / 5 - t * 110 + th * 60);   // let there be light: white light breaking into a rainbow, flowing outward
+        c = dd < 70 ? K.white : ray ? mixc(rb, K.gold, 0.3) : mixc(rb, K.cream, 0.45);
+        c = mixc(c, K.white, 0.3 * pl + 0.55 * Math.pow(Math.max(0, Math.sin(t * 7 + h * 90)), 14));   // every stone glimmers; the beat lifts them all
+        if (xn > 0.5 && t > C.separate + (xn - 0.5) * 2.4) {
+          c = mixc(K.night, hue(t * 20 + xn * 200, 0.5, 0.32), 0.25);
+          if (h > 0.86) c = mixc(K.night2, hue(h * 360 + t * 60, 0.7, 0.85), 0.5 + 0.5 * Math.sin(t * 4 + h * 50));   // stars, twinkling in colour
+        }
+        const M1 = S1.sunrise;
+        if (t > M1 + 0.7 * (1 - yn / wl0)) {   // the first morning (a drop): day and night become one sunrise over the waters
+          const sk = skyNow(t, xn, yn / wl0, IW, IH, wl0);
+          c = mixc(sk, c, 0.1);
+          c = mixc(c, K.white, 0.22 * pl + 0.45 * Math.pow(Math.max(0, Math.sin(t * 7 + h * 90)), 14));
+        }
+      }
+    } else {   // the waters below: the deep until day two, then water rising into view from the bottom
+      const D2 = S1.sunrise;   // the first morning's drop reveals the waters, all at once
+      c = t < D2 + 0.8 * (1 - yn) ? deep() : water(rowOf(), kind === 2 && t > C.seas);
+      if (kind === 2 && t >= C.seas && t < C.seas + 0.9 && yn < seaN + 0.04) c = K.crest;   // the wave on the new shore
+    }
+  } else if (kind === 7) {   // the dome: it lands all at once, white
+    c = t < C.firmament + 0.35 ? K.white : mixc(p1 % 3 !== 1 ? K.white : K.pale, [255, 236, 190], 0.15 + 0.15 * Math.sin(t * 1.3 + xn * 8));
+  } else if (kind === 6) {   // the waters above the dome
+    c = water(p1, true);
+  } else {   // under the dome: sky above the water line (heaven's blue, clouds); water below it; on day three the land
+    const skyC = () => {
+      const blue = t > C.heaven && (1 - yn / wl0) < (t - C.heaven) / 1.2;
+      const now = skyNow(t, xn, yn / wl, IW, IH, wl);
+      let s = blue ? now : mixc(now, K.pale, 0.55);
+      if (blue && !(P2() && (sky2State(t).pre || !sky2State(t).day))) for (let j = 0; j < 3; j++) {
+        const cxn = ((0.15 + 0.33 * j + 0.02 * t) % 1.2) - 0.1, cyn = 0.12 + 0.08 * j, ddx = (xn - cxn) / 0.07, ddy = (yn - cyn) / 0.045;
+        if (ddx * ddx + ddy * ddy < 1 + 0.25 * Math.sin(xn * 90)) s = K.cloud;
+      }
+      const M2 = S1.rainbow, M3 = S1.golden;
+      if (t > M2) {   // the second morning (a drop): a rainbow arcs across the heaven, from the left
+        const [dcx, dcy, dr0] = M.dome, rr = Math.hypot(X - dcx, Y - dcy) / dr0, ang = Math.atan2(dcy - Y, X - dcx) / Math.PI;
+        if (rr > 0.6 && rr < 0.84 && (1 - ang) < (t - M2) / 1.1) s = mixc(s, hue(275 * (1 - (rr - 0.6) / 0.24) + 8 * Math.sin(t * 0.6), 0.85, 0.6), 0.72 + 0.1 * Math.sin(t * 2 + rr * 20));
+      }
+      if (t > M3) {   // the third morning (a drop): golden hour
+        s = mixc(s, [255, 194, 138], 0.38 * clamp((t - M3) / 0.8, 0, 1) * (0.4 + 0.6 * yn / wl0));
+        const sd = Math.hypot((xn - 0.5) * IW, (yn - wl) * IH); if (sd < 150) s = mixc(s, [255, 246, 214], Math.pow(1 - sd / 150, 0.7));
+      }
+      return s;
+    };
+    if (kind === 4 && t > C.land && t > C.land + 0.8 * (seaN - yn) / Math.max(0.05, seaN - 0.4)) {   // dry land, golden as it rises; named, green fields
+      const depth = p1, band = Math.floor(depth / 9 + 0.6 * Math.sin(xn * 20 + t * 0.4)) % 3;
+      c = [[230, 186, 104], [214, 150, 80], [226, 168, 96]][(band + 3) % 3];
+      const tide = (t - C.seas) / Math.max(1, (S1.sprouts.length ? S1.sprouts : [C.seas + 10])[0] - C.seas), front = tide * 1.08 - 0.04 + 0.06 * h;
+      if (tide > 0 && xn < front + 0.03 && xn > front - 0.04 && depth < 170) c = h > 0.8 ? (h > 0.9 ? K.yellow : [255, 140, 190]) : mixc([196, 240, 120], [255, 255, 220], beatPulse(t));   // the green tide's edge, flowering
+      else if (tide > 0 && xn < front) c = depth < 150 ? [[96, 168, 70], [126, 188, 84], [80, 150, 62]][(band + 3) % 3] : depth < 34 ? [[120, 176, 84], [140, 190, 92], [104, 160, 76]][(band + 3) % 3] : [[226, 168, 88], [204, 118, 70], [232, 190, 112]][(band + 3) % 3];
+      S1.sprouts.forEach((sp, n) => { const rad = 0.5 * ease((t - sp) / 3); if (t > sp && Math.abs(xn - PATCH[n]) < rad + 0.04 * h && depth < 22 + 12 * h) c = h < 0.4 ? K.g1 : h < 0.75 ? K.g2 : K.g3; });
+      if (S1.sprouts.some((sp, n) => t > sp && Math.abs(xn - PATCH[n]) < 0.5 * ease((t - sp) / 3)) && depth < 22 && h > 0.9) c = h > 0.95 ? K.red : K.yellow;
+      if (tide > 0 && xn < front) c = mixc(c, [206, 240, 140], 0.32 * Math.pow(Math.max(0, Math.sin(xn * 9 - t * 2.4 + depth * 0.04)), 3));   // wind in the grass
+      const sea4 = season(t); if (sea4 !== null && tide > 0 && xn < front) c = seasonField(c, h, depth, sea4);   // the seasons turning
+      const M3 = S1.golden;
+      if (t > M3 + 0.9 * Math.abs(xn - 0.5) && depth < 40 && h > 0.72) c = h > 0.9 ? K.red : h > 0.82 ? K.yellow : h > 0.77 ? [240, 140, 196] : [250, 250, 240];   // the third morning: the fields burst into flower
+      if (t > M3) c = mixc(c, [255, 200, 140], 0.2);
+    } else if (kind === 4 && t > C.gather && yn < wl) {   // let the dry land appear: as the waters drain, the hills break the surface, wet, then drying
+      const dry = clamp((wl - yn) / 0.09, 0, 1);
+      c = mixc(mixc([70, 92, 112], [122, 96, 70], dry), [196, 156, 100], dry * dry);
+      if (dry < 0.35) c = mixc(c, K.crest, 0.5 * (1 - dry / 0.35) * (0.6 + 0.4 * Math.sin(xn * 60 - t * 4)));   // water running off the new land
+    } else c = yn < wl ? skyC() : water(rowOf(), false);
+  }
+  const dk = evening(t);
+  if (dk > 0) c = mixc(c, yn > 0.7 ? K.rose : K.dusk, dk * 0.55);
+  if (wasDusk(t, yn)) c = mixc(c, K.dusk, 0.5);
+  const g = morning(t, yn); if (g > 0) c = mixc(c, K.gold, 0.45 * g);
+  return rgb(inked(i, t, c), shade);
+}
+function inked(i, t, c) {   // the names: these stones turn, right to left, when God gives the name; day and night give way to the dome
+  const ink = INK[i]; if (!ink || t <= ink[1]) return c;
+  const nm = NAMES_AT[ink[0]], until = nm[6], col = nm[5] === 'ink_red' ? [118, 30, 18] : [252, 246, 228];
+  let u = ease((t - ink[1]) / 0.35); if (until && t > until) u *= 1 - ease((t - until) / 0.6);
+  c = mixc(c, [255, 226, 150], 0.1 * u); if (t < ink[1] + 1) c = mixc(c, [255, 222, 140], 0.5 * (1 - (t - ink[1])));
+  return c;   // the name itself is drawn above, in clean letters (Max: names in stone were illegible)
+}
+function hitCentre(hk) {
+  if (P2()) { const [IX, IY, IW, IH] = M.scene; return ({sparks: [1200, IY + 200], sun: arcPos(0.45), moon: arcPos(0.85), stars: [1200, IY + 250], multiply: [1200, M.SEA + 80], dawn: [1200, M.SEA]})[hk.kind] || [IX + IW / 2, IY + IH / 2]; }
+  const [IX, IY, IW, IH] = M.scene, [dcx, dcy, , dr1] = M.dome, cxm = IX + IW / 2;
+  return ({light: [cxm, IY + BANG_Y * IH], split: [IX + IW * 0.62, IY + 200], dome: [dcx, dcy - dr1], rise: [dcx, dcy - dr1], sky: [cxm, IY + 330], land: [cxm, IY + 480],
+    bloom: [IX + IW * 0.25, IY + 500], trees: [cxm, IY + 380], fruit: [cxm, IY + 360], final: [cxm, IY + IH / 2], dawn: [cxm, M.WL0],
+    sprout: [IX + IW * PATCH[(EVS.sprout || []).indexOf(hk.t)], IY + 470]})[hk.kind] || [cxm, IY + IH / 2];
+}
+let KF = [];
+function camAt(t) {
+  let i = 0; while (i < KF.length - 2 && t > KF[i + 1][0]) i++;
+  const [t0, x0, y0, z0] = KF[i], [t1, x1, y1, z1] = KF[i + 1], u = sm(t0, t1, t);
+  return [lerp(x0, x1, u), lerp(y0, y1, u), lerp(z0, z1, u)];
+}
+const GL = [];   // prismatic glints: on each loud kick a few dozen laid stones near the action catch the light
+let lastKickSeen = -1;
+function decode(v) {
+  const qb = Uint8Array.from(atob(v.bands), ch => ch.charCodeAt(0)); let acc = 0; const KK = Array.from(v.beats, d => (acc += d) / 100), nf = qb.length / 3;
+  const at = (i, b) => { i = Math.max(0, Math.min(nf - 1, i)); const y = qb[i * 3 + (b >> 1)]; return ((b & 1) ? (y & 15) : (y >> 4)) / 15; };
+  return {band: (t, b) => { const f = t * v.fps - 0.5, i = Math.floor(f), r = f - i; return at(i, b) * (1 - r) + at(i + 1, b) * r; },
+    lastKick: t => { let lo = 0, hi = KK.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (KK[m] <= t) { k = m; lo = m + 1; } else hi = m - 1; } return k < 0 ? -1e9 : KK[k]; }};
+}
+function tess(x, y, sz, col, a, rot) {   // one loose tessera, drawn in floor coordinates
+  cx.save(); cx.translate(x, y); cx.rotate(rot); cx.globalAlpha = a; cx.fillStyle = col; cx.fillRect(-sz / 2, -sz * 0.42, sz, sz * 0.84); cx.restore();
+}
+function dove(t) {   // the spirit of God hovering over the face of the waters: a dove of light stones, gliding
+  if (t < C.wind || t > C.light + 1.2) return;
+  const [IX, IY, IW] = M.scene, u = (t - C.wind) / (C.light - C.wind), px = IX + IW * (-0.06 + 1.12 * u), py = M.WL0 - 110 + 26 * Math.sin(t * 1.3), fl = Math.sin(t * 7.5);
+  const a = Math.min(1, (t - C.wind) / 0.8) * (1 - sm(C.light, C.light + 1.2, t)), lit = sm(C.glow, C.light, t);
+  const inside = (x, y) => {
+    if (((x) / 46) ** 2 + ((y) / 17) ** 2 < 1) return 1;                                   // body
+    if ((x - 46) ** 2 + (y + 9) ** 2 < 15 * 15) return 1;                                  // head
+    if (x < -40 && x > -88 && Math.abs(y) < 6 + (-40 - x) * 0.3) return 1;                  // tail
+    const wy = -fl * 70, wx0 = -22, wx1 = 26;                                                // wings, flapping
+    if (x > wx0 && x < wx1) { const f = (x - wx0) / (wx1 - wx0), top = wy * (1 - Math.abs(f - 0.35) * 0.9); if ((y < 0 && y > Math.min(top, 0)) || (y > 0 && y < Math.max(top, 0))) return 2; }
+    return 0;
+  };
+  for (let y = -96; y <= 96; y += 9) for (let x = -92; x <= 66; x += 9) {
+    const k = inside(x, y); if (!k) continue;
+    const j = hsh(x * 7 + y * 13), col = mixc(k === 2 ? [232, 238, 246] : [250, 250, 252], [255, 220, 140], lit * 0.6 * j);
+    tess(px + x + (j - 0.5) * 2, py + y + (hsh(x + y * 3) - 0.5) * 2, 8.4, rgb(col), a, (j - 0.5) * 0.3);
+  }
+}
+function spray(t) {   // dividing the waters: spray lifting from the sea to the waters above
+  const s0 = C.firmament, s1 = S1.vs8, k = sm(s0, s0 + 1, t) * (1 - sm(s1 - 1, s1 + 1, t)); if (k <= 0) return;
+  const [IX, IY, IW] = M.scene;
+  for (let n = 0; n < 170; n++) {
+    const ph = ((t - s0) * (0.18 + 0.1 * hsh(n * 3.3)) + hsh(n * 7.7)) % 1, x = IX + IW * hsh(n * 3.1) + 14 * Math.sin(t * 2 + n), y = lerp(M.WL0 + 20, IY + 30, ph);
+    tess(x, y, 7 + 4 * hsh(n), hsh(n * 5) > 0.5 ? 'rgb(236,246,252)' : 'rgb(150,206,236)', k * Math.sin(Math.PI * ph), ph * 6 + n);
+  }
+}
+function seeds(t) {   // seeds and pollen drifting up from the fields
+  const s0 = (S1.sprouts.length ? S1.sprouts : [1e9])[0], k = sm(s0, s0 + 1.5, t) * (1 - sm(TL.meaningLabel.t0, TL.meaningLabel.t0 + 2, t)); if (k <= 0) return;
+  const [IX, IY, IW] = M.scene;
+  for (let n = 0; n < 110; n++) {
+    const ph = ((t - s0) * (0.07 + 0.06 * hsh(n * 2.2)) + hsh(n * 9.1)) % 1, x = IX + IW * hsh(n * 5.3) + 40 * Math.sin(t * 0.7 + n), y = lerp(M.SEA - 120, IY + 60, ph);
+    tess(x, y, 6 + 3 * hsh(n), hsh(n * 4) > 0.6 ? 'rgb(255,226,120)' : 'rgb(255,248,220)', 0.85 * k * Math.sin(Math.PI * ph), t + n);
+  }
+}
+function bang(t) {   // let there be light: the Big Bang
+  const L = C.light, v0 = S1.vs3; if (t < v0 || t > L + 4) return;
+  const [IX, IY, IW, IH] = M.scene, ox = IX + IW / 2, oy = IY + BANG_Y * IH;
+  if (t < L) {   // fragments sucked in toward the point
+    const k = sm(v0, L, t);
+    for (let n = 0; n < 260; n++) {
+      const a = hsh(n) * Math.PI * 2, r0 = 160 + 900 * hsh(n * 3.7), ph = (k * (1.2 + hsh(n * 5.1)) + hsh(n * 2.3)) % 1, r = r0 * (1 - ph);
+      tess(ox + Math.cos(a) * r, oy + Math.sin(a) * r * 0.75, 6 + 4 * hsh(n * 9), hsh(n * 4) > 0.5 ? 'rgb(214,220,255)' : 'rgb(255,240,200)', k * ph, a);
+    }
+    return;
+  }
+  const dt = t - L;
+  for (let n = 0; n < 900; n++) {   // ...and thrown out
+    const a = hsh(n * 1.3) * Math.PI * 2, sp = 500 + 2600 * Math.pow(hsh(n * 3.1), 1.6), r = sp * (1 - Math.exp(-dt * 2.4)) / 2.4;
+    const al = Math.max(0, 1 - dt / (2.2 + 1.6 * hsh(n * 7.3))); if (al <= 0) continue;
+    const col = hsh(n * 5.5) > 0.35 ? `hsl(${(a / Math.PI * 180 + dt * 120) % 360},95%,${62 + 20 * Math.exp(-dt * 3)}%)` : 'rgb(255,250,236)';
+    tess(ox + Math.cos(a) * r, oy + Math.sin(a) * r * 0.8, 7 + 9 * hsh(n * 2.9), col, al, a + dt * 6 * (hsh(n) - 0.5));
+  }
+  if (dt < 1.4) {   // the shell of light racing out
+    const R = 40 + 2400 * (1 - Math.exp(-dt * 2.2));
+    for (let j = 0; j < 7; j++) { cx.globalAlpha = 0.7 * (1 - dt / 1.4); cx.strokeStyle = `hsl(${j * 50 + dt * 200},100%,66%)`; cx.lineWidth = 30; cx.beginPath(); cx.ellipse(ox, oy, Math.max(1, R - j * 34), Math.max(1, (R - j * 34) * 0.8), 0, 0, Math.PI * 2); cx.stroke(); }
+    cx.globalAlpha = 1;
+  }
+}
+/* ---------- song 2 (days four and five): the sun, the moon, the stars, the seasons, the creatures of the sea and the sky ---------- */
+const backE = u => { u = clamp(u, 0, 1); const c = 2.2; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };   // overshoot, then settle
+let S1 = {};   // song 1's own moments (in song 2 they have all already happened, or never happen)
+const P2 = () => TL.part === 2;
+function setupParts() {
+  if (!P2()) { S1 = {sunrise: EVS.morning[0], rainbow: EVS.morning[1], golden: EVS.morning[2], vs3: TL.verses[2].t0, vs6: TL.verses[5].t0, vs8: TL.verses[7].t0, sprouts: EVS.sprout || []}; return; }
+  for (const k of ['heavens', 'earth', 'tohu', 'darkness', 'wind', 'glow', 'light', 'separate', 'firmament', 'divide', 'heaven', 'gather', 'land', 'seas', 'trees', 'fruit', 'celebrate']) C[k] = -1000;
+  for (const k of ['sparks', 'sun', 'moon', 'stars', 'seasons', 'glints', 'swarm', 'birds', 'tanin', 'multiply']) C[k] = ev(k);
+  C.seasonsEnd = EVS.evening[0];
+  S1 = {sunrise: -1e9, rainbow: 1e9, golden: 1e9, vs3: -1e9, vs6: -1e9, vs8: -1e9, sprouts: [-1e9, -1e9, -1e9, -1e9]};
+}
+function sky2State(t) {   // where the sun or the moon is: u 0 (rising, left) .. 1 (setting, right)
+  if (t < C.sun) return {pre: true};
+  const E = EVS.evening, Mo = EVS.morning;
+  if (t < C.seasons) return {day: true, u: 0.45 + 0.1 * (t - C.sun) / (C.seasons - C.sun)};
+  if (t < C.seasonsEnd) {   // for signs and seasons, days and years: the days spin by
+    const ph = 0.45 + 5.17 * (t - C.seasons) / (C.seasonsEnd - C.seasons), f = ph - Math.floor(ph);
+    return f < 0.62 ? {day: true, u: f / 0.62, fast: true} : {day: false, mu: (f - 0.62) / 0.38, fast: true};
+  }
+  const segs = [[E[0], Mo[0], false], [Mo[0], E[1], true], [E[1], Mo[1], false], [Mo[1], TL.song.len, true]];
+  for (const [a, b, day] of segs) if (t >= a && t < b) return day ? {day: true, u: (t - a) / (b - a)} : {day: false, mu: (t - a) / (b - a)};
+  return {day: true, u: 0.5};
+}
+function arcPos(u) { const [IX, IY, IW] = M.scene; return [IX + IW * (0.1 + 0.8 * u), M.SEA - 340 * Math.sin(Math.PI * u)]; }
+function sky2(t, X, Y, xn, sr) {   // the sky of days four and five
+  const S = sky2State(t);
+  if (S.pre) return mixc([206, 222, 242], [252, 242, 222], Math.pow(sr, 1.4));   // light, but no lights yet
+  let c;
+  if (S.day) {
+    const u = S.u, noon = mixc([58, 128, 212], [168, 214, 244], Math.pow(sr, 1.2));
+    const dawn = sr > 0.55 ? mixc([255, 186, 110], [255, 128, 96], (sr - 0.55) / 0.45) : mixc([120, 108, 200], [255, 186, 110], sr / 0.55);
+    c = mixc(noon, dawn, clamp(Math.max(1 - u / 0.25, (u - 0.75) / 0.25), 0, 1));
+    const [sx, sy] = arcPos(u), d = Math.hypot(X - sx, Y - sy);
+    if (d < 460) c = mixc(c, [255, 232, 170], 0.6 * Math.pow(1 - d / 460, 1.8));
+  } else {
+    c = mixc([10, 14, 44], [40, 44, 104], Math.pow(sr, 1.3));
+    const [mx, my] = arcPos(S.mu), d = Math.hypot(X - mx, Y - my);
+    if (d < 300) c = mixc(c, [150, 170, 220], 0.45 * Math.pow(1 - d / 300, 2));
+  }
+  return c;
+}
+function season(t) {   // 0 spring, 1 summer, 2 autumn, 3 winter (fractional); null outside the time-lapse
+  if (!P2() || t < C.seasons || t > C.seasonsEnd + 1.5) return null;
+  return (((t - C.seasons) / (C.seasonsEnd - C.seasons)) * 8 + 0.6) % 4;   // two years go by
+}
+const lerp4 = (cols, p) => { const i = Math.floor(p) % 4, f = sm(0, 1, p - Math.floor(p)); return mixc(cols[i], cols[(i + 1) % 4], f); };
+function seasonCrown(c, h, p) {
+  return lerp4([h > 0.72 ? [244, 176, 206] : [118, 186, 86], c, h > 0.5 ? [222, 120, 40] : h > 0.2 ? [236, 176, 60] : [178, 64, 32], h > 0.35 ? [238, 242, 246] : [120, 92, 70]], p);
+}
+function seasonField(c, h, depth, p) {
+  return lerp4([h > 0.9 ? [244, 176, 206] : [118, 190, 88], c, [214, 172, 84], depth < 70 ? [238, 242, 246] : [160, 140, 120]], p);
+}
+const STARS = [];
+function makeStars() {
+  const [IX, IY, IW] = M.scene, [dcx, dcy, dr0] = M.dome;
+  for (let n = 0; STARS.length < 240 && n < 6000; n++) {
+    const x = IX + IW * hsh(n * 1.37 + 11), y = IY + 20 + 520 * hsh(n * 2.71 + 7);
+    if (Math.hypot(x - dcx, y - dcy) < dr0 - 18 && y < M.SEA - 210) STARS.push([x, y, hsh(n * 5.3), hsh(n * 9.1)]);
+  }
+}
+function clipScene() { const [IX, IY, IW] = M.scene; cx.beginPath(); cx.rect(IX, IY, IW, M.SEA - IY); cx.clip(); }
+function lights2(t) {   // the sparks, the stars, the sun and the moon
+  if (!P2()) return;
+  const S = sky2State(t), night = S.pre ? 0 : S.day ? 0 : 1;
+  cx.save(); clipScene();
+  if (t > C.sparks && t < C.stars + 2) {   // let there be lights: points of light prick the sky
+    const k = Math.min(1, (t - C.sparks) / 0.4) * (1 - sm(C.stars, C.stars + 2, t));
+    for (let n = 0; n < 60; n++) { const s = STARS[n]; if (!s) break; const tw = 0.55 + 0.45 * Math.sin(t * 5 + n); for (const [dx, dy] of [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]]) tess(s[0] + dx * tw, s[1] + dy * tw, dx || dy ? 8 : 13, dx || dy ? `hsl(${(n * 47 + t * 60) % 360},95%,62%)` : 'rgb(255,226,120)', k * tw, n); }   // gold sparks with rainbow points
+  }
+  if (t > C.stars) for (let n = 0; n < STARS.length; n++) {   // and the stars
+    const [x, y, a, b] = STARS[n], born = C.stars + 0.9 * a; if (t < born) continue;
+    const tw = 0.55 + 0.45 * Math.sin(t * (2 + 3 * b) + n), al = (night ? 0.95 : 0.16) * tw * Math.min(1, (t - born) / 0.3);
+    tess(x, y, 6 + 6 * b, b > 0.8 ? `hsl(${(n * 37 + t * 30) % 360},80%,78%)` : 'rgb(255,250,236)', al, n + t * 0.2);
+  }
+  if (t > C.moon) {   // the lesser light, to rule the night
+    const mu = S.day ? (S.u + 0.5) % 1 : S.mu, [mx, my] = arcPos(night ? mu : Math.min(0.95, 0.75 + 0.2 * (S.u || 0)));
+    const al = Math.min(1, (t - C.moon) / 0.8) * (night ? 1 : 0.35), R = 46;
+    for (let y = -R; y <= R; y += 8) for (let x = -R; x <= R; x += 8) {
+      if (x * x + y * y > R * R || (x - 18) ** 2 + (y - 6) ** 2 < (R - 6) ** 2) continue;
+      tess(mx + x, my + y, 8, hsh(x * 3 + y) > 0.5 ? 'rgb(236,238,246)' : 'rgb(196,202,220)', al, (hsh(x + y * 7) - 0.5) * 0.4);
+    }
+  }
+  if (t > C.sun - 0.05 && S.day) {   // the greater light, to rule the day: it ignites on the big drop
+    const [sx, sy] = arcPos(S.u), g = t < C.sun + 0.8 ? backE((t - C.sun) / 0.8) : 1, R = 70 * g, rot = t * 0.4;
+    for (let r = 4; r <= R; r += 9) { const n = Math.max(1, Math.round(2 * Math.PI * r / 9)); for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2 + r; tess(sx + Math.cos(a) * r, sy + Math.sin(a) * r, 9, r < R * 0.45 ? 'rgb(255,248,214)' : hsh(j + r) > 0.5 ? 'rgb(255,214,96)' : 'rgb(250,186,70)', 1, a); } }
+    for (let j = 0; j < 24; j++) { const a = j / 24 * Math.PI * 2 + rot, L = (j % 2 ? 46 : 70) * g * (1 + 0.15 * beatPulse(t)); for (let r = R + 10; r < R + L; r += 10) tess(sx + Math.cos(a) * r, sy + Math.sin(a) * r, 8, j % 2 ? 'rgb(255,200,90)' : 'rgb(255,230,150)', 0.95, a); }
+    if (t < C.sun + 1.6) {   // the ignition: a burst of light and fragments
+      const dt = t - C.sun;
+      for (let n = 0; n < 220; n++) { const a = hsh(n * 1.9) * Math.PI * 2, r = (300 + 1400 * hsh(n * 3.3)) * (1 - Math.exp(-dt * 2.6)) / 2.6, al = 1 - dt / 1.6; if (dt > 0 && al > 0) tess(sx + Math.cos(a) * r, sy + Math.sin(a) * r, 8 + 6 * hsh(n), `hsl(${30 + 30 * hsh(n * 7)},100%,${60 + 25 * hsh(n)}%)`, al, a); }
+    }
+  }
+  cx.restore();
+}
+function life2(t) {   // the swarming waters, the great sea creature, the birds
+  if (!P2()) return;
+  const [IX, IY, IW, IH] = M.scene, x0 = IX, x1 = IX + IW, sea0 = M.SEA + 22, sea1 = IY + IH - 18;
+  const mult = sm(C.multiply, C.multiply + 4 * 1.92, t);
+  cx.save(); cx.beginPath(); cx.rect(IX, IY, IW, IH); cx.clip();
+  if (t > C.glints && t < C.swarm + 1) for (let n = 0; n < 60; n++) {   // let the waters swarm: life glinting under the dark water
+    const x = x0 + IW * hsh(n * 4.1), y = sea0 + (sea1 - sea0) * hsh(n * 6.3), a = Math.pow(Math.max(0, Math.sin(t * (1.5 + hsh(n)) + n)), 6) * sm(C.glints, C.glints + 3, t) * (1 - sm(C.swarm, C.swarm + 1, t));
+    tess(x + 10 * Math.sin(t + n), y, 7, 'rgb(150,240,255)', a, n);
+  }
+  if (t > C.swarm) {   // fish, in schools
+    const N = Math.round(46 + 110 * mult);
+    for (let n = 0; n < N; n++) {
+      const born = n < 46 ? C.swarm + n * 0.03 : C.multiply + (n - 46) * 0.05; if (t < born) continue;
+      const dir = hsh(n * 2.2) > 0.5 ? 1 : -1, sp = 40 + 70 * hsh(n * 3.4), y = sea0 + (sea1 - sea0) * hsh(n * 1.7) + 6 * Math.sin(t * 3 + n);
+      const x = x0 + ((((hsh(n * 5.9) * IW + dir * sp * (t - born)) % IW) + IW) % IW), col = ['rgb(250,150,60)', 'rgb(250,206,80)', 'rgb(220,232,240)', 'rgb(80,200,200)'][n % 4];
+      const a = Math.min(1, (t - born) / 0.4), w = Math.sin(t * 9 + n) * 0.25;
+      [[9, 0], [0, 0], [-9, 0], [-18, 0], [-26, -7], [-26, 7]].forEach(([dx, dy], k) => tess(x + dir * dx, y + dy + (k > 2 ? w * 6 : 0), k === 0 ? 8 : 9, k === 0 ? 'rgb(255,255,255)' : col, a, 0));
+    }
+  }
+  for (const [tb, scale, xs] of [[C.tanin, 1, 0.36], [C.tanin + 6 * 1.92, 0.7, 0.1], [C.multiply + 1.92, 0.85, 0.3]]) {   // the first breaches in front of the camera   // the great sea creatures, breaching
+    const s = (t - tb) / 3.4; if (s < -0.05 || s > 1.6) continue;
+    const ax = IX + IW * xs, bx = ax + IW * 0.42 * scale, hgt = 380 * scale, P = q => [lerp(ax, bx, q), M.SEA + 40 - hgt * Math.sin(Math.PI * q)];
+    for (let k = 0; k < 40; k++) {
+      const q = s - k * 0.021; if (q < 0 || q > 1) continue;
+      const [px, py] = P(q); if (py > M.SEA + 12) continue;
+      const sz = (k < 4 ? 64 : 70 - k * 1.4) * scale, [qx, qy] = P(Math.max(0, q - 0.01)), ang = Math.atan2(py - qy, px - qx);   // a great one
+      for (let j = -1; j <= 1; j++) tess(px - Math.sin(ang) * j * sz * 0.32, py + Math.cos(ang) * j * sz * 0.32, sz * 0.42, j === 1 ? 'rgb(226,220,196)' : (k + j) % 2 ? 'rgb(40,118,112)' : 'rgb(58,148,138)', 1, ang);
+      if (k === 0) { tess(px + Math.cos(ang) * 14, py + Math.sin(ang) * 14 - 10, 9, 'rgb(250,250,250)', 1, 0); tess(px + Math.cos(ang) * 14, py + Math.sin(ang) * 14 - 10, 4, 'rgb(20,20,30)', 1, 0); }
+      if (k === 39) for (const side of [-1, 1]) for (let m = 1; m <= 3; m++) tess(px - Math.cos(ang) * m * 12 + side * Math.sin(ang) * m * 14, py - Math.sin(ang) * m * 12 - side * Math.cos(ang) * m * 14, 14, 'rgb(40,118,112)', 1, ang);
+    }
+    for (const [q0, tt] of [[0, tb], [1, tb + 3.4]]) {   // the splash, where it leaves and where it returns
+      const dt = t - tt; if (dt < 0 || dt > 1.4) continue;
+      const [px] = P(q0);
+      for (let n = 0; n < 60; n++) { const a = -Math.PI * (0.1 + 0.8 * hsh(n * 3.1)), v = (180 + 320 * hsh(n)) * scale; tess(px + Math.cos(a) * v * dt, M.SEA + 10 + Math.sin(a) * v * dt + 260 * dt * dt, 8, 'rgb(236,246,252)', 1 - dt / 1.4, n); }
+    }
+  }
+  if (t > C.birds) {   // and birds above the earth, across the firmament
+    const N = Math.round(22 + 50 * mult);
+    for (let n = 0; n < N; n++) {
+      const born = n < 22 ? C.birds + n * 0.08 : C.multiply + (n - 22) * 0.07; if (t < born) continue;
+      const sp = 70 + 60 * hsh(n * 2.9), y = IY + 70 + 420 * hsh(n * 1.3) + 14 * Math.sin(t * 1.4 + n), x = x0 + ((hsh(n * 7.1) * IW + sp * (t - born)) % (IW + 200)) - 100;
+      const fl = Math.sin(t * 10 + n * 1.7), a = Math.min(1, (t - born) / 0.5), col = sky2State(t).day ? 'rgb(52,40,36)' : 'rgb(220,226,240)';
+      tess(x, y, 9, col, a, 0);
+      for (let k = 1; k <= 3; k++) { tess(x - k * 9, y - k * 7 * fl, 8, col, a, -fl * 0.6); tess(x + k * 9, y - k * 7 * fl, 8, col, a, fl * 0.6); }
+    }
+  }
+  cx.restore();
+}
+function drawNames(t) {   // the names, as God gives them: crisp letters with their vowels, written right to left, drawn last so nothing washes over them
+  const VOC = ['יוֹם', 'לָיְלָה', 'שָׁמָיִם', 'אֶרֶץ', 'יַמִּים'];
+  NAMES_AT.forEach(([w, nx, ny, size, when, ink, until], n) => {
+    if (t < when) return;
+    let a = 1 - sm(TL.meaningLabel.t0 - 0.4, TL.meaningLabel.t0 + 0.6, t); if (until && t > until) a *= 1 - ease((t - until) / 0.6); if (a <= 0) return;
+    const px = Math.round(size * 1.05), u = ease((t - when) / 0.9), pop = 1 + 0.1 * Math.exp(-(t - when) * 5), red = ink === 'ink_red';
+    cx.save(); cx.translate(nx, ny); cx.scale(pop, pop); cx.globalAlpha = a;
+    cx.font = `700 ${px}px ${SERIF}`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.direction = 'rtl';
+    const tw = cx.measureText(VOC[n]).width;
+    cx.beginPath(); cx.rect(tw / 2 + 30 - (tw + 60) * u, -px, (tw + 60) * u + 10, px * 2); cx.clip();   // revealed right to left
+    cx.lineJoin = 'round'; cx.lineWidth = px * 0.13; cx.strokeStyle = red ? 'rgba(255,248,232,.97)' : 'rgba(16,20,52,.92)'; cx.strokeText(VOC[n], 0, 0);
+    cx.fillStyle = red ? '#7a1e10' : '#fff8e6'; cx.fillText(VOC[n], 0, 0);
+    if (t < when + 1.2) { cx.globalAlpha = a * 0.6 * (1 - (t - when) / 1.2); cx.fillStyle = '#ffd98a'; cx.fillText(VOC[n], 0, 0); }   // a moment of gold as it is named
+    cx.direction = 'ltr'; cx.restore();
+  });
+}
+function world(t) {
+  layTo(t);
+  let hk = null; for (const hh of TL.hits) if (hh.t <= t) hk = hh;
+  const ht = hk ? t - hk.t : 99, big = hk && hk.p >= 0.85, hc = hk ? hitCentre(hk) : [1680, 640];
+  const lk = V.lastKick(t), kt = t - lk, loud = energy(t) > 0.5, pl = beatPulse(t);
+  let [cxm, cym, zm] = camAt(t);
+  const lean = hk ? Math.exp(-Math.max(0, ht - 0.4) / 3) : 0;
+  if (FX && hk && hk.kind === 'light' && ht < 1.2) { const sh = 26 * (1 - ht / 1.2); cxm += sh * Math.sin(t * 61); cym += sh * Math.cos(t * 53); }   // the bang shakes the world
+  if (FX) { cxm += 26 * Math.sin(t * 0.11) + 0.12 * lean * (hc[0] - cxm); cym += 16 * Math.sin(t * 0.083 + 1) + 0.1 * lean * (hc[1] - cym); }
+  if (FX) zm *= 1 + 0.022 * Math.sin(t * 0.13) + (big ? 0.06 * Math.exp(-ht * 3.5) : hk ? 0.018 * Math.exp(-ht * 5) : 0) + 0.018 * pl;
+  const sc = zm * W / 1920;
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = WALL; cx.fillRect(0, 0, W, H);
+  cx.setTransform(sc, 0, 0, sc, W / 2 - cxm * sc, H / 2 - cym * sc);
+  cx.imageSmoothingEnabled = true; cx.drawImage(FLOOR, 0, 0);
+  const vx0 = cxm - W / 2 / sc - 20, vx1 = cxm + W / 2 / sc + 20, vy0 = cym - H / 2 / sc - 20, vy1 = cym + H / 2 / sc + 20;
+  for (const i of DYN) {
+    if (dead.has(i)) continue;
+    const X = T[i * F] / 10, Y = T[i * F + 1] / 10; if (X < vx0 || X > vx1 || Y < vy0 || Y > vy1) continue;
+    tilePath(cx, i); cx.fillStyle = dynColour(i, t); cx.fill();
+  }
+  lights2(t); life2(t);
+  // glints on the loud kicks, prismatic: the little psychedelic energy
+  if (FX && lk > 0 && lk !== lastKickSeen && kt < 0.12 && laid > 0) {
+    lastKickSeen = lk;
+    for (let n = 0, nn = Math.round(40 + 200 * energy(t)); n < nn; n++) { const i = Math.floor(hsh(lk * 97 + n) * laid); const X = T[i * F] / 10, Y = T[i * F + 1] / 10; if (X > vx0 && X < vx1 && Y > vy0 && Y < vy1) GL.push([i, lk, hsh(n + lk)]); }
+  }
+  cx.globalCompositeOperation = 'lighter';
+  if (FX) for (let n = GL.length - 1; n >= 0; n--) {
+    const [i, t0, hu] = GL[n], a = 1 - (t - t0) / 0.45; if (a <= 0 || t < t0) { GL.splice(n, 1); continue; }
+    tilePath(cx, i); cx.fillStyle = `hsla(${(hu * 360 + t * 40) % 360},90%,62%,${0.7 * a})`; cx.fill();
+  }
+  { const [IX, IY, IW, IH] = M.scene, sx = IX + IW / 2, sy = IY + BANG_Y * IH, day1 = 1 - sm(C.firmament - 0.5, C.firmament + 1.5, t), lit = sm(C.light - 0.05, C.light + 0.6, t);
+    const quiet = (1 - 0.75 * sm(TL.meaningLabel.t0 - 0.5, TL.meaningLabel.t0 + 1, t)) * (1 - 0.85 * sm(S1.sunrise - 0.3, S1.sunrise + 1.2, t)), ea = energy(t), ra = lit * (0.025 + 0.04 * ea + 0.07 * pl) * (0.35 + 0.65 * day1) * quiet;
+    if (FX && ra > 0.003) for (let n = 0; n < 22; n++) {   // god-rays, turning slowly, in rainbow
+      const an = Math.PI * (0.06 + 0.88 * n / 21) + 0.05 * Math.sin(t * 0.3 + n), w = 0.022 + 0.012 * Math.sin(n * 1.7 + t), L = 2400;
+      cx.fillStyle = `hsla(${(n * 17 + t * 40) % 360},90%,70%,${ra})`; cx.beginPath(); cx.moveTo(sx, sy);
+      cx.lineTo(sx + Math.cos(an - w) * L, sy + Math.sin(an - w) * L); cx.lineTo(sx + Math.cos(an + w) * L, sy + Math.sin(an + w) * L); cx.fill();
+    }
+    if (FX && ea > 0.5 && kt < 0.6 && t > C.light) {   // a rainbow ring out of the light on every beat
+      const r = 60 + kt * 1500, a = 0.3 * ea * (1 - kt / 0.6) * quiet;
+      for (let j = 0; j < 5; j++) { cx.strokeStyle = `hsla(${(j * 60 + t * 90) % 360},95%,65%,${a})`; cx.lineWidth = 14; cx.beginPath(); cx.arc(sx, sy, r + j * 16, 0, Math.PI * 2); cx.stroke(); }
+    }
+  }
+  // the hit: a ring of light running out through the stones, and a flash on the big ones
+  const HL = hk && hk.kind === 'final' ? 3.2 : 1.8;
+  if (FX && hk && ht < HL) {
+    const r = 40 + ht * (big ? 900 : 520), a = (1 - ht / HL) * hk.p;
+    if (hk.kind === 'dawn' || hk.kind === 'final' || hk.kind === 'light') {   // a rainbow shockwave
+      for (let j = 0; j < 6; j++) { cx.strokeStyle = `hsla(${j * 55 + t * 60},95%,64%,${(hk.kind === 'final' ? 0.38 : 0.55) * a})`; cx.lineWidth = hk.kind === 'final' ? 26 : 20; cx.beginPath(); cx.arc(hc[0], hc[1], Math.max(1, r - j * (hk.kind === 'final' ? 30 : 20)), 0, Math.PI * 2); cx.stroke(); }
+    } else {
+      const g = cx.createRadialGradient(hc[0], hc[1], Math.max(0, r - 70), hc[0], hc[1], r + 30);
+      g.addColorStop(0, 'rgba(255,214,140,0)'); g.addColorStop(0.6, `rgba(255,214,140,${0.55 * a})`); g.addColorStop(1, 'rgba(255,214,140,0)');
+      cx.fillStyle = g; cx.beginPath(); cx.arc(hc[0], hc[1], r + 30, 0, Math.PI * 2); cx.fill();
+    }
+  }
+  cx.globalCompositeOperation = 'source-over';
+  cx.setTransform(1, 0, 0, 1, 0, 0);
+  cx.globalCompositeOperation = 'soft-light';
+  if (FX) for (let n = 0; n < 3; n++) {
+    const px = W * (0.5 + 0.42 * Math.sin(t * (0.07 + 0.02 * n) + n * 2.1)), py = H * (0.4 + 0.3 * Math.sin(t * (0.05 + 0.015 * n) + n * 1.3)), rr = W * 0.42;
+    const hue = (t * 9 + n * 120) % 360, g = cx.createRadialGradient(px, py, 0, px, py, rr);
+    g.addColorStop(0, `hsla(${hue},85%,62%,${(0.16 + 0.1 * energy(t)) * sm(4, 18, t)})`); g.addColorStop(1, `hsla(${hue},85%,62%,0)`);
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  }
+  cx.globalCompositeOperation = 'screen';
+  if (FX) { const bar = 4 * TL.song.beat, u = (((t - TL.song.drop) % bar) + bar) % bar / bar, bx = -0.35 * W + u * 1.7 * W, a = (0.05 + 0.09 * energy(t)) * Math.sin(Math.PI * u);
+    const g = cx.createLinearGradient(bx - W * 0.18, 0, bx + W * 0.18, H * 0.2); g.addColorStop(0, 'rgba(255,236,200,0)'); g.addColorStop(0.5, `rgba(255,236,200,${a})`); g.addColorStop(1, 'rgba(255,236,200,0)');
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H); }
+  cx.globalCompositeOperation = 'source-over';
+  cx.setTransform(sc, 0, 0, sc, W / 2 - cxm * sc, H / 2 - cym * sc); dove(t); bang(t); spray(t); seeds(t); drawNames(t); cx.setTransform(1, 0, 0, 1, 0, 0);
+  { const fin = C.final, k = sm(fin - 4.3, fin - 0.08, t) * (1 - sm(fin, fin + 0.5, t));
+    if (k > 0) {   // tzimtzum: everything draws into one point of light, leaving empty space
+      const [IX, IY, IW, IH] = M.scene, px = W / 2 - cxm * sc + (IX + IW / 2) * sc, py = H / 2 - cym * sc + (IY + IH / 2) * sc, R = Math.max(30, (1 - k) * W * 1.1);
+      const g = cx.createRadialGradient(px, py, R * 0.15, px, py, R);
+      g.addColorStop(0, 'rgba(255,250,236,0)'); g.addColorStop(0.7, `rgba(16,14,24,${0.55 * k})`); g.addColorStop(1, `rgba(10,9,16,${0.97 * k})`);
+      cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+      const core = cx.createRadialGradient(px, py, 0, px, py, 40 + 120 * k); core.addColorStop(0, `rgba(255,252,240,${0.95 * k})`); core.addColorStop(1, 'rgba(255,240,200,0)');
+      cx.fillStyle = core; cx.fillRect(0, 0, W, H);
+    }
+  }
+  if (FX && big && ht < 0.9) { cx.fillStyle = `rgba(255,248,230,${(hk.kind === 'light' ? 1 : 0.5) * hk.p * Math.exp(-ht * (hk.kind === 'light' ? 3.2 : 7))})`; cx.fillRect(0, 0, W, H); }
+}
+
+/* ---------- the words: Hebrew and English together, one word a beat; the verse in English after it ---------- */
+function wrap(text, font, maxW) {
+  cx.font = font; const ws = text.split(' '), L = []; let cur = '';
+  for (const w of ws) { const tt = cur ? cur + ' ' + w : w; if (cx.measureText(tt).width > maxW && cur) { L.push(cur); cur = w; } else cur = tt; }
+  if (cur) L.push(cur); return L;
+}
+function spaced(text, x, y, px, align) {
+  cx.font = `500 ${px}px ${MONO}`; const sp = px * 0.18, ch = [...text.toUpperCase()], w = ch.reduce((a, c) => a + cx.measureText(c).width + sp, -sp);
+  let x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x; const keep = cx.textAlign; cx.textAlign = 'left';
+  for (const c of ch) { cx.fillText(c, x0, y); x0 += cx.measureText(c).width + sp; }
+  cx.textAlign = keep;   // leave the caller's alignment as it was
+}
+const HEF = `500 ${Math.round(64 * S)}px ${SERIF}`, ENF = `400 ${Math.round(40 * S)}px ${SERIF}`;
+const TEXT = (q.get('text') || 'b').toLowerCase();   // B, the sing-along, approved by Max 11-30   // a: Hebrew above, English written word by word below · b: sing-along · c: half-verses
+function balance(text, font, maxW) {   // same number of lines, but as even as they can be: no word left alone on a line
+  const n = wrap(text, font, maxW).length; if (n < 2) return wrap(text, font, maxW);
+  let lo = maxW * 0.4, hi = maxW; for (let k = 0; k < 14; k++) { const mid = (lo + hi) / 2; if (wrap(text, font, mid).length <= n) hi = mid; else lo = mid; }
+  return wrap(text, font, hi);
+}
+const snap = (t, t0) => t0 + Math.round((t - t0) / (TL.song.beat / 2)) * (TL.song.beat / 2);   // onto the eighth notes
+function wordTimes(n, t0, t1) {   // n words spread over most of the span, each landing on an eighth note
+  const a = t0 + 0.5, b = t0 + Math.max(1.2, 0.78 * (t1 - t0)), out = [];
+  for (let i = 0; i < n; i++) out.push(snap(a + (b - a) * (n > 1 ? i / (n - 1) : 0), t0));
+  return out;
+}
+function plaque(x, y, w, h) { cx.fillStyle = 'rgba(246,239,220,.93)'; cx.strokeStyle = 'rgba(140,42,30,.45)'; cx.lineWidth = 2 * S; cx.beginPath(); cx.roundRect(x, y, w, h, 14 * S); cx.fill(); cx.stroke(); }
+function wordLines(text, font, maxW) {   // the balanced lines, each as its words with x offsets (fixed, so nothing shifts while words arrive)
+  cx.font = font; const sp = cx.measureText(' ').width;
+  return balance(text, font, maxW).map(l => { const ws = l.split(' '); let x = 0; const items = ws.map(w => { const it = {w, x}; x += cx.measureText(w).width + sp; return it; }); return {items, w: x - sp}; });
+}
+function drawLinesLTR(lines, y0, lh, font, col, shown, t, times, base) {   // English, word by word, each word rising in
+  cx.font = font; cx.textAlign = 'left'; let k = base;
+  lines.forEach((L, li) => { const x0 = W / 2 - L.w / 2; L.items.forEach(it => { const tw = times ? times[k] : -1; k++;
+    if (times && t < tw) return; const age = times ? t - tw : 9, a = Math.min(1, age / 0.18);
+    cx.globalAlpha = a; cx.fillStyle = col; cx.fillText(it.w, x0 + it.x, y0 + li * lh + 10 * S * (1 - a)); }); });
+  cx.globalAlpha = 1; return k;
+}
+function drawLinesRTL(lines, y0, lh, font, t, times) {   // Hebrew, each word lighting in turn, right to left
+  cx.font = font; cx.textAlign = 'right'; cx.direction = 'rtl'; let k = 0;
+  lines.forEach((L, li) => { const xr = W / 2 + L.w / 2; L.items.forEach(it => { const tw = times ? times[k] : -1; k++;
+    const lit = !times || t >= tw, now = times && t >= tw && t < tw + 0.6;
+    cx.fillStyle = now ? '#b8321c' : lit ? ACC : 'rgba(122,36,22,.32)'; cx.fillText(it.w, xr - it.x, y0 + li * 78 * S); }); });
+  cx.direction = 'ltr'; cx.textAlign = 'center';
+}
+function drawVerse(vs, t) {
+  const a = fade(t, vs.t0, vs.t1, 0.4); if (a <= 0) return;
+  cx.save(); cx.globalAlpha = a; cx.textBaseline = 'alphabetic';
+  let he = vs.he, en = vs.english, t0 = vs.t0, t1 = vs.t1, part = '';
+  if (TEXT === 'c' && vs.heParts) {   // two halves, split at the verse's own pause
+    const mid = snap(vs.t0 + (vs.t1 - vs.t0) * Math.min(0.62, Math.max(0.38, vs.heParts[0].length / vs.he.length)), vs.t0), first = t < mid;
+    he = vs.heParts[first ? 0 : 1]; en = vs.enParts[first ? 0 : 1]; t0 = first ? vs.t0 : mid; t1 = first ? mid : vs.t1; part = first ? ' · 1/2' : ' · 2/2';
+    cx.globalAlpha = a * fade(t, t0, t1, 0.3);
+  }
+  const heL = wordLines(he, HEF, 1700 * S), enL = wordLines(en, ENF, 1640 * S);
+  // above the picture: the Hebrew
+  const hh = 40 * S + heL.length * 78 * S, hy = 14 * S;
+  plaque(W / 2 - Math.max(...heL.map(l => l.w)) / 2 - 40 * S, hy, Math.max(...heL.map(l => l.w)) + 80 * S, hh);
+  cx.fillStyle = DIM; spaced(vs.ref + part, W / 2, hy + 24 * S, Math.round(14 * S), 'center');
+  const nHe = heL.reduce((s, l) => s + l.items.length, 0), nEn = enL.reduce((s, l) => s + l.items.length, 0);
+  drawLinesRTL(heL, hy + 86 * S, 78 * S, HEF, t, TEXT === 'b' ? wordTimes(nHe, t0, t1) : null);
+  // below the picture: the English
+  const eh = 30 * S + enL.length * 52 * S, ey = H - 14 * S - eh;
+  plaque(W / 2 - Math.max(...enL.map(l => l.w)) / 2 - 40 * S, ey, Math.max(...enL.map(l => l.w)) + 80 * S, eh);
+  drawLinesLTR(enL, ey + 50 * S, 52 * S, ENF, BONE, null, t, TEXT === 'c' ? null : wordTimes(nEn, t0, t1), 0);
+  cx.restore();
+}
+function scrim(a, y0) {   // night at the foot of the frame, under the words
+  return;   // a light floor needs no night under the words: each verse sits on its own cream plaque
+  const g = cx.createLinearGradient(0, y0, 0, H); g.addColorStop(0, 'rgba(10,8,6,0)'); g.addColorStop(0.35, `rgba(10,8,6,${0.62 * a})`); g.addColorStop(1, `rgba(10,8,6,${0.86 * a})`);
+  cx.fillStyle = g; cx.fillRect(0, y0, W, H - y0);
+}
+function centreBlock(lines, t, t0, t1) {   // the title and the meaning: centred, with a soft oval of night behind
+  const a = fade(t, t0, t1, 0.7); if (a <= 0) return;
+  cx.save(); cx.globalAlpha = a;
+  const R = 900 * S; cx.save(); cx.translate(W / 2, H * 0.74); cx.scale(1, 0.32);
+  const g = cx.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, 'rgba(246,239,220,.94)'); g.addColorStop(0.62, 'rgba(246,239,220,.82)'); g.addColorStop(1, 'rgba(246,239,220,0)');
+  cx.fillStyle = g; cx.fillRect(-R, -R, 2 * R, 2 * R); cx.restore();
+  cx.textAlign = 'center';
+  let y = H * 0.74 - lines.reduce((s, l) => s + l.h, 0) / 2;
+  for (const l of lines) { y += l.h; cx.fillStyle = l.c; if (l.mono) spaced(l.text, W / 2, y - 8 * S, l.px, 'center'); else { cx.font = l.font; cx.direction = l.rtl ? 'rtl' : 'ltr'; cx.fillText(l.text, W / 2, y - 10 * S); cx.direction = 'ltr'; } }
+  cx.restore();
+}
+function credits(t) {
+  const C = TL.credits, a = fade(t, C.t0, TL.song.len - 0.2, 0.9); if (a <= 0) return;
+  const lh = 46 * S, kp = Math.round(14 * S), vF = `400 ${Math.round(28 * S)}px ${SERIF}`, top = H / 2 - (60 * S + C.lines.length * lh) / 2;
+  const kw = k => { cx.font = `500 ${kp}px ${MONO}`; return [...k.toUpperCase()].reduce((s, c) => s + cx.measureText(c).width + kp * 0.18, -kp * 0.18); };
+  const lw = Math.max(...C.lines.map(([k]) => kw(k))); cx.font = vF; const vw = Math.max(...C.lines.map(([, v]) => cx.measureText(v).width)), g2 = 40 * S, x0 = W / 2 - (lw + g2 + vw) / 2;
+  cx.save(); cx.globalAlpha = a; cx.fillStyle = 'rgba(244,236,214,.9)'; cx.fillRect(0, 0, W, H);
+  cx.fillStyle = ACC; spaced(C.title, W / 2, top, Math.round(19 * S), 'center');
+  let y = top + 62 * S; for (const [k, v] of C.lines) { cx.fillStyle = DIM; spaced(k, x0 + lw, y - 4 * S, kp, 'right'); cx.fillStyle = BONE; cx.font = vF; cx.textAlign = 'left'; cx.fillText(v, x0 + lw + g2, y); y += lh; }
+  cx.restore();
+}
+function overlay(t) {
+  const T = TL.title, ML = TL.meaningLabel;
+  const vs = TL.verses.find(v => t >= v.t0 && t < v.t1);
+  scrim(fade(t, TL.verses[0].t0 - 1, TL.verses[TL.verses.length - 1].t1 + 0.6, 1), H * 0.5);
+  if (vs) drawVerse(vs, t);
+  for (const m of TL.meaning) {
+    const en = balance(m.en, `400 ${Math.round(40 * S)}px ${SERIF}`, 1400 * S);
+    const [lvHe, ...lvEn] = (m.label || ML.text).split(' · ');
+    centreBlock([{text: lvHe, font: `700 ${Math.round(46 * S)}px ${SERIF}`, c: '#8c2a1e', h: 58 * S, rtl: true}, {text: lvEn.join(' · '), mono: true, px: Math.round(16 * S), c: DIM, h: 44 * S},
+      {text: m.he, font: `500 ${Math.round(74 * S)}px ${SERIF}`, c: ACC, h: 104 * S, rtl: true},
+      ...en.map(l => ({text: l, font: `400 ${Math.round(40 * S)}px ${SERIF}`, c: BONE, h: 56 * S})), {text: m.src, mono: true, px: Math.round(16 * S), c: DIM, h: 50 * S}], t, m.t0, m.t1);
+  }
+  credits(t);
+  const la = Math.max(fade(t, 0.3, 11, 1.2), fade(t, TL.credits.t0 - 1, TL.song.len + 1, 1));
+  if (la > 0) { cx.save(); cx.globalAlpha = la; cx.fillStyle = DIM; spaced('Hebrew House · Bereshit', 64 * S, 70 * S, Math.round(16 * S), 'left');
+    cx.fillStyle = BONE; cx.font = `500 ${Math.round(34 * S)}px ${SERIF}`; cx.textAlign = 'left'; cx.fillText(P2() ? 'Kochavim' : 'Niggun Aleph', 64 * S, 118 * S); cx.restore(); }
+}
+function draw(t) { world(t); cx.globalAlpha = 1; overlay(t); }
+window.ready = (async () => {
+  const nc = {cache: 'no-store'};   // always the latest timeline and stones, never a stale copy
+  const [tl, viz, tiles] = await Promise.all([fetch(`tl/${q.get('tl')}.json`, nc).then(r => r.json()), fetch(`viz/${q.get('viz')}.json`, nc).then(r => r.json()), fetch(`tl/${q.get('tl')}-tiles.json`, nc).then(r => r.json())]);
+  TL = tl; V = decode(viz); M = tiles; T = M.T; F = M.F; NT = T.length / F; PALS = M.PAL; RELAY = M.relays; INK = M.INK || {}; NAMES_AT = M.NAMES_AT || [];
+  FLOOR.width = M.W; FLOOR.height = M.H; resetFloor();
+  for (const e of TL.events) { EV[e.cue] ??= e.t; (EVS[e.cue] ||= []).push(e.t); }
+  for (const k of ['heavens', 'earth', 'tohu', 'darkness', 'wind', 'glow', 'light', 'separate', 'firmament', 'divide', 'heaven', 'gather', 'land', 'seas', 'trees', 'fruit', 'celebrate', 'final']) C[k] = ev(k);
+  setupParts(); makeStars();
+  const BB = b => TL.song.drop + b * 4 * TL.song.beat, END = TL.song.len;   // the camera: the title, then each day's panel, then the whole floor
+  KF = M.KF;   // the same path tessellate.py planned the floor around, so the camera never finds bare mortar
+  await Promise.all([`500 54px ${SERIF}`, `700 110px ${SERIF}`, `italic 400 29px ${SERIF}`, `500 16px ${MONO}`].map(f => document.fonts.load(f, 'Aaאב')));
+  return true;
+})().then(() => true, e => String(e));
+window.setWindow = (t0, dur) => { T0 = t0; DUR = dur; return TL.verses.map(v => [v.t0, v.ref]); };
+window.planInfo = () => [];
+window.go = (i, fps) => { draw(T0 + i / fps); return out.toDataURL('image/jpeg', 0.93); };
+window.at = t => { draw(t); return out.toDataURL('image/jpeg', 0.92); };
+</script><script>
+// ?live=1&audio=<mp3>: the review preview. Drawn live while the song plays; the whole text under it, tap a verse to jump.
+if (q.get('live')) (async () => {
+  document.body.classList.add('live');
+  const audio = new Audio(); audio.preload = 'auto';
+  const stage = document.createElement('div'); stage.id = 'stage'; out.parentNode.insertBefore(stage, out); stage.appendChild(out);
+  const play = document.createElement('button'); play.id = 'play'; play.textContent = 'Loading'; play.disabled = true; stage.appendChild(play);
+  const bar = document.createElement('div'); bar.id = 'bar'; bar.innerHTML = '<button id="pp">Play</button><span id="tm">0:00</span><div id="track"><div id="fill"></div></div><span id="ln">0:00</span>';
+  document.body.appendChild(bar);
+  const note = document.createElement('p'); note.id = 'note'; document.body.appendChild(note);
+  const list = document.createElement('ol'); list.id = 'script'; document.body.appendChild(list);
+  const $ = id => document.getElementById(id), mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  const ok = await window.ready; if (ok !== true) { play.textContent = 'Error'; console.error(ok); return; }
+  audio.src = URL.createObjectURL(await (await fetch(q.get('audio'))).blob());
+  await new Promise(r => audio.readyState >= 1 ? r() : audio.addEventListener('loadedmetadata', r, {once: true}));
+  const LEN = TL.song.len; $('ln').textContent = mmss(LEN);
+  note.textContent = `Preview, drawn live in your browser · nothing rendered · ${TL.verses.length} verses · tap a verse to jump`;
+  const rows = [{t: 0, he: TL.title.he, en: TL.title.en, src: TL.title.sub},
+    ...TL.verses.map(v => ({t: v.t0, he: v.he, en: v.english, src: v.ref})),
+    ...TL.meaning.map(m => ({t: m.t0, he: m.he, en: m.en, src: 'The spiritual meaning · ' + m.src})),
+    {t: TL.credits.t0, he: '', en: TL.credits.lines.map(([k, v]) => `${k}: ${v}`).join(' · '), src: 'Credits'}];
+  const lis = rows.map(r => {
+    const li = document.createElement('li'); li.innerHTML = `<span class="t">${mmss(r.t)}</span>${r.he ? '<span class="he"></span>' : ''}<span class="en"></span><span class="src"></span>`;
+    if (r.he) li.querySelector('.he').textContent = r.he; li.querySelector('.en').textContent = r.en; li.querySelector('.src').textContent = r.src;
+    li.onclick = () => { seek(r.t - 0.8); go(); }; list.appendChild(li); return li;
+  });
+  const seek = t => { audio.currentTime = clamp(t, 0, LEN - 0.5); draw(audio.currentTime); };
+  const go = () => { audio.play(); play.hidden = true; $('pp').textContent = 'Pause'; };
+  const toggle = () => audio.paused ? go() : (audio.pause(), $('pp').textContent = 'Play');
+  play.onclick = go; $('pp').onclick = toggle; out.onclick = () => { if (play.hidden) toggle(); };
+  $('track').onclick = e => { const b = $('track').getBoundingClientRect(); seek(LEN * (e.clientX - b.left) / b.width); };
+  audio.onended = () => { $('pp').textContent = 'Play'; };
+  draw(0); play.textContent = 'Play'; play.disabled = false;
+  let on = -1;
+  (function tick() {
+    const t = audio.currentTime;
+    if (!audio.paused) draw(t);
+    $('fill').style.width = (100 * t / LEN) + '%'; $('tm').textContent = mmss(t);
+    let i = -1; rows.forEach((r, k) => { if (t >= r.t - 0.5) i = k; });
+    if (i !== on) { if (on >= 0) lis[on].classList.remove('on'); if (i >= 0) lis[i].classList.add('on'); on = i; }
+    requestAnimationFrame(tick);
+  })();
+})();
+</script></body></html>
