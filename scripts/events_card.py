@@ -2,27 +2,33 @@
 """grateful.gg/events link preview, rebuilt from the live calendar (Max, 2026-11-19: "events preview should be next up
 with dates and change dynamically"). Run daily by .github/workflows/events-card.yml, or by hand: python3 scripts/events_card.py
 
-Reads the public calendar feed (the app's getFallGatherings, the same one /events reads; no sign-in), takes the next
-four listed gatherings by Pacific date, and draws the "next up" card: "What's coming up" over four tiles of each
-gathering's own art with its date and name. Writes events/cover-<hash>.jpg (a new name whenever it changes, since chat
-apps cache a preview by its image URL), points events/index.html at it, and removes the previous generated cover.
-app.grateful.gg/events shows the same preview (the edge copies grateful.gg/events/). No change, no write.
+Reads the public calendar feed (the app's getFallGatherings, the same one /events reads; no sign-in) and takes the next
+TWO listed gatherings by Pacific date (Max, 2026-11-30: the card should show Cosmic Concert and Miracle of Light, the
+next two). The card is square, 1080x1080, image first (Max, 2026-11-22, the Night Hum shape and look B): each
+gathering's own art fills half the card with only its name on it, two-tone (Bricolage Grotesque ExtraBold cream, then
+an Instrument Serif italic part in amber) over a soft dark shade. Dates, times and places go in the link's title and
+description, never on the card.
 
-Each tile's art, first that exists: the gathering's own image, its plate on the app (/events-plates/<key>.jpg, or the
-key without its date), else the art side (right 28%) of its own grateful.gg card. No em or en dashes anywhere.
+Writes events/cover-<hash>.jpg (a new name whenever it changes, since chat apps cache a preview by its image URL),
+points events/index.html at it, and removes the previous generated cover. app.grateful.gg/events shows the same preview
+(the edge copies grateful.gg/events/). No change, no write.
+
+Each panel's art, first that exists: the gathering's own image, its plate on the app (/events-plates/<key>.jpg, or the
+key without its date), else its own grateful.gg card (the art side of an old wide one). No em or en dashes anywhere.
 """
 import datetime, glob, hashlib, io, json, os, re, sys, urllib.request
 from zoneinfo import ZoneInfo
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EV, FONTS = os.path.join(ROOT, 'events'), os.path.join(ROOT, 'scripts', 'fonts')
 APP_ID = '69882c256690d6f8c4ce18bf'  # public: it ships in the app's own JS
 FEED = f'https://app.grateful.gg/api/apps/{APP_ID}/functions/getFallGatherings'
 UA = {'User-Agent': 'Mozilla/5.0 (grateful.gg events card)'}
-W, H = 1200, 630
-INK, MUTED, ORANGE = (32, 24, 40), (105, 92, 110), (214, 104, 40)
-MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+N, S, GAP = 2, 1080, 8                       # two gatherings, a square card, a thin seam between them
+CREAM, AMBER, SCRIM = (251, 243, 230), (242, 179, 74), (12, 9, 6)
+BOLD, ITAL = os.path.join(FONTS, 'BricolageGrotesque-ExtraBold.ttf'), os.path.join(FONTS, 'InstrumentSerif-Italic.ttf')
+MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 
 def fetch(url, data=None):
@@ -31,13 +37,7 @@ def fetch(url, data=None):
         return r.read()
 
 
-def font(name, size, weight):
-    f = ImageFont.truetype(os.path.join(FONTS, name), size)
-    f.set_variation_by_name(weight)
-    return f
-
-
-def next_up(n=4):
+def next_up(n=N):
     cards = json.loads(fetch(FEED, b'{}')).get('cards') or []
     today = datetime.datetime.now(ZoneInfo('America/Los_Angeles')).date().isoformat()
     ok = [c for c in cards if not c.get('unlisted') and not c.get('date_tbd') and (c.get('date') or '') >= today]
@@ -61,7 +61,9 @@ def art(c):
     page = fetch(f'https://grateful.gg/{slug}/').decode('utf-8', 'replace')
     og = re.search(r'og:image" content="([^"]+)"', page).group(1)
     im = Image.open(io.BytesIO(fetch(og))).convert('RGB')
-    return im.crop((int(im.width * 0.72), 0, im.width, im.height))   # the art side of the card, clear of its words
+    if im.width > im.height * 1.3:   # an old wide card: keep the art side, clear of its words
+        im = im.crop((int(im.width * 0.72), 0, im.width, im.height))
+    return im
 
 
 def tile(im, w, h):
@@ -71,77 +73,111 @@ def tile(im, w, h):
     return im.crop((x, y, x + w, y + h))
 
 
-def rounded(im, rad):
-    m = Image.new('L', im.size, 0)
-    ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height - 1), rad, fill=255)
-    return m
-
-
-def label(c, d, width):
-    """The gathering's name, shrunk to fit its tile before falling back to a shorter name or its city."""
+def name(c):
+    """The gathering's name without its subtitle ("Good Night with Ben Gleib · Live Taping" -> "Good Night with Ben Gleib")."""
     t = re.sub(r'\s+', ' ', str(c.get('title') or '')).strip()
-    main = re.split(r'\s*[:·(]\s*', t)[0]
-    for cand in (main, main.split(' with ')[0], str(c.get('city') or '').split(',')[0]):
-        for size in (24, 22, 20):
-            f = font('Figtree.ttf', size, b'SemiBold')
-            if cand and d.textlength(cand, font=f) <= width: return cand, f
-    return main[:18], font('Figtree.ttf', 20, b'SemiBold')
+    return re.split(r'\s*[:·(]\s*', t)[0] or str(c.get('city') or '')
+
+
+def two_tone(n):
+    """Night Hum split: the heavy part, then the italic part ("Cosmic|Concert", "The Miracle of|Light", "Good Night|with Ben Gleib")."""
+    if ' with ' in n:
+        a, b = n.split(' with ', 1)
+        return a, 'with ' + b
+    w = n.split()
+    return ' '.join(w[:-1]), w[-1] if w else ''
+
+
+def wrap(d, text, f, width):
+    lines, cur = [], ''
+    for w in text.split():
+        t = f'{cur} {w}'.strip()
+        if cur and d.textlength(t, font=f) > width: lines.append(cur); cur = w
+        else: cur = t
+    return lines + ([cur] if cur else [])
+
+
+def panel(c, w, h):
+    im = tile(art(c), w, h).convert('RGBA')
+    ramp = Image.linear_gradient('L').resize((1, h))                       # 0 at the top, 255 at the bottom
+    shade = ramp.point(lambda v: int(248 * max(0.0, (v / 255 - 0.38) / 0.62) ** 1.1)).resize((w, h))
+    dark = Image.new('RGBA', (w, h), SCRIM + (255,)); dark.putalpha(shade)
+    im = Image.alpha_composite(im, dark)
+    d = ImageDraw.Draw(im)
+    a, b = two_tone(name(c))
+    pad = 44; maxw = w - 2 * pad
+    for size in (96, 88, 80, 72, 64, 56):
+        fa, fb = ImageFont.truetype(BOLD, size), ImageFont.truetype(ITAL, int(size * 1.18))
+        la, lb = (wrap(d, a, fa, maxw) if a else []), wrap(d, b, fb, maxw)
+        if len(la) <= 2 and len(lb) <= 2 and all(d.textlength(t, font=fa) <= maxw for t in la) \
+                and all(d.textlength(t, font=fb) <= maxw for t in lb):
+            break
+    rows = [(t, fa, CREAM, int(size * 0.94)) for t in la] + [(t, fb, AMBER, int(size * 1.04)) for t in lb]
+    y = h - pad - int(size * 0.18) - sum(r[3] for r in rows)                # bottom left, clear of the faces up top
+    for t, f, col, lh in rows:
+        y += lh
+        d.text((pad, y), t, font=f, fill=col, anchor='ls')
+    return im.convert('RGB')
 
 
 def draw(events):
-    bg = Image.new('RGB', (W, H), (251, 246, 242))
-    glow = Image.new('RGB', (W, H), (251, 246, 242)); g = ImageDraw.Draw(glow)
-    g.ellipse((800, -260, 1500, 300), fill=(250, 214, 190)); g.ellipse((-300, 120, 420, 760), fill=(226, 214, 246))
-    card = Image.blend(bg, glow.filter(ImageFilter.GaussianBlur(120)), 0.9)
-    d = ImageDraw.Draw(card)
-    d.text((60, 44), 'THE GATHERINGS · GRATEFUL GIRAFFES', font=font('Figtree.ttf', 24, b'SemiBold'), fill=ORANGE)
-    d.text((56, 80), "What's coming up", font=font('Gelasio.ttf', 96, b'Bold'), fill=INK)
-    n, gap = len(events), 22
-    tw = (W - 120 - gap * (n - 1)) // n
-    fd = font('Gelasio.ttf', 44, b'Bold')
+    card = Image.new('RGB', (S, S), SCRIM)
+    n = len(events)
+    pw = (S - GAP * (n - 1)) // n
     for i, c in enumerate(events):
-        x, y = 60 + i * (tw + gap), 250
-        t = tile(art(c), tw, 250)
-        card.paste(t, (x, y), rounded(t, 16))
-        y0, m0, d0 = (int(v) for v in c['date'][:10].split('-'))
-        d.text((x + 2, y + 264), f'{MON[m0 - 1]} {d0}', font=fd, fill=INK)
-        name, fl = label(c, d, tw - 4)
-        d.text((x + 2, y + 316), name, font=fl, fill=MUTED)
+        x = i * (pw + GAP) if i < n - 1 else S - pw
+        card.paste(panel(c, pw, S), (x, 0))
     return card
+
+
+def when(c):
+    dt = datetime.date.fromisoformat(c['date'][:10])
+    return f"{dt.strftime('%a')} {MON[dt.month - 1]} {dt.day}"
+
+
+def detail(c):
+    t = re.sub(r':00(?=\s*[AP]M)', '', str(c.get('time') or '')).strip()
+    city = str(c.get('city') or '').split(',')[0].strip()
+    where = ' online' if city.lower() == 'online' or c.get('event_type') == 'virtual' else (f' in {city}' if city else '')
+    only = ', Giraffes only' if c.get('access') == 'giraffes_only' else ''
+    return f"{name(c)}{' at ' + t if t else ''}{where}{only}."
 
 
 def main():
     events = next_up()
     if len(events) < 2:
         print('fewer than 2 upcoming gatherings; keeping the current card'); return
-    # Named after what it shows (the four gatherings and this script), not its bytes: JPEG output differs between
-    # machines, and a new name with the same picture would make chats re-fetch for nothing.
-    what = json.dumps([[c.get('fall_key'), c.get('date'), c.get('title'), c.get('image_url'), c.get('route')] for c in events])
-    name = f"cover-{hashlib.sha1((what + open(__file__, encoding='utf-8').read()).encode()).hexdigest()[:10]}.jpg"
+    # Named after what it shows (the gatherings and this script), not its bytes: JPEG output differs between machines,
+    # and a new name with the same picture would make chats re-fetch for nothing.
+    what = json.dumps([[c.get(k) for k in ('fall_key', 'date', 'time', 'city', 'access', 'title', 'image_url', 'route')]
+                       for c in events])
+    cover = f"cover-{hashlib.sha1((what + open(__file__, encoding='utf-8').read()).encode()).hexdigest()[:10]}.jpg"
     page = os.path.join(EV, 'index.html')
     html = open(page, encoding='utf-8').read()
-    if f'/events/{name}' in html:
-        print('no change:', name); return
+    if f'/events/{cover}' in html:
+        print('no change:', cover); return
     out = io.BytesIO(); draw(events).save(out, 'JPEG', quality=86, optimize=True, progressive=True)
-    data = out.getvalue()
-    open(os.path.join(EV, name), 'wb').write(data)
+    open(os.path.join(EV, cover), 'wb').write(out.getvalue())
     for old in glob.glob(os.path.join(EV, 'cover-*.jpg')):
-        if os.path.basename(old) != name: os.remove(old)
-    names = ', '.join(f"{c.get('title', '').split(':')[0].split('·')[0].strip()}" for c in events)
-    alt = re.sub('[–—]', ',', f"What's coming up: {names}")
-    title = "What's coming up · Grateful Giraffes"
-    desc = 'Gatherings with the Grateful Giraffes. RSVP in the Oasis and bring a friend.'
-    img = f'https://grateful.gg/events/{name}'
+        if os.path.basename(old) != cover: os.remove(old)
+    title = ' · '.join(f'{name(c)}, {when(c)}' for c in events)
+    desc = "What's coming up with the Grateful Giraffes. " + ' '.join(detail(c) for c in events) + \
+        ' RSVP in the Oasis and bring a friend.'
+    alt = ' and '.join(name(c) for c in events)
+    title, desc, alt = (re.sub(r'\s*[–—]\s*', ', ', s) for s in (title, desc, alt))
+    img = f'https://grateful.gg/events/{cover}'
     subs = [(r'(<meta property="og:image" content=")[^"]*', img), (r'(<meta property="og:image:secure_url" content=")[^"]*', img),
             (r'(<meta name="twitter:image" content=")[^"]*', img), (r'(<meta property="og:title" content=")[^"]*', title),
             (r'(<meta name="twitter:title" content=")[^"]*', title), (r'(<meta property="og:description" content=")[^"]*', desc),
             (r'(<meta name="twitter:description" content=")[^"]*', desc), (r'(<meta property="og:image:alt" content=")[^"]*', alt),
-            (r'(<title>)[^<]*', f'{title} · The Oasis')]
+            (r'(<meta property="og:image:width" content=")[^"]*', str(S)), (r'(<meta property="og:image:height" content=")[^"]*', str(S)),
+            (r'(<title>)[^<]*', "What's coming up · Grateful Giraffes · The Oasis")]
     for pat, val in subs:
         html, k = re.subn(pat, lambda m: m.group(1) + val.replace('&', '&amp;').replace('"', '&quot;'), html, count=1)
         if not k: sys.exit(f'events/index.html is missing {pat}')
     open(page, 'w', encoding='utf-8').write(html)
-    print('new card', name, '|', ' / '.join(f"{c['date']} {c.get('fall_key')}" for c in events))
+    print('new card', cover, '|', ' / '.join(f"{c['date']} {c.get('fall_key')}" for c in events))
+    print('title:', title); print('desc:', desc)
 
 
 if __name__ == '__main__':
