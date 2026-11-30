@@ -18,7 +18,7 @@ key without its date), else its own grateful.gg card (the art side of an old wid
 """
 import datetime, glob, hashlib, io, json, os, re, sys, urllib.request
 from zoneinfo import ZoneInfo
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EV, FONTS = os.path.join(ROOT, 'events'), os.path.join(ROOT, 'scripts', 'fonts')
@@ -29,6 +29,12 @@ N, S, GAP = 2, 1080, 8                       # two gatherings, a square card, a 
 CREAM, AMBER, SCRIM = (251, 243, 230), (242, 179, 74), (12, 9, 6)
 BOLD, ITAL = os.path.join(FONTS, 'BricolageGrotesque-ExtraBold.ttf'), os.path.join(FONTS, 'InstrumentSerif-Italic.ttf')
 MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+# Art picked by hand, by the key without its date: (picture, how much of the panel's height it fills from the top; under
+# 1 keeps a whole figure above the name, the rest is its own sky). Max, 2026-11-30: Miracle of Light shows the giraffe
+# like on its landing page, not the menorah.
+ART = {
+    'miracle-of-light': ('https://app.grateful.gg/events-plates/miracle-of-light-giraffe.jpg', 0.7),
+}
 
 
 def fetch(url, data=None):
@@ -45,10 +51,15 @@ def next_up(n=N):
     return ok[:n]
 
 
-def art(c):
+def bare_key(c):
     key = c.get('fall_key') or c.get('id') or ''
-    tries = [c.get('image_url'), f'https://app.grateful.gg/events-plates/{key}.jpg']
-    bare = re.sub(r'-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)-\d{1,2}$', '', key)
+    return key, re.sub(r'-(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)-\d{1,2}$', '', key)
+
+
+def art(c):
+    key, bare = bare_key(c)
+    pick = ART.get(key) or ART.get(bare)
+    tries = [pick[0] if pick else None, c.get('image_url'), f'https://app.grateful.gg/events-plates/{key}.jpg']
     if bare != key: tries.append(f'https://app.grateful.gg/events-plates/{bare}.jpg')
     for u in filter(None, tries):
         try:
@@ -97,8 +108,22 @@ def wrap(d, text, f, width):
     return lines + ([cur] if cur else [])
 
 
+def fit_top(src, w, h, fill):
+    """The whole picture across the top `fill` of the panel, fading into its own sky (blurred, from the same picture) below."""
+    sky = tile(src, w, h).filter(ImageFilter.GaussianBlur(28))
+    fh = int(h * fill)
+    fg = src.resize((max(w, int(src.width * fh / src.height)), fh), Image.LANCZOS)
+    x = (fg.width - w) // 2
+    fg = fg.crop((x, 0, x + w, fh))
+    fade = Image.linear_gradient('L').resize((1, fh)).point(lambda v: 255 - int(255 * max(0.0, (v / 255 - 0.86) / 0.14)))
+    sky.paste(fg, (0, 0), fade.resize((w, fh)))
+    return sky
+
+
 def panel(c, w, h):
-    im = tile(art(c), w, h).convert('RGBA')
+    src = art(c)
+    pick = ART.get(bare_key(c)[0]) or ART.get(bare_key(c)[1])
+    im = (fit_top(src, w, h, pick[1]) if pick and pick[1] < 1 else tile(src, w, h)).convert('RGBA')
     ramp = Image.linear_gradient('L').resize((1, h))                       # 0 at the top, 255 at the bottom
     shade = ramp.point(lambda v: int(248 * max(0.0, (v / 255 - 0.38) / 0.62) ** 1.1)).resize((w, h))
     dark = Image.new('RGBA', (w, h), SCRIM + (255,)); dark.putalpha(shade)
