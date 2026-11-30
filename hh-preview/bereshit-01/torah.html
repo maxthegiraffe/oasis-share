@@ -84,9 +84,27 @@ const K = {gold: [226, 180, 72], cream: [240, 226, 190], white: [248, 244, 232],
   pale: [214, 226, 230], sky1: [150, 196, 226], sky2: [96, 150, 206], cloud: [246, 244, 238], mud1: [150, 118, 86], mud2: [132, 100, 70],
   ochre: [214, 158, 78], terra: [186, 86, 50], ochre_d: [178, 124, 60], g1: [92, 150, 72], g2: [70, 124, 58], g3: [120, 170, 86], yellow: [234, 200, 72], red: [196, 52, 44], orange: [226, 128, 48]};
 const PATCH = [0.15, 0.42, 0.68, 0.88];
+let FX = true;   // false = the picture only (for the evolution test)
 function energy(t) {   // 1 through the song's high-energy sections (bass in), a breath outside them
   let e = 0.18; for (const [a, b] of (TL.energy || [])) e = Math.max(e, Math.min(sm(a - 0.05, a + 0.25, t), 1 - sm(b - 0.3, b + 0.1, t)));
   return e;
+}
+function daylight(t) {   // where the day is: 0 at its morning, 1 at its evening (null at night)
+  const E = EVS.evening || [], Mo = EVS.morning || [];
+  const days = [[C.light, E[0]], [Mo[0], E[1]], [Mo[1], E[2]], [Mo[2], TL.song.len]];
+  for (const [a, b] of days) if (t >= a && t < b) return clamp((t - a) / (b - a), 0, 1);
+  return null;
+}
+function skyNow(t, xn, sr, IW, IH, hzN) {   // the sky at height sr (0 top, 1 horizon): dawn rose, noon blue, gold late; the light's glow travelling with the day
+  const u = daylight(t) ?? 0.5;
+  const noon = mixc([64, 132, 214], [168, 214, 244], Math.pow(sr, 1.2));
+  const dawn = sr > 0.55 ? mixc([255, 186, 110], [255, 128, 96], (sr - 0.55) / 0.45) : mixc([120, 108, 200], [255, 186, 110], sr / 0.55);
+  const warm = clamp(Math.max(1 - u / 0.3, (u - 0.7) / 0.3), 0, 1);
+  let c = mixc(noon, dawn, warm);
+  const lx = 0.08 + 0.84 * u, ly = 0.95 - 0.85 * Math.sin(Math.PI * u), d = Math.hypot((xn - lx) * IW, (sr - ly) * IH * hzN);
+  if (d < 520) c = mixc(c, [255, 230, 170], 0.7 * Math.pow(1 - d / 520, 1.8));   // the light, crossing the sky with the day
+  if (d < 120) c = mixc(c, [255, 252, 240], Math.pow(1 - d / 120, 0.5));
+  return c;
 }
 function beatPulse(t) { const kt = t - V.lastKick(t); return kt < 0 || kt > 1 ? 0 : energy(t) * Math.exp(-kt * 7); }
 function hue(hd, s = 0.8, l = 0.62) {   // hsl -> rgb, for the rainbow
@@ -114,7 +132,7 @@ function dynColour(i, t) {   // one scene, transformed day by day: the deep, the
     return rgb(inked(i, t, c), shade);
   }
   if (kind === 0) return rgb(inked(i, t, PALS[T[k + 5]]), shade);
-  const [IX, IY, IW, IH] = M.scene, xn = (X - IX) / IW, yn = (Y - IY) / IH, wl0 = (M.WL0 - IY) / IH, seaN = (M.SEA - IY) / IH;
+  const [IX, IY, IW, IH] = M.scene, xn = (X - IX) / IW, yn = (Y - IY) / IH, wl0 = (M.WL0 - IY) / IH, seaN = (M.SEA - IY) / IH, VS6 = TL.verses[5].t0;
   const wl = lerp(wl0, seaN, sm(C.gather, C.land - 0.2, t));   // day three: the waters gather down to the shore
   const turb = sm(C.tohu, C.tohu + 2, t) * (1 - sm(C.light, C.light + 4, t));
   const water = (row, bright) => {
@@ -140,7 +158,11 @@ function dynColour(i, t) {   // one scene, transformed day by day: the deep, the
       const dx = (xn - 0.5) * IW, dy = (yn + 0.06) * IH, dd = Math.hypot(dx, dy);
       if (t > C.glow && t < C.light && dd < 30 + 160 * sm(C.glow, C.light, t)) c = mixc(c, K.white, 0.85);
       if (t >= C.light && dd < 1900 * ease((t - C.light) / 1.4) - 40 * h) {
-        const th = Math.atan2(dy, dx), ray = Math.sin(th * 30 + t * 0.85) > 0.1, pl = beatPulse(t);
+        if (kind === 7 && t > VS6 && t < C.firmament) {   // let there be a firmament: the dome assembles, beat by beat
+        const nb = Math.max(1, Math.round((C.firmament - VS6) / TL.song.beat)), f = Math.floor((t - VS6) / TL.song.beat) / nb;
+        if (xn < f * 1.02) { const fr = Math.exp(-((t - VS6) - Math.floor(xn * nb) * TL.song.beat) * 2.5); return rgb(mixc(K.white, [255, 206, 110], 0.75 * fr), shade); }
+      }
+      const th = Math.atan2(dy, dx), ray = Math.sin(th * 30 + t * 0.85) > 0.1, pl = beatPulse(t);
         const rb = hue(dd / 5 - t * 110 + th * 60);   // let there be light: white light breaking into a rainbow, flowing outward
         c = dd < 70 ? K.white : ray ? mixc(rb, K.gold, 0.3) : mixc(rb, K.cream, 0.45);
         c = mixc(c, K.white, 0.3 * pl + 0.55 * Math.pow(Math.max(0, Math.sin(t * 7 + h * 90)), 14));   // every stone glimmers; the beat lifts them all
@@ -150,11 +172,8 @@ function dynColour(i, t) {   // one scene, transformed day by day: the deep, the
         }
         const M1 = EVS.morning[0];
         if (t > M1 + 0.7 * (1 - yn / wl0)) {   // the first morning (a drop): day and night become one sunrise over the waters
-          const sr = yn / wl0;
-          let sk = sr > 0.7 ? mixc([255, 196, 120], [255, 150, 112], (sr - 0.7) / 0.3) : sr > 0.35 ? mixc([238, 160, 196], [255, 196, 120], (sr - 0.35) / 0.35) : mixc([132, 156, 236], [238, 160, 196], sr / 0.35);
-          sk = mixc(sk, hue(t * 12 + xn * 120, 0.6, 0.7), 0.12 + 0.08 * Math.sin(t * 0.5 + xn * 5));   // the dawn keeps shifting
-          const sd = Math.hypot((xn - 0.5) * IW, (yn - wl0) * IH); if (sd < 170) sk = mixc(sk, K.white, Math.pow(1 - sd / 170, 0.7));   // the sun's glow on the horizon
-          c = mixc(sk, c, 0.15);
+          const sk = skyNow(t, xn, yn / wl0, IW, IH, wl0);
+          c = mixc(sk, c, 0.1);
           c = mixc(c, K.white, 0.22 * pl + 0.45 * Math.pow(Math.max(0, Math.sin(t * 7 + h * 90)), 14));
         }
       }
@@ -170,7 +189,8 @@ function dynColour(i, t) {   // one scene, transformed day by day: the deep, the
   } else {   // under the dome: sky above the water line (heaven's blue, clouds); water below it; on day three the land
     const skyC = () => {
       const blue = t > C.heaven && (1 - yn / wl0) < (t - C.heaven) / 1.2;
-      let s = blue ? mixc(mixc(K.sky1, K.sky2, clamp(1 - yn / wl0 * 1.3, 0, 1)), [170, 150, 220], 0.12 + 0.12 * Math.sin(t * 0.19 + xn * 2)) : mixc(K.pale, [255, 240, 214], 0.2 + 0.2 * Math.sin(t * 0.4 + xn * 4));
+      const now = skyNow(t, xn, yn / wl, IW, IH, wl);
+      let s = blue ? now : mixc(now, K.pale, 0.55);
       if (blue) for (let j = 0; j < 3; j++) {
         const cxn = ((0.15 + 0.33 * j + 0.02 * t) % 1.2) - 0.1, cyn = 0.12 + 0.08 * j, ddx = (xn - cxn) / 0.07, ddy = (yn - cyn) / 0.045;
         if (ddx * ddx + ddy * ddy < 1 + 0.25 * Math.sin(xn * 90)) s = K.cloud;
@@ -189,12 +209,18 @@ function dynColour(i, t) {   // one scene, transformed day by day: the deep, the
     if (kind === 4 && t > C.land && t > C.land + 0.8 * (seaN - yn) / Math.max(0.05, seaN - 0.4)) {   // dry land, golden as it rises; named, green fields
       const depth = p1, band = Math.floor(depth / 9 + 0.6 * Math.sin(xn * 20 + t * 0.4)) % 3;
       c = [[230, 186, 104], [214, 150, 80], [226, 168, 96]][(band + 3) % 3];
-      if (t > C.seas + 0.9 * xn) c = depth < 34 ? [[120, 176, 84], [140, 190, 92], [104, 160, 76]][(band + 3) % 3] : [[226, 168, 88], [204, 118, 70], [232, 190, 112]][(band + 3) % 3];
+      const tide = (t - C.seas) / Math.max(1, (EVS.sprout || [C.seas + 10])[0] - C.seas), front = tide * 1.08 - 0.04 + 0.06 * h;
+      if (tide > 0 && xn < front + 0.03 && xn > front - 0.04 && depth < 170) c = h > 0.8 ? (h > 0.9 ? K.yellow : [255, 140, 190]) : mixc([196, 240, 120], [255, 255, 220], beatPulse(t));   // the green tide's edge, flowering
+      else if (tide > 0 && xn < front) c = depth < 150 ? [[96, 168, 70], [126, 188, 84], [80, 150, 62]][(band + 3) % 3] : depth < 34 ? [[120, 176, 84], [140, 190, 92], [104, 160, 76]][(band + 3) % 3] : [[226, 168, 88], [204, 118, 70], [232, 190, 112]][(band + 3) % 3];
       (EVS.sprout || []).forEach((sp, n) => { const rad = 0.5 * ease((t - sp) / 3); if (t > sp && Math.abs(xn - PATCH[n]) < rad + 0.04 * h && depth < 22 + 12 * h) c = h < 0.4 ? K.g1 : h < 0.75 ? K.g2 : K.g3; });
       if ((EVS.sprout || []).some((sp, n) => t > sp && Math.abs(xn - PATCH[n]) < 0.5 * ease((t - sp) / 3)) && depth < 22 && h > 0.9) c = h > 0.95 ? K.red : K.yellow;
       const M3 = EVS.morning[2];
       if (t > M3 + 0.9 * Math.abs(xn - 0.5) && depth < 40 && h > 0.72) c = h > 0.9 ? K.red : h > 0.82 ? K.yellow : h > 0.77 ? [240, 140, 196] : [250, 250, 240];   // the third morning: the fields burst into flower
       if (t > M3) c = mixc(c, [255, 200, 140], 0.2);
+    } else if (kind === 4 && t > C.gather && yn < wl) {   // let the dry land appear: as the waters drain, the hills break the surface, wet, then drying
+      const dry = clamp((wl - yn) / 0.09, 0, 1);
+      c = mixc(mixc([70, 92, 112], [122, 96, 70], dry), [196, 156, 100], dry * dry);
+      if (dry < 0.35) c = mixc(c, K.crest, 0.5 * (1 - dry / 0.35) * (0.6 + 0.4 * Math.sin(xn * 60 - t * 4)));   // water running off the new land
     } else c = yn < wl ? skyC() : water(rowOf(), false);
   }
   const dk = evening(t);
@@ -253,8 +279,8 @@ function world(t) {
   const lk = V.lastKick(t), kt = t - lk, loud = energy(t) > 0.5, pl = beatPulse(t);
   let [cxm, cym, zm] = camAt(t);
   const lean = hk ? Math.exp(-Math.max(0, ht - 0.4) / 3) : 0;
-  cxm += 26 * Math.sin(t * 0.11) + 0.12 * lean * (hc[0] - cxm); cym += 16 * Math.sin(t * 0.083 + 1) + 0.1 * lean * (hc[1] - cym);
-  zm *= 1 + 0.022 * Math.sin(t * 0.13) + (big ? 0.06 * Math.exp(-ht * 3.5) : hk ? 0.018 * Math.exp(-ht * 5) : 0) + 0.018 * pl;
+  if (FX) { cxm += 26 * Math.sin(t * 0.11) + 0.12 * lean * (hc[0] - cxm); cym += 16 * Math.sin(t * 0.083 + 1) + 0.1 * lean * (hc[1] - cym); }
+  if (FX) zm *= 1 + 0.022 * Math.sin(t * 0.13) + (big ? 0.06 * Math.exp(-ht * 3.5) : hk ? 0.018 * Math.exp(-ht * 5) : 0) + 0.018 * pl;
   const sc = zm * W / 1920;
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = WALL; cx.fillRect(0, 0, W, H);
   cx.setTransform(sc, 0, 0, sc, W / 2 - cxm * sc, H / 2 - cym * sc);
@@ -266,30 +292,30 @@ function world(t) {
     tilePath(cx, i); cx.fillStyle = dynColour(i, t); cx.fill();
   }
   // glints on the loud kicks, prismatic: the little psychedelic energy
-  if (lk > 0 && lk !== lastKickSeen && kt < 0.12 && laid > 0) {
+  if (FX && lk > 0 && lk !== lastKickSeen && kt < 0.12 && laid > 0) {
     lastKickSeen = lk;
     for (let n = 0, nn = Math.round(40 + 200 * energy(t)); n < nn; n++) { const i = Math.floor(hsh(lk * 97 + n) * laid); const X = T[i * F] / 10, Y = T[i * F + 1] / 10; if (X > vx0 && X < vx1 && Y > vy0 && Y < vy1) GL.push([i, lk, hsh(n + lk)]); }
   }
   cx.globalCompositeOperation = 'lighter';
-  for (let n = GL.length - 1; n >= 0; n--) {
+  if (FX) for (let n = GL.length - 1; n >= 0; n--) {
     const [i, t0, hu] = GL[n], a = 1 - (t - t0) / 0.45; if (a <= 0 || t < t0) { GL.splice(n, 1); continue; }
     tilePath(cx, i); cx.fillStyle = `hsla(${(hu * 360 + t * 40) % 360},90%,62%,${0.7 * a})`; cx.fill();
   }
   { const [IX, IY, IW] = M.scene, sx = IX + IW / 2, sy = IY - 30, day1 = 1 - sm(C.firmament - 0.5, C.firmament + 1.5, t), lit = sm(C.light - 0.05, C.light + 0.6, t);
-    const quiet = 1 - 0.75 * sm(TL.meaningLabel.t0 - 0.5, TL.meaningLabel.t0 + 1, t), ea = energy(t), ra = lit * (0.025 + 0.04 * ea + 0.07 * pl) * (0.35 + 0.65 * day1) * quiet;
-    if (ra > 0.003) for (let n = 0; n < 22; n++) {   // god-rays, turning slowly, in rainbow
+    const quiet = (1 - 0.75 * sm(TL.meaningLabel.t0 - 0.5, TL.meaningLabel.t0 + 1, t)) * (1 - 0.85 * sm(EVS.morning[0] - 0.3, EVS.morning[0] + 1.2, t)), ea = energy(t), ra = lit * (0.025 + 0.04 * ea + 0.07 * pl) * (0.35 + 0.65 * day1) * quiet;
+    if (FX && ra > 0.003) for (let n = 0; n < 22; n++) {   // god-rays, turning slowly, in rainbow
       const an = Math.PI * (0.06 + 0.88 * n / 21) + 0.05 * Math.sin(t * 0.3 + n), w = 0.022 + 0.012 * Math.sin(n * 1.7 + t), L = 2400;
       cx.fillStyle = `hsla(${(n * 17 + t * 40) % 360},90%,70%,${ra})`; cx.beginPath(); cx.moveTo(sx, sy);
       cx.lineTo(sx + Math.cos(an - w) * L, sy + Math.sin(an - w) * L); cx.lineTo(sx + Math.cos(an + w) * L, sy + Math.sin(an + w) * L); cx.fill();
     }
-    if (ea > 0.5 && kt < 0.6 && t > C.light) {   // a rainbow ring out of the light on every beat
+    if (FX && ea > 0.5 && kt < 0.6 && t > C.light) {   // a rainbow ring out of the light on every beat
       const r = 60 + kt * 1500, a = 0.3 * ea * (1 - kt / 0.6) * quiet;
       for (let j = 0; j < 5; j++) { cx.strokeStyle = `hsla(${(j * 60 + t * 90) % 360},95%,65%,${a})`; cx.lineWidth = 14; cx.beginPath(); cx.arc(sx, sy, r + j * 16, 0, Math.PI * 2); cx.stroke(); }
     }
   }
   // the hit: a ring of light running out through the stones, and a flash on the big ones
   const HL = hk && hk.kind === 'final' ? 3.2 : 1.8;
-  if (hk && ht < HL) {
+  if (FX && hk && ht < HL) {
     const r = 40 + ht * (big ? 900 : 520), a = (1 - ht / HL) * hk.p;
     if (hk.kind === 'dawn' || hk.kind === 'final' || hk.kind === 'light') {   // a rainbow shockwave
       for (let j = 0; j < 6; j++) { cx.strokeStyle = `hsla(${j * 55 + t * 60},95%,64%,${(hk.kind === 'final' ? 0.38 : 0.55) * a})`; cx.lineWidth = hk.kind === 'final' ? 26 : 20; cx.beginPath(); cx.arc(hc[0], hc[1], Math.max(1, r - j * (hk.kind === 'final' ? 30 : 20)), 0, Math.PI * 2); cx.stroke(); }
@@ -302,19 +328,19 @@ function world(t) {
   cx.globalCompositeOperation = 'source-over';
   cx.setTransform(1, 0, 0, 1, 0, 0);
   cx.globalCompositeOperation = 'soft-light';
-  for (let n = 0; n < 3; n++) {
+  if (FX) for (let n = 0; n < 3; n++) {
     const px = W * (0.5 + 0.42 * Math.sin(t * (0.07 + 0.02 * n) + n * 2.1)), py = H * (0.4 + 0.3 * Math.sin(t * (0.05 + 0.015 * n) + n * 1.3)), rr = W * 0.42;
     const hue = (t * 9 + n * 120) % 360, g = cx.createRadialGradient(px, py, 0, px, py, rr);
-    g.addColorStop(0, `hsla(${hue},85%,62%,${(0.3 + 0.15 * energy(t)) * sm(4, 18, t)})`); g.addColorStop(1, `hsla(${hue},85%,62%,0)`);
+    g.addColorStop(0, `hsla(${hue},85%,62%,${(0.16 + 0.1 * energy(t)) * sm(4, 18, t)})`); g.addColorStop(1, `hsla(${hue},85%,62%,0)`);
     cx.fillStyle = g; cx.fillRect(0, 0, W, H);
   }
   cx.globalCompositeOperation = 'screen';
-  { const bar = 4 * TL.song.beat, u = (((t - TL.song.drop) % bar) + bar) % bar / bar, bx = -0.35 * W + u * 1.7 * W, a = (0.07 + 0.14 * energy(t)) * Math.sin(Math.PI * u);
+  if (FX) { const bar = 4 * TL.song.beat, u = (((t - TL.song.drop) % bar) + bar) % bar / bar, bx = -0.35 * W + u * 1.7 * W, a = (0.05 + 0.09 * energy(t)) * Math.sin(Math.PI * u);
     const g = cx.createLinearGradient(bx - W * 0.18, 0, bx + W * 0.18, H * 0.2); g.addColorStop(0, 'rgba(255,236,200,0)'); g.addColorStop(0.5, `rgba(255,236,200,${a})`); g.addColorStop(1, 'rgba(255,236,200,0)');
     cx.fillStyle = g; cx.fillRect(0, 0, W, H); }
   cx.globalCompositeOperation = 'source-over';
   cx.setTransform(sc, 0, 0, sc, W / 2 - cxm * sc, H / 2 - cym * sc); drawNames(t); cx.setTransform(1, 0, 0, 1, 0, 0);
-  if (big && ht < 0.9) { cx.fillStyle = `rgba(255,248,230,${(hk.kind === 'light' ? 0.8 : 0.5) * hk.p * Math.exp(-ht * (hk.kind === 'light' ? 4 : 7))})`; cx.fillRect(0, 0, W, H); }
+  if (FX && big && ht < 0.9) { cx.fillStyle = `rgba(255,248,230,${(hk.kind === 'light' ? 0.8 : 0.5) * hk.p * Math.exp(-ht * (hk.kind === 'light' ? 4 : 7))})`; cx.fillRect(0, 0, W, H); }
 }
 
 /* ---------- the words: Hebrew and English together, one word a beat; the verse in English after it ---------- */
