@@ -1,0 +1,389 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Bereshit · Hebrew House</title>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>html,body{margin:0;background:#000}canvas{display:block}#gl{position:absolute;left:-99999px}
+body.live{color:#f3e7d1;font-family:'Frank Ruhl Libre',Georgia,serif}
+body.live #stage{position:relative;max-width:1280px;margin:0 auto}
+body.live #out{width:100%;height:auto}
+body.live #play{position:absolute;inset:0;margin:auto;width:132px;height:132px;border-radius:50%;border:1px solid rgba(243,231,209,.5);background:rgba(11,9,7,.6);color:#f3e7d1;font:500 15px 'IBM Plex Mono',monospace;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+body.live #play[hidden]{display:none}
+body.live #bar{display:flex;align-items:center;gap:12px;max-width:1280px;margin:0 auto;padding:10px 16px;box-sizing:border-box;font:500 13px 'IBM Plex Mono',monospace;color:rgba(243,231,209,.7)}
+body.live #bar button{background:none;border:1px solid rgba(243,231,209,.4);color:#f3e7d1;font:inherit;padding:6px 12px;cursor:pointer;min-width:72px}
+body.live #track{flex:1;height:22px;position:relative;cursor:pointer}
+body.live #track:before{content:'';position:absolute;left:0;right:0;top:10px;height:2px;background:rgba(243,231,209,.2)}
+body.live #fill{position:absolute;left:0;top:10px;height:2px;background:#f2a93b;width:0}
+body.live #note{max-width:880px;margin:18px auto 6px;padding:0 16px;font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(243,231,209,.55)}
+body.live #script{list-style:none;max-width:880px;margin:0 auto 64px;padding:0 16px}
+body.live #script li{display:grid;grid-template-columns:56px 1fr;gap:4px 14px;padding:14px 0 14px 12px;border-top:1px solid rgba(243,231,209,.12);border-left:2px solid transparent;cursor:pointer}
+body.live #script li.on{border-left-color:#f2a93b;background:rgba(242,169,59,.06)}
+body.live #script .t{grid-row:span 3;font:500 13px 'IBM Plex Mono',monospace;color:rgba(243,231,209,.55);padding-top:6px}
+body.live #script .he{direction:rtl;text-align:right;color:#f2a93b;font-size:22px;line-height:1.5}
+body.live #script .en{font-size:17px;line-height:1.45}
+body.live #script .src{font:500 11px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(243,231,209,.55)}
+</style></head>
+<body><canvas id="gl"></canvas><canvas id="out"></canvas><script>
+/* Hebrew House Torah video: the text word by word, Hebrew with its English, over an ancient floor mosaic that is laid
+   and lives as the words are said. ?tl=<timeline id>&viz=<music map>&w=1920&h=1080 [&live=1&audio=<mp3>]
+   Same window API as hhvid.html (ready, setWindow, go, at, planInfo), so render.mjs can render it once Max approves. */
+const q = new URLSearchParams(location.search), W = +(q.get('w') || 1920), H = +(q.get('h') || 1080), S = W / 1920;
+const gl = document.getElementById('gl'), out = document.getElementById('out'); out.width = W; out.height = H; gl.width = W; gl.height = H;
+const cx = out.getContext('2d');
+const ACC = '#f2a93b', BONE = '#f3e7d1', DIM = 'rgba(243,231,209,.62)', SERIF = "'Frank Ruhl Libre', Georgia, serif", MONO = "'IBM Plex Mono', ui-monospace, monospace";
+let TL = null, V = null, T0 = 0, DUR = 0;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u;
+const sm = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+const fade = (t, a, b, f = 0.5) => Math.max(0, Math.min(1, (t - a) / f, (b - t) / f));
+
+/* ---------- the mosaic: one stone per cell, colours painted by the story every frame ---------- */
+const CW = 256, CH = 144, N = CW * CH, CELL = new Uint8Array(N * 4), R1 = new Float32Array(N), R2 = new Float32Array(N);
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (let k = 0; k < N; k++) { R1[k] = rnd(); R2[k] = rnd(); }
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const P = Object.fromEntries(Object.entries({
+  bed: '#000000', dark: '#15171c', dark2: '#1b1e25', navy: '#142336', navy2: '#1b2e47', navy3: '#23384f', crest: '#4a6a8a',
+  sea: '#23476b', sea2: '#2d5a82', sea3: '#1d3c5c', seacrest: '#9cc3dd', gold: '#e0b04a', cream: '#efe2c0', white: '#fbf6e8',
+  night: '#1c2347', night2: '#232b58', dusk: '#3a2a5a', rose: '#b0584a', sky: '#4f7fae', skylow: '#a9c8de', pale: '#dfe8ec', paleblue: '#b9d1e0',
+  ochre: '#b8894a', ochre2: '#c9a45c', terra: '#a4532f', sand: '#d9c08a', green: '#5f7d3f', green2: '#6f8f45', green3: '#4c6a33', leaf: '#3f5e2b',
+  trunk: '#6b4423', trunk2: '#5a3a1e', fruit: '#c0392b', fruit2: '#e07b28', sun: '#f0c04a', sunrim: '#e07b28', moon: '#e6e6ea', moon2: '#b8bcc6',
+  wind: '#cfd6dc', wind2: '#e9edf0', red: '#6e2a1e', black: '#1d1a17', bird: '#2b2420', fishA: '#c0532f', fishB: '#e0a03a', fishC: '#cfd3d6',
+  serp: '#2e6b5e', serp2: '#3f8f7a', serpfin: '#c9a45c'}).map(([k, v]) => [k, hex(v)]));
+const mix = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+let EV = {}, EVS = {};
+const ev = n => (EV[n] ?? 1e9);
+function dusk(t) {   // 0..1: how far into an evening; each evening is met by its morning
+  let d = 0; const E = EVS.evening || [], M = EVS.morning || [];
+  E.forEach((e, i) => { const m = M[i] ?? e + 1; d = Math.max(d, sm(e - 0.1, e + 0.7, t) * (1 - sm(m + 0.2, m + 1.8, t))); });
+  return d;
+}
+const TREES = [[0.09, 0.12, 0.045], [0.22, 0.15, 0.055], [0.37, 0.11, 0.04], [0.6, 0.14, 0.05], [0.75, 0.12, 0.047], [0.9, 0.15, 0.052]];
+const hill = x => 0.425 - 0.045 * Math.sin(x * 6.28 * 1.2 + 0.4) - 0.022 * Math.sin(x * 6.28 * 2.7 + 1.0);
+const fishes = [], birds = [];
+for (let k = 0; k < 14; k++) fishes.push({lane: 0.555 + (k % 5) * 0.018, v: (k % 2 ? -1 : 1) * (0.028 + 0.02 * ((k * 0.37) % 1)), x0: (k * 0.29) % 1, col: ['fishA', 'fishB', 'fishC'][k % 3], len: 0.022 + 0.008 * ((k * 0.53) % 1), late: k >= 7, ph: k});
+for (let k = 0; k < 12; k++) birds.push({y: 0.17 + (k % 4) * 0.035, v: 0.04 + 0.025 * ((k * 0.41) % 1), x0: (k * 0.31) % 1, late: k >= 6, ph: k * 1.7});
+const A = 16 / 9;
+function paint(t) {
+  const tH = ev('heavens'), tE = ev('earth'), tTo = ev('tohu'), tW = ev('wind'), tG = ev('glow'), tL = ev('light'), tS = ev('separate'),
+    tF = ev('firmament'), tDv = ev('divide'), tHv = ev('heaven'), tGa = ev('gather'), tLa = ev('land'), tSe = ev('seas'), tGr = ev('grass'),
+    tTr = ev('trees'), tGw = ev('grow'), tFr = ev('fruit'), tLi = ev('lights'), tSu = ev('sun'), tMo = ev('moon'), tSt = ev('stars'),
+    tFi = ev('fish'), tBi = ev('birds'), tSp = ev('serpent'), tMu = ev('multiply');
+  const horizon = 0.42 + 0.11 * sm(tGa, tGa + 4, t), rise = sm(tLa, tLa + 3.5, t), dk = dusk(t);
+  const turb = sm(tTo, tTo + 2, t) * (1 - sm(tL, tL + 6, t)), calm = sm(tSe, tSe + 3, t), litR = t > tL ? 1.6 * (1 - Math.exp(-(t - tL) * 1.4)) : -1;
+  const sunY = lerp(0.56, 0.15, sm(tSu, tSu + 3.5, t)), sunX = 0.2 + 0.0035 * Math.max(0, t - tSu - 3.5);
+  const serpX = t > tSp ? -0.25 + 0.075 * ((t - tSp) % 22) : -9;
+  for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) {
+    const k = j * CW + i, x = (i + 0.5) / CW, y = (j + 0.5) / CH, r1 = R1[k], r2 = R2[k], o = k * 4;
+    let c = null, laid = 0;
+    // the frame: dark red, a sawtooth course, cream; laid clockwise under the title
+    const bi = Math.min(i, j, CW - 1 - i, CH - 1 - j);
+    if (bi < 3) {
+      const per = 2 * (CW + CH), s = j === bi ? i : (CW - 1 - i === bi ? CW + j : (CH - 1 - j === bi ? CW + CH + (CW - 1 - i) : 2 * CW + CH + (CH - 1 - j)));
+      if (t > 0.8 + 7.5 * (s / per) + 0.3 * r1) {
+        laid = 1;
+        c = bi === 0 ? P.red : bi === 2 ? P.cream : (((i + j) >> 1) % 2 ? P.black : P.cream);
+      }
+      CELL[o] = c ? c[0] : 0; CELL[o + 1] = c ? c[1] : 0; CELL[o + 2] = c ? c[2] : 0; CELL[o + 3] = laid ? 255 : 0; continue;
+    }
+    const top = y < horizon;
+    // ---- the deep and the dark (Genesis 1:1-2) ----
+    const layUp = tH + 2.2 * Math.hypot((x - 0.5) * A, y) * 0.6 + 0.25 * r1, layDown = tE + 1.8 * Math.hypot((x - 0.5) * A, 1 - y) * 0.6 + 0.25 * r1;
+    if (top ? t > layUp : t > layDown) laid = 1;
+    if (laid) {
+      if (top) c = r1 < 0.5 ? P.dark : P.dark2;
+      else {   // water: wavy courses that flow; stormy during tohu, calmer and lighter once the seas are named
+        const wob = 1.2 * Math.sin(x * 12 + t * 0.9 + y * 3) + turb * 2.4 * Math.sin(x * 7 - t * 1.3) * Math.sin(y * 9 + t);
+        const yy = y * CH / 2.6 + wob, fr = yy - Math.floor(yy), band = ((Math.floor(yy) % 3) + 3) % 3;
+        const deep = [P.navy, P.navy2, P.navy3][band], lite = [P.sea, P.sea2, P.sea3][band];
+        c = mix(deep, lite, calm);
+        if (fr < 0.14) c = mix(P.crest, P.seacrest, calm);
+        if (litR > 0 && fr < 0.14 && Math.hypot((x - 0.5) * A, y) < litR) c = mix(c, P.gold, 0.35 * (1 - calm));
+      }
+    }
+    // the breath of God over the waters
+    if (t > tW && t < tL + 3) {
+      const yc = 0.45 + 0.045 * Math.sin(x * 6.28 * 1.1 - (t - tW) * 0.9), head = (t - tW) / 5;
+      if (Math.abs(y - yc) < 0.012 + 0.006 * Math.sin(x * 30 + t * 2) && x < head && laid) c = mix(P.wind, P.wind2, r1) , c = mix(c, P.dark, sm(tL, tL + 3, t));
+    }
+    // the first light (on the drop), then light and darkness divided, then the firmament and heaven
+    if (top && laid) {
+      const d0 = Math.hypot((x - 0.5) * A, y + 0.02);
+      if (t > tG && t < tL + 1 && d0 < 0.03 + 0.12 * sm(tG, tL, t)) c = mix(c, P.white, 0.8 * (1 - d0 / (0.15)));
+      if (litR > 0 && d0 < litR - 0.05 * r1) {
+        const ang = Math.atan2(y + 0.02, (x - 0.5) * A), ray = Math.sin(ang * 26 + 0.15 * Math.sin(t * 0.3));
+        c = d0 < 0.07 ? P.white : ray > 0.2 ? P.gold : P.cream;
+        if (t > tS + (x - 0.5) * 3 + 0.2 * r1 && x > 0.5) c = r2 > 0.92 ? P.night2 : P.night;   // the darkness, divided off
+      }
+      // the firmament: a dome laid stone by stone, left to right
+      const dx = (x - 0.5) * A, dy = y - 0.98, dd = Math.hypot(dx, dy), ord = 1 - Math.atan2(-dy, dx) / Math.PI;
+      const arch = Math.abs(dd - 0.69) < 0.017;
+      const waters = y < 0.1 + 0.012 * Math.sin(x * 20 + t * 0.8);
+      if (t > tHv + 2.2 * clamp((horizon - y) / 0.35, 0, 1) + 0.2 * r1 && !waters) {   // heaven: the sky
+        c = mix(P.skylow, P.sky, clamp((horizon - y) / 0.38, 0, 1));
+        if (r1 > 0.93) c = mix(c, P.pale, 0.35);
+      }
+      if (waters && t > tDv + 2 * Math.abs(x - 0.5) + 0.2 * r1) {   // the waters above
+        const yy = y * CH / 2.2 + 0.8 * Math.sin(x * 14 + t * 0.7), fr = yy - Math.floor(yy);
+        c = fr < 0.2 ? P.pale : (Math.floor(yy) % 2 ? P.paleblue : P.sky);
+      }
+      if (arch && t > tF + 2.4 * ord + 0.15 * r1) c = r1 < 0.5 ? P.pale : P.paleblue;
+      // the luminaries: the night half returns with the moon and stars; the sun rises on the left
+      if (t > tMo + (1 - x) * 2.5 + 0.2 * r1 && x > 0.52 && !arch && !waters) c = r2 > 0.9 ? P.night2 : P.night;
+      if (t > tLi && r2 > 0.988 && !arch) { const tw = Math.pow(Math.max(0, Math.sin(t * 3 + r2 * 90)), 6); c = mix(c, P.white, 0.8 * tw); }
+      if (t > tSt && x > 0.52 && r2 > 0.955 && !arch && !waters) c = mix(c, P.white, 0.5 + 0.5 * Math.pow(Math.max(0, Math.sin(t * 2.2 + r1 * 60)), 4));
+      if (t > tMo) {
+        const mx = (x - 0.8) * A, my = y - 0.15, md = Math.hypot(mx, my), md2 = Math.hypot(mx - 0.022, my - 0.006), on = sm(tMo, tMo + 2, t);
+        if (md < 0.04 * on && md2 > 0.036 * on) c = r1 < 0.6 ? P.moon : P.moon2;
+      }
+      if (t > tSu) {
+        const sx = (x - sunX) * A, sy = y - sunY, sd = Math.hypot(sx, sy), ra = Math.sin(Math.atan2(sy, sx) * 16 + t * 0.6);
+        if (sd < 0.048) c = sd > 0.04 ? P.sunrim : (r1 < 0.7 ? P.sun : P.gold);
+        else if (sd < 0.085 && ra > 0.35 && sd > 0.055) c = P.gold;
+      }
+      // evening: the sky goes to dusk; morning brings it back
+      if (dk > 0) c = mix(c, y > horizon - 0.08 ? P.rose : P.dusk, dk * 0.85);
+    }
+    // the dry land rises, the grass spreads, the trees grow and bear fruit
+    if (rise > 0) {
+      const hT = lerp(0.535, hill(x), rise);
+      if (y >= hT && y < 0.535) {
+        laid = 1;
+        const depth = (y - hT) / 0.1;
+        c = depth < 0.12 ? P.ochre2 : (r1 < 0.55 ? P.ochre : P.terra);
+        if (y > 0.525) c = P.sand;
+        if (t > tGr + 2.6 * x + 0.6 * r1 && depth < 0.55 + 0.25 * r2) c = r1 < 0.4 ? P.green : r1 < 0.75 ? P.green2 : P.green3;
+      }
+    }
+    if (t > tTr) TREES.forEach(([tx, th, tr], n) => {
+      const base = hill(tx), g0 = sm(tTr + n * 0.3, tTr + n * 0.3 + 2, t) * 0.3, g = Math.max(g0, sm(tGw + n * 0.35, tGw + n * 0.35 + 5, t));
+      const trunkH = th * g, sway = 0.004 * Math.sin(t * 1.1 + n);
+      if (Math.abs((x - tx) * A) < 0.007 && y <= base + 0.004 && y > base - trunkH) c = r1 < 0.5 ? P.trunk : P.trunk2, laid = 1;
+      const cxn = tx + sway, cyn = base - trunkH - tr * 0.45 * g, cd = Math.hypot((x - cxn) * A, y - cyn);
+      if (g > 0.25 && cd < tr * g) {
+        laid = 1; c = r2 < 0.35 ? P.leaf : r2 < 0.7 ? P.green3 : P.green;
+        if (t > tFr + n * 0.3 && r1 > 0.9) c = r2 < 0.5 ? P.fruit : P.fruit2;
+      }
+    });
+    // living things: fish in the sea, birds across the sky, the great sea creature
+    if (t > tFi && y > 0.535) for (const f of fishes) {
+      const b = f.late ? tMu + f.ph * 0.25 : tFi + f.ph * 0.35; if (t < b) continue;
+      let fx = (f.x0 + f.v * (t - b)) % 1.2; if (fx < -0.1) fx += 1.2; fx -= 0.1;
+      const ddx = (x - fx) * Math.sign(f.v), ddy = y - f.lane - 0.004 * Math.sin(t * 3 + f.ph);
+      if (Math.abs(ddy) < 0.0075 * (1 - (ddx / f.len) ** 2) && ddx > -f.len && ddx < f.len) c = P[f.col], laid = 1;
+      if (ddx < -f.len && ddx > -f.len * 1.6 && Math.abs(ddy) < 0.008 * ((-f.len - ddx) / (f.len * 0.6))) c = P[f.col], laid = 1;
+    }
+    if (t > tBi && top) for (const bd of birds) {
+      const b = bd.late ? tMu + bd.ph * 0.2 : tBi + bd.ph * 0.25; if (t < b) continue;
+      let bx = (bd.x0 + bd.v * (t - b)) % 1.2 - 0.1, flap = 0.012 * Math.sin(t * 9 + bd.ph);
+      const ax = Math.abs((x - bx) * A), ay = y - bd.y;
+      if (ax < 0.035 && Math.abs(ay + flap * (ax / 0.035) - 0.0) < 0.005 + 0.002 * (1 - ax / 0.035)) c = P.bird, laid = 1;
+    }
+    if (serpX > -1 && y > 0.535 && x < serpX && x > serpX - 0.42) {
+      const s = (serpX - x) / 0.42, yc = 0.6 + 0.022 * Math.sin((x - serpX) * 22 + t * 3), th = 0.012 * (1 - s * 0.75) + (s < 0.06 ? 0.004 : 0);
+      if (Math.abs(y - yc) < th) { c = r1 < 0.5 ? P.serp : P.serp2; if (Math.abs(y - yc + th * 0.7) < 0.003 && r2 > 0.5) c = P.serpfin; laid = 1; }
+    }
+    if (!c) c = P.bed;
+    CELL[o] = c[0]; CELL[o + 1] = c[1]; CELL[o + 2] = c[2]; CELL[o + 3] = laid ? 255 : 0;
+  }
+}
+
+/* ---------- the stones: WebGL, one tessera per cell, grout, bevel, a faint prismatic glint on the beat ---------- */
+const VS = `#version 300 es
+in vec2 p; out vec2 v; void main(){ v = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5); gl_Position = vec4(p, 0.0, 1.0); }`;
+const FS = `#version 300 es
+precision highp float; in vec2 v; out vec4 o;
+uniform sampler2D cells; uniform vec2 grid; uniform vec3 cam; uniform float t, bright, kick, bass, flash;
+float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+vec3 hue(float x){ return clamp(abs(mod(x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); }
+void main(){
+  vec2 w = cam.xy + (v - 0.5) * cam.z, g = w * grid, id = floor(g), f = fract(g);
+  vec4 c = texture(cells, (id + 0.5) / grid);
+  vec4 ins = 0.06 + 0.07 * vec4(h(id + 1.3), h(id + 2.1), h(id + 3.7), h(id + 4.9));
+  float d = min(min(f.x - ins.x, 1.0 - ins.y - f.x), min(f.y - ins.z, 1.0 - ins.w - f.y));
+  float px = fwidth(g.x), inside = smoothstep(-px, px, d);
+  vec3 grout = vec3(0.21, 0.19, 0.16) * (0.85 + 0.3 * h(floor(g * 3.0)));
+  vec3 bed = vec3(0.09, 0.085, 0.08) * (0.8 + 0.4 * h(floor(g * 2.0)));
+  vec3 col = c.rgb * (0.88 + 0.22 * h(id + 7.7));
+  col *= mix(0.72, 1.0, smoothstep(0.0, 0.16, d));
+  col += 0.05 * smoothstep(0.35, 0.0, f.y) * smoothstep(0.0, 0.3, f.x);
+  float gl = pow(max(0.0, sin(t * 0.9 + h(id) * 60.0)), 30.0) * (0.35 + 1.4 * kick);
+  col += hue(h(id + 9.1) + t * 0.05) * gl * 0.22 * step(0.5, c.a);
+  float band = exp(-pow(fract(w.x * 0.55 + w.y * 0.35 - t * 0.03) - 0.5, 2.0) * 90.0);
+  col = mix(col, col * (0.7 + 0.6 * hue(w.x * 0.8 + t * 0.04)), band * (0.08 + 0.12 * bass) * step(0.5, c.a));
+  vec3 stone = c.a > 0.5 ? col : bed;
+  vec3 r = mix(grout, stone, inside) * bright;
+  if (w.x < 0.0 || w.y < 0.0 || w.x > 1.0 || w.y > 1.0) r = vec3(0.05);
+  o = vec4(mix(r, vec3(1.0), flash), 1.0);
+}`;
+const G = gl.getContext('webgl2', {preserveDrawingBuffer: true, antialias: false});
+const mk = (ty, src) => { const s = G.createShader(ty); G.shaderSource(s, src); G.compileShader(s); if (!G.getShaderParameter(s, G.COMPILE_STATUS)) throw new Error(G.getShaderInfoLog(s)); return s; };
+const PR = G.createProgram(); G.attachShader(PR, mk(G.VERTEX_SHADER, VS)); G.attachShader(PR, mk(G.FRAGMENT_SHADER, FS)); G.linkProgram(PR); G.useProgram(PR);
+G.bindBuffer(G.ARRAY_BUFFER, G.createBuffer()); G.bufferData(G.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), G.STATIC_DRAW);
+const ap = G.getAttribLocation(PR, 'p'); G.enableVertexAttribArray(ap); G.vertexAttribPointer(ap, 2, G.FLOAT, false, 0, 0);
+const U = {}; ['cells', 'grid', 'cam', 't', 'bright', 'kick', 'bass', 'flash'].forEach(k => U[k] = G.getUniformLocation(PR, k));
+const TX = G.createTexture(); G.bindTexture(G.TEXTURE_2D, TX);
+G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, CW, CH, 0, G.RGBA, G.UNSIGNED_BYTE, CELL);
+[G.TEXTURE_MIN_FILTER, G.TEXTURE_MAG_FILTER].forEach(p => G.texParameteri(G.TEXTURE_2D, p, G.NEAREST));
+[G.TEXTURE_WRAP_S, G.TEXTURE_WRAP_T].forEach(p => G.texParameteri(G.TEXTURE_2D, p, G.CLAMP_TO_EDGE));
+G.viewport(0, 0, W, H);
+function decode(v) {
+  const qb = Uint8Array.from(atob(v.bands), ch => ch.charCodeAt(0)); let acc = 0; const K = Array.from(v.beats, d => (acc += d) / 100), nf = qb.length / 3;
+  const at = (i, b) => { i = Math.max(0, Math.min(nf - 1, i)); const y = qb[i * 3 + (b >> 1)]; return ((b & 1) ? (y & 15) : (y >> 4)) / 15; };
+  return {band: (t, b) => { const f = t * v.fps - 0.5, i = Math.floor(f), r = f - i; return at(i, b) * (1 - r) + at(i + 1, b) * r; },
+    lastKick: t => { let lo = 0, hi = K.length - 1, k = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (K[m] <= t) { k = m; lo = m + 1; } else hi = m - 1; } return k < 0 ? -1e9 : K[k]; }};
+}
+function world(t) {
+  paint(t);
+  G.bindTexture(G.TEXTURE_2D, TX); G.texSubImage2D(G.TEXTURE_2D, 0, 0, 0, CW, CH, G.RGBA, G.UNSIGNED_BYTE, CELL);
+  const D = TL.song.drop, dd = t - D, hit = dd >= 0 ? Math.exp(-dd * 4) : 0, end = TL.meaningLabel.t0;
+  // the camera never stops: a slow breath in and out, a slow drift, one punch on the drop, a step back for the meaning
+  const z = 1.0 + 0.045 * sm(2, 26, t) + 0.015 * Math.sin(t * 0.11) + 0.05 * hit - 0.04 * sm(end, end + 6, t);
+  const x = 0.5 + 0.012 * Math.sin(t * 0.07) * sm(2, 20, t), y = 0.5 + 0.01 * Math.sin(t * 0.05 + 1) * sm(2, 20, t);
+  const sc = 1 / z, X = clamp(x, sc / 2, 1 - sc / 2), Y = clamp(y, sc / 2, 1 - sc / 2);
+  const ln = ev('light'), pre = t < ln ? lerp(0.62, 0.48, sm(ev('darkness'), ev('darkness') + 2, t)) : 1;
+  const bright = pre * (1 - 0.22 * dusk(t)) * (1 - 0.35 * sm(end, end + 3, t));
+  G.uniform1i(U.cells, 0); G.uniform2f(U.grid, CW, CH); G.uniform3f(U.cam, X, Y, sc); G.uniform1f(U.t, t); G.uniform1f(U.bright, bright);
+  G.uniform1f(U.kick, dd >= 0 ? Math.exp(-(t - V.lastKick(t)) * 7) : 0); G.uniform1f(U.bass, V.band(t, 0) * (dd >= 0 ? 1 : 0.4));
+  G.uniform1f(U.flash, dd >= 0 ? 0.85 * Math.exp(-dd * 9) : 0);
+  G.drawArrays(G.TRIANGLE_STRIP, 0, 4);
+}
+
+/* ---------- the words: Hebrew and English together, one word a beat; the verse in English after it ---------- */
+function wrap(text, font, maxW) {
+  cx.font = font; const ws = text.split(' '), L = []; let cur = '';
+  for (const w of ws) { const tt = cur ? cur + ' ' + w : w; if (cx.measureText(tt).width > maxW && cur) { L.push(cur); cur = w; } else cur = tt; }
+  if (cur) L.push(cur); return L;
+}
+function spaced(text, x, y, px, align) {
+  cx.font = `500 ${px}px ${MONO}`; const sp = px * 0.18, ch = [...text.toUpperCase()], w = ch.reduce((a, c) => a + cx.measureText(c).width + sp, -sp);
+  let x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x; const keep = cx.textAlign; cx.textAlign = 'left';
+  for (const c of ch) { cx.fillText(c, x0, y); x0 += cx.measureText(c).width + sp; }
+  cx.textAlign = keep;   // leave the caller's alignment as it was
+}
+const HEF = `500 ${Math.round(54 * S)}px ${SERIF}`, GLF = `400 ${Math.round(23 * S)}px ${SERIF}`, ENF = `italic 400 ${Math.round(29 * S)}px ${SERIF}`;
+function layoutVerse(vs) {   // rows of word boxes, right to left, centred; computed once so nothing shifts as words arrive
+  if (vs._lay) return vs._lay;
+  const maxW = 1640 * S, gap = 44 * S, boxes = vs.words.map(w => { cx.font = HEF; const a = cx.measureText(w.he).width; cx.font = GLF; const b = cx.measureText(w.en).width; return Math.max(a, b); });
+  const rows = []; let row = [], rw = 0;
+  boxes.forEach((bw, i) => { if (row.length && rw + gap + bw > maxW) { rows.push({items: row, w: rw}); row = []; rw = 0; } row.push(i); rw += (row.length > 1 ? gap : 0) + bw; });
+  if (row.length) rows.push({items: row, w: rw});
+  const en = wrap(vs.english, ENF, 1560 * S), rowH = 96 * S, enH = en.length * 40 * S;
+  const bottom = H - 62 * S, top = bottom - enH - 18 * S - rows.length * rowH;
+  const pos = [];
+  rows.forEach((r, ri) => { let xr = W / 2 + r.w / 2; r.items.forEach(i => { pos[i] = {x: xr - boxes[i] / 2, y: top + ri * rowH + 56 * S}; xr -= boxes[i] + gap; }); });
+  return (vs._lay = {pos, en, top, enY: top + rows.length * rowH + 30 * S});
+}
+function drawVerse(vs, t) {
+  const a = fade(t, vs.t0 - 0.35, vs.t1, 0.35); if (a <= 0) return;
+  const L = layoutVerse(vs);
+  cx.save(); cx.globalAlpha = a; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; cx.shadowColor = 'rgba(0,0,0,.75)'; cx.shadowBlur = 10 * S;
+  cx.fillStyle = DIM; spaced(vs.ref, W / 2, L.top - 16 * S, Math.round(15 * S), 'center');
+  let cur = -1; vs.words.forEach((w, i) => { if (t >= w.t - 0.02) cur = i; });
+  vs.words.forEach((w, i) => {
+    if (t < w.t - 0.02) return;
+    const age = t - w.t, pop = 1 + 0.14 * Math.exp(-age * 9), on = i === cur && t < vs.tEnglish + 0.3, p = L.pos[i];
+    cx.save(); cx.globalAlpha = a * Math.min(1, age / 0.1 + 0.2); cx.translate(p.x, p.y); cx.scale(pop, pop);
+    cx.font = HEF; cx.direction = 'rtl'; cx.fillStyle = on ? ACC : BONE; cx.fillText(w.he, 0, 0); cx.direction = 'ltr';
+    cx.font = GLF; cx.fillStyle = on ? BONE : 'rgba(243,231,209,.7)'; cx.fillText(w.en, 0, 34 * S);
+    cx.restore();
+  });
+  const ea = sm(vs.tEnglish, vs.tEnglish + 0.45, t);
+  if (ea > 0) { cx.globalAlpha = a * ea; cx.font = ENF; cx.fillStyle = BONE; L.en.forEach((l, i) => cx.fillText(l, W / 2, L.enY + 10 * S + i * 40 * S)); }
+  cx.restore();
+}
+function scrim(a, y0) {   // night at the foot of the frame, under the words
+  if (a <= 0) return;
+  const g = cx.createLinearGradient(0, y0, 0, H); g.addColorStop(0, 'rgba(10,8,6,0)'); g.addColorStop(0.35, `rgba(10,8,6,${0.62 * a})`); g.addColorStop(1, `rgba(10,8,6,${0.86 * a})`);
+  cx.fillStyle = g; cx.fillRect(0, y0, W, H - y0);
+}
+function centreBlock(lines, t, t0, t1) {   // the title and the meaning: centred, with a soft oval of night behind
+  const a = fade(t, t0, t1, 0.7); if (a <= 0) return;
+  cx.save(); cx.globalAlpha = a;
+  const R = 900 * S; cx.save(); cx.translate(W / 2, H * 0.47); cx.scale(1, 0.5);
+  const g = cx.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, 'rgba(10,8,6,.78)'); g.addColorStop(0.6, 'rgba(10,8,6,.5)'); g.addColorStop(1, 'rgba(10,8,6,0)');
+  cx.fillStyle = g; cx.fillRect(-R, -R, 2 * R, 2 * R); cx.restore();
+  cx.textAlign = 'center'; cx.shadowColor = 'rgba(0,0,0,.7)'; cx.shadowBlur = 12 * S;
+  let y = H * 0.47 - lines.reduce((s, l) => s + l.h, 0) / 2;
+  for (const l of lines) { y += l.h; cx.fillStyle = l.c; if (l.mono) spaced(l.text, W / 2, y - 8 * S, l.px, 'center'); else { cx.font = l.font; cx.direction = l.rtl ? 'rtl' : 'ltr'; cx.fillText(l.text, W / 2, y - 10 * S); cx.direction = 'ltr'; } }
+  cx.restore();
+}
+function credits(t) {
+  const C = TL.credits, a = fade(t, C.t0, TL.song.len - 0.2, 0.9); if (a <= 0) return;
+  const lh = 46 * S, kp = Math.round(14 * S), vF = `400 ${Math.round(28 * S)}px ${SERIF}`, top = H / 2 - (60 * S + C.lines.length * lh) / 2;
+  const kw = k => { cx.font = `500 ${kp}px ${MONO}`; return [...k.toUpperCase()].reduce((s, c) => s + cx.measureText(c).width + kp * 0.18, -kp * 0.18); };
+  const lw = Math.max(...C.lines.map(([k]) => kw(k))); cx.font = vF; const vw = Math.max(...C.lines.map(([, v]) => cx.measureText(v).width)), g2 = 40 * S, x0 = W / 2 - (lw + g2 + vw) / 2;
+  cx.save(); cx.globalAlpha = a; cx.fillStyle = 'rgba(10,8,6,.72)'; cx.fillRect(0, 0, W, H);
+  cx.fillStyle = ACC; spaced(C.title, W / 2, top, Math.round(19 * S), 'center');
+  let y = top + 62 * S; for (const [k, v] of C.lines) { cx.fillStyle = DIM; spaced(k, x0 + lw, y - 4 * S, kp, 'right'); cx.fillStyle = BONE; cx.font = vF; cx.textAlign = 'left'; cx.fillText(v, x0 + lw + g2, y); y += lh; }
+  cx.restore();
+}
+function overlay(t) {
+  const T = TL.title, ML = TL.meaningLabel;
+  centreBlock([{text: T.he, font: `700 ${Math.round(110 * S)}px ${SERIF}`, c: ACC, h: 120 * S, rtl: true}, {text: T.en, font: `500 ${Math.round(42 * S)}px ${SERIF}`, c: BONE, h: 62 * S}, {text: T.sub, mono: true, px: Math.round(16 * S), c: DIM, h: 40 * S}], t, T.t0, T.t1);
+  const vs = TL.verses.find(v => t >= v.t0 - 0.4 && t < v.t1 + 0.4);
+  scrim(fade(t, TL.verses[0].t0 - 1, TL.verses[TL.verses.length - 1].t1 + 0.6, 1), H * 0.56);
+  if (vs) drawVerse(vs, t);
+  for (const m of TL.meaning) {
+    const en = wrap(m.en, `400 ${Math.round(32 * S)}px ${SERIF}`, 1250 * S);
+    centreBlock([{text: ML.text, mono: true, px: Math.round(15 * S), c: ACC, h: 44 * S}, {text: m.he, font: `500 ${Math.round(56 * S)}px ${SERIF}`, c: ACC, h: 84 * S, rtl: true},
+      ...en.map(l => ({text: l, font: `400 ${Math.round(32 * S)}px ${SERIF}`, c: BONE, h: 46 * S})), {text: m.src, mono: true, px: Math.round(14 * S), c: DIM, h: 44 * S}], t, m.t0, m.t1);
+  }
+  credits(t);
+  const la = Math.max(fade(t, 0.3, 11, 1.2), fade(t, TL.credits.t0 - 1, TL.song.len + 1, 1));
+  if (la > 0) { cx.save(); cx.globalAlpha = la; cx.shadowColor = 'rgba(0,0,0,.7)'; cx.shadowBlur = 10; cx.fillStyle = DIM; spaced('Hebrew House · Bereshit', 64 * S, 70 * S, Math.round(16 * S), 'left');
+    cx.fillStyle = BONE; cx.font = `500 ${Math.round(34 * S)}px ${SERIF}`; cx.textAlign = 'left'; cx.fillText('Niggun Aleph', 64 * S, 118 * S); cx.restore(); }
+}
+function draw(t) { world(t); cx.globalAlpha = 1; cx.drawImage(gl, 0, 0, W, H); overlay(t); }
+window.ready = (async () => {
+  const [tl, viz] = await Promise.all([fetch(`tl/${q.get('tl')}.json`).then(r => r.json()), fetch(`viz/${q.get('viz')}.json`).then(r => r.json())]);
+  TL = tl; V = decode(viz);
+  for (const e of TL.events) { EV[e.cue] ??= e.t; (EVS[e.cue] ||= []).push(e.t); }
+  await Promise.all([`500 54px ${SERIF}`, `700 110px ${SERIF}`, `italic 400 29px ${SERIF}`, `500 16px ${MONO}`].map(f => document.fonts.load(f, 'Aaאב')));
+  return true;
+})().then(() => true, e => String(e));
+window.setWindow = (t0, dur) => { T0 = t0; DUR = dur; return TL.verses.map(v => [v.t0, v.ref]); };
+window.planInfo = () => [];
+window.go = (i, fps) => { draw(T0 + i / fps); return out.toDataURL('image/jpeg', 0.93); };
+window.at = t => { draw(t); return out.toDataURL('image/jpeg', 0.92); };
+</script><script>
+// ?live=1&audio=<mp3>: the review preview. Drawn live while the song plays; the whole text under it, tap a verse to jump.
+if (q.get('live')) (async () => {
+  document.body.classList.add('live');
+  const audio = new Audio(); audio.preload = 'auto';
+  const stage = document.createElement('div'); stage.id = 'stage'; out.parentNode.insertBefore(stage, out); stage.appendChild(out);
+  const play = document.createElement('button'); play.id = 'play'; play.textContent = 'Loading'; play.disabled = true; stage.appendChild(play);
+  const bar = document.createElement('div'); bar.id = 'bar'; bar.innerHTML = '<button id="pp">Play</button><span id="tm">0:00</span><div id="track"><div id="fill"></div></div><span id="ln">0:00</span>';
+  document.body.appendChild(bar);
+  const note = document.createElement('p'); note.id = 'note'; document.body.appendChild(note);
+  const list = document.createElement('ol'); list.id = 'script'; document.body.appendChild(list);
+  const $ = id => document.getElementById(id), mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  const ok = await window.ready; if (ok !== true) { play.textContent = 'Error'; console.error(ok); return; }
+  audio.src = URL.createObjectURL(await (await fetch(q.get('audio'))).blob());
+  await new Promise(r => audio.readyState >= 1 ? r() : audio.addEventListener('loadedmetadata', r, {once: true}));
+  const LEN = TL.song.len; $('ln').textContent = mmss(LEN);
+  note.textContent = `Preview, drawn live in your browser · nothing rendered · ${TL.verses.length} verses, ${TL.verses.reduce((s, v) => s + v.words.length, 0)} words · tap a verse to jump`;
+  const rows = [{t: 0, he: TL.title.he, en: TL.title.en, src: TL.title.sub},
+    ...TL.verses.map(v => ({t: v.t0, he: v.words.map(w => w.he).join(' '), en: v.english, src: v.ref})),
+    ...TL.meaning.map(m => ({t: m.t0, he: m.he, en: m.en, src: 'The spiritual meaning · ' + m.src})),
+    {t: TL.credits.t0, he: '', en: TL.credits.lines.map(([k, v]) => `${k}: ${v}`).join(' · '), src: 'Credits'}];
+  const lis = rows.map(r => {
+    const li = document.createElement('li'); li.innerHTML = `<span class="t">${mmss(r.t)}</span>${r.he ? '<span class="he"></span>' : ''}<span class="en"></span><span class="src"></span>`;
+    if (r.he) li.querySelector('.he').textContent = r.he; li.querySelector('.en').textContent = r.en; li.querySelector('.src').textContent = r.src;
+    li.onclick = () => { seek(r.t - 0.8); go(); }; list.appendChild(li); return li;
+  });
+  const seek = t => { audio.currentTime = clamp(t, 0, LEN - 0.5); draw(audio.currentTime); };
+  const go = () => { audio.play(); play.hidden = true; $('pp').textContent = 'Pause'; };
+  const toggle = () => audio.paused ? go() : (audio.pause(), $('pp').textContent = 'Play');
+  play.onclick = go; $('pp').onclick = toggle; out.onclick = () => { if (play.hidden) toggle(); };
+  $('track').onclick = e => { const b = $('track').getBoundingClientRect(); seek(LEN * (e.clientX - b.left) / b.width); };
+  audio.onended = () => { $('pp').textContent = 'Play'; };
+  draw(0); play.textContent = 'Play'; play.disabled = false;
+  let on = -1;
+  (function tick() {
+    const t = audio.currentTime;
+    if (!audio.paused) draw(t);
+    $('fill').style.width = (100 * t / LEN) + '%'; $('tm').textContent = mmss(t);
+    let i = -1; rows.forEach((r, k) => { if (t >= r.t - 0.5) i = k; });
+    if (i !== on) { if (on >= 0) lis[on].classList.remove('on'); if (i >= 0) lis[i].classList.add('on'); on = i; }
+    requestAnimationFrame(tick);
+  })();
+})();
+</script></body></html>
