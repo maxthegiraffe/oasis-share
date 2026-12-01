@@ -18,12 +18,22 @@
    "t0": 5.719,
    "t1": 12.184,
    "he": "בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ",
-   "english": "In the beginning God created the heaven and the earth."
+   "english": "In the beginning God created the heaven and the earth.",
+   "anchors": [
+    [
+     4,
+     7.874
+    ],
+    [
+     6,
+     9.167
+    ]
+   ]
   },
   {
    "ref": "Genesis 1:2",
    "t0": 12.184,
-   "t1": 27.269,
+   "t1": 25.114,
    "he": "וְהָאָרֶץ הָיְתָה תֹהוּ וָבֹהוּ וְחֹשֶׁךְ עַל־פְּנֵי תְהוֹם וְרוּחַ אֱלֹהִים מְרַחֶפֶת עַל־פְּנֵי הַמָּיִם",
    "english": "Now the earth was unformed and void, and darkness was upon the face of the deep; and the spirit of God hovered over the face of the waters.",
    "heParts": [
@@ -33,11 +43,29 @@
    "enParts": [
     "Now the earth was unformed and void, and darkness was upon the face of the deep;",
     "and the spirit of God hovered over the face of the waters."
+   ],
+   "anchors": [
+    [
+     2,
+     14.339
+    ],
+    [
+     4,
+     16.494
+    ],
+    [
+     7,
+     18.649
+    ],
+    [
+     9,
+     21.882
+    ]
    ]
   },
   {
    "ref": "Genesis 1:3",
-   "t0": 27.269,
+   "t0": 25.114,
    "t1": 38.044,
    "he": "וַיֹּאמֶר אֱלֹהִים יְהִי אוֹר וַיְהִי־אוֹר",
    "english": "And God said: ‘Let there be light.’ And there was light.",
@@ -48,6 +76,20 @@
    "enParts": [
     "And God said: ‘Let there be light.’",
     "And there was light."
+   ],
+   "anchors": [
+    [
+     2,
+     27.269
+    ],
+    [
+     3,
+     28.324
+    ],
+    [
+     4,
+     29.424
+    ]
    ]
   },
   {
@@ -63,6 +105,24 @@
    "enParts": [
     "And God saw the light, that it was good;",
     "and God divided the light from the darkness."
+   ],
+   "anchors": [
+    [
+     3,
+     40.199
+    ],
+    [
+     4,
+     42.354
+    ],
+    [
+     7,
+     43.97
+    ],
+    [
+     9,
+     45.371
+    ]
    ]
   },
   {
@@ -78,6 +138,24 @@
    "enParts": [
     "And God called the light Day, and the darkness He called Night.",
     "And there was evening and there was morning, one day."
+   ],
+   "anchors": [
+    [
+     3,
+     49.681
+    ],
+    [
+     6,
+     51.405
+    ],
+    [
+     7,
+     52.59
+    ],
+    [
+     8,
+     55.284
+    ]
    ]
   },
   {
@@ -93,6 +171,16 @@
    "enParts": [
     "And God said: ‘Let there be a firmament in the midst of the waters,",
     "and let it divide the waters from the waters.’"
+   ],
+   "anchors": [
+    [
+     3,
+     61.749
+    ],
+    [
+     7,
+     68.214
+    ]
    ]
   },
   {
@@ -108,6 +196,20 @@
    "enParts": [
     "And God made the firmament, and divided the waters which were under the firmament from the waters which were above the firmament;",
     "and it was so."
+   ],
+   "anchors": [
+    [
+     3,
+     74.679
+    ],
+    [
+     7,
+     78.989
+    ],
+    [
+     12,
+     82.221
+    ]
    ]
   },
   {
@@ -123,6 +225,20 @@
    "enParts": [
     "And God called the firmament Heaven.",
     "And there was evening and there was morning, a second day."
+   ],
+   "anchors": [
+    [
+     3,
+     86.531
+    ],
+    [
+     4,
+     88.686
+    ],
+    [
+     5,
+     91.918
+    ]
    ]
   },
   {
@@ -138,6 +254,16 @@
    "enParts": [
     "And God said: ‘Let the waters under the heaven be gathered together unto one place, and let the dry land appear.’",
     "And it was so."
+   ],
+   "anchors": [
+    [
+     2,
+     104.848
+    ],
+    [
+     9,
+     117.778
+    ]
    ]
   },
   {
@@ -153,6 +279,20 @@
    "enParts": [
     "And God called the dry land Earth, and the gathering together of the waters called He Seas;",
     "and God saw that it was good."
+   ],
+   "anchors": [
+    [
+     3,
+     126.398
+    ],
+    [
+     7,
+     130.708
+    ],
+    [
+     10,
+     133.94
+    ]
    ]
   },
   {
@@ -168,6 +308,20 @@
    "enParts": [
     "And God said: ‘Let the earth put forth grass, herb yielding seed, and fruit-tree bearing fruit after its kind, wherein is the seed thereof, upon the earth.’",
     "And it was so."
+   ],
+   "anchors": [
+    [
+     4,
+     141.483
+    ],
+    [
+     5,
+     145.793
+    ],
+    [
+     7,
+     150.103
+    ]
    ]
   },
   {
@@ -183,6 +337,20 @@
    "enParts": [
     "And the earth brought forth grass, herb yielding seed after its kind, and tree bearing fruit, wherein is the seed thereof, after its kind;",
     "and God saw that it was good."
+   ],
+   "anchors": [
+    [
+     7,
+     163.033
+    ],
+    [
+     8,
+     167.343
+    ],
+    [
+     14,
+     170.575
+    ]
    ]
   },
   {
@@ -190,7 +358,17 @@
    "t0": 171.653,
    "t1": 182.428,
    "he": "וַיְהִי־עֶרֶב וַיְהִי־בֹקֶר יוֹם שְׁלִישִׁי",
-   "english": "And there was evening and there was morning, a third day."
+   "english": "And there was evening and there was morning, a third day.",
+   "anchors": [
+    [
+     0,
+     172.515
+    ],
+    [
+     1,
+     178.118
+    ]
+   ]
   }
  ],
  "events": [
@@ -223,16 +401,24 @@
    "t": 29.424
   },
   {
+   "cue": "good1",
+   "t": 40.199
+  },
+  {
    "cue": "separate",
-   "t": 38.044
+   "t": 42.354
   },
   {
    "cue": "evening",
-   "t": 47.741
+   "t": 52.59
   },
   {
    "cue": "morning",
    "t": 55.284
+  },
+  {
+   "cue": "dome0",
+   "t": 61.749
   },
   {
    "cue": "firmament",
@@ -243,12 +429,20 @@
    "t": 74.679
   },
   {
+   "cue": "below",
+   "t": 78.989
+  },
+  {
+   "cue": "above",
+   "t": 82.221
+  },
+  {
    "cue": "heaven",
-   "t": 81.143
+   "t": 86.531
   },
   {
    "cue": "evening",
-   "t": 86.531
+   "t": 88.686
   },
   {
    "cue": "morning",
@@ -263,8 +457,16 @@
    "t": 117.778
   },
   {
+   "cue": "earthname",
+   "t": 126.398
+  },
+  {
    "cue": "seas",
    "t": 130.708
+  },
+  {
+   "cue": "good3",
+   "t": 133.94
   },
   {
    "cue": "sprout",
@@ -303,6 +505,10 @@
    "t": 182.428
   },
   {
+   "cue": "remez",
+   "t": 198.59
+  },
+  {
    "cue": "final",
    "t": 216.907
   }
@@ -314,9 +520,9 @@
    "p": 1.0
   },
   {
-   "t": 38.044,
+   "t": 42.354,
    "kind": "split",
-   "p": 0.5
+   "p": 0.6
   },
   {
    "t": 55.284,
