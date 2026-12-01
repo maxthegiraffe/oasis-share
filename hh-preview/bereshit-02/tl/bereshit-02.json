@@ -1,152 +1,159 @@
 {
  "part": 2,
  "song": {
-  "audio": "kochavim.mp3",
-  "len": 278.67,
-  "beat": 0.48,
-  "drop": 61.95
+  "audio": "mizmor-aleph.mp3",
+  "name": "Mizmor L’David",
+  "len": 243.21,
+  "beat": 0.56001,
+  "drop": 27.02
  },
  "title": {
   "he": "בְּרֵאשִׁית",
   "en": "Bereshit · Days four and five",
   "sub": "Genesis 1:14–23",
   "t0": 0.4,
-  "t1": 21.13
+  "t1": 22.04
  },
  "verses": [
   {
    "ref": "Genesis 1:14",
-   "t0": 21.63,
-   "t1": 40.83,
+   "t0": 22.54,
+   "t1": 38.22,
    "he": "וַיֹּאמֶר אֱלֹהִים יְהִי מְאֹרֹת בִּרְקִיעַ הַשָּׁמַיִם לְהַבְדִּיל בֵּין הַיּוֹם וּבֵין הַלָּיְלָה וְהָיוּ לְאֹתֹת וּלְמוֹעֲדִים וּלְיָמִים וְשָׁנִים",
    "english": "And God said: ‘Let there be lights in the firmament of the heaven to divide the day from the night; and let them be for signs, and for seasons, and for days and years;",
    "anchors": [
     [
      3,
-     31.23
+     27.02
     ]
    ]
   },
   {
    "ref": "Genesis 1:15",
-   "t0": 40.83,
-   "t1": 54.27,
+   "t0": 38.22,
+   "t1": 47.181,
    "he": "וְהָיוּ לִמְאוֹרֹת בִּרְקִיעַ הַשָּׁמַיִם לְהָאִיר עַל־הָאָרֶץ וַיְהִי־כֵן",
    "english": "and let them be for lights in the firmament of the heaven to give light upon the earth.’ And it was so."
   },
   {
    "ref": "Genesis 1:16",
-   "t0": 54.27,
-   "t1": 73.47,
+   "t0": 47.181,
+   "t1": 62.861,
    "he": "וַיַּעַשׂ אֱלֹהִים אֶת־שְׁנֵי הַמְּאֹרֹת הַגְּדֹלִים אֶת־הַמָּאוֹר הַגָּדֹל לְמֶמְשֶׁלֶת הַיּוֹם וְאֶת־הַמָּאוֹר הַקָּטֹן לְמֶמְשֶׁלֶת הַלַּיְלָה וְאֵת הַכּוֹכָבִים",
    "english": "And God made the two great lights: the greater light to rule the day, and the lesser light to rule the night; and the stars.",
    "anchors": [
     [
      6,
-     61.95
+     53.901
     ],
     [
      10,
-     67.71
+     58.381
     ],
     [
      14,
-     71.55
+     60.621
     ]
    ]
   },
   {
    "ref": "Genesis 1:17",
-   "t0": 73.47,
-   "t1": 84.99,
+   "t0": 62.861,
+   "t1": 71.821,
    "he": "וַיִּתֵּן אֹתָם אֱלֹהִים בִּרְקִיעַ הַשָּׁמָיִם לְהָאִיר עַל־הָאָרֶץ",
    "english": "And God set them in the firmament of the heaven to give light upon the earth,"
   },
   {
    "ref": "Genesis 1:18",
-   "t0": 84.99,
-   "t1": 100.35,
+   "t0": 71.821,
+   "t1": 85.262,
    "he": "וְלִמְשֹׁל בַּיּוֹם וּבַלַּיְלָה וּלְהַבְדִּיל בֵּין הָאוֹר וּבֵין הַחֹשֶׁךְ וַיַּרְא אֱלֹהִים כִּי־טוֹב",
-   "english": "and to rule over the day and over the night, and to divide the light from the darkness; and God saw that it was good."
+   "english": "and to rule over the day and over the night, and to divide the light from the darkness; and God saw that it was good.",
+   "anchors": [
+    [
+     10,
+     80.781
+    ]
+   ]
   },
   {
    "ref": "Genesis 1:19",
-   "t0": 100.35,
-   "t1": 111.87,
+   "t0": 85.262,
+   "t1": 96.462,
    "he": "וַיְהִי־עֶרֶב וַיְהִי־בֹקֶר יוֹם רְבִיעִי",
    "english": "And there was evening and there was morning, a fourth day.",
    "anchors": [
     [
      0,
-     101.5
+     85.598
     ],
     [
      1,
-     110.0
+     94.222
     ]
    ]
   },
   {
    "ref": "Genesis 1:20",
-   "t0": 111.87,
-   "t1": 127.23,
+   "t0": 96.462,
+   "t1": 109.902,
    "he": "וַיֹּאמֶר אֱלֹהִים יִשְׁרְצוּ הַמַּיִם שֶׁרֶץ נֶפֶשׁ חַיָּה וְעוֹף יְעוֹפֵף עַל־הָאָרֶץ עַל־פְּנֵי רְקִיעַ הַשָּׁמָיִם",
    "english": "And God said: ‘Let the waters swarm with swarms of living creatures, and let fowl fly above the earth in the open firmament of heaven.’",
    "anchors": [
     [
      2,
-     113.5
+     98.702
     ],
     [
      7,
-     120.0
+     103.182
     ]
    ]
   },
   {
    "ref": "Genesis 1:21",
-   "t0": 127.23,
-   "t1": 146.43,
+   "t0": 109.902,
+   "t1": 130.063,
    "he": "וַיִּבְרָא אֱלֹהִים אֶת־הַתַּנִּינִם הַגְּדֹלִים וְאֵת כׇּל־נֶפֶשׁ הַחַיָּה הָרֹמֶשֶׂת אֲשֶׁר שָׁרְצוּ הַמַּיִם לְמִינֵהֶם וְאֵת כׇּל־עוֹף כָּנָף לְמִינֵהוּ וַיַּרְא אֱלֹהִים כִּי־טוֹב",
    "english": "And God created the great sea-monsters, and every living creature that creepeth, wherewith the waters swarmed, after its kind, and every winged fowl after its kind; and God saw that it was good.",
    "anchors": [
     [
      2,
-     138.75
+     121.103
     ],
     [
      13,
-     143.0
+     125.583
     ]
    ]
   },
   {
    "ref": "Genesis 1:22",
-   "t0": 146.43,
-   "t1": 161.79,
+   "t0": 130.063,
+   "t1": 141.263,
    "he": "וַיְבָרֶךְ אֹתָם אֱלֹהִים לֵאמֹר פְּרוּ וּרְבוּ וּמִלְאוּ אֶת־הַמַּיִם בַּיַּמִּים וְהָעוֹף יִרֶב בָּאָרֶץ",
    "english": "And God blessed them, saying: ‘Be fruitful, and multiply, and fill the waters in the seas, and let fowl multiply in the earth.’",
    "anchors": [
     [
      4,
-     154.11
+     134.543
     ]
    ]
   },
   {
    "ref": "Genesis 1:23",
-   "t0": 161.79,
-   "t1": 188.67,
+   "t0": 141.263,
+   "t1": 150.223,
    "he": "וַיְהִי־עֶרֶב וַיְהִי־בֹקֶר יוֹם חֲמִישִׁי",
    "english": "And there was evening and there was morning, a fifth day.",
    "anchors": [
     [
      0,
-     167.55
+     141.263
     ],
     [
      1,
-     186.75
+     147.983
     ]
    ]
   }
@@ -154,148 +161,173 @@
  "events": [
   {
    "cue": "sparks",
-   "t": 31.23
+   "t": 27.02
   },
   {
    "cue": "sun",
-   "t": 61.95
+   "t": 53.901
   },
   {
    "cue": "moon",
-   "t": 67.71
+   "t": 58.381
   },
   {
    "cue": "stars",
-   "t": 71.55
+   "t": 60.621
   },
   {
    "cue": "seasons",
-   "t": 84.99
+   "t": 71.821
   },
   {
    "cue": "evening",
-   "t": 101.5
+   "t": 85.598
   },
   {
    "cue": "morning",
-   "t": 110.0
+   "t": 94.222
   },
   {
    "cue": "glints",
-   "t": 113.5
+   "t": 98.702
   },
   {
    "cue": "birds",
-   "t": 120.0
+   "t": 103.182
   },
   {
    "cue": "swarm",
-   "t": 138.75
+   "t": 121.103
   },
   {
    "cue": "tanin",
-   "t": 138.75
+   "t": 121.103
   },
   {
    "cue": "flock",
-   "t": 143.0
+   "t": 125.583
   },
   {
    "cue": "multiply",
-   "t": 154.11
+   "t": 134.543
   },
   {
    "cue": "evening",
-   "t": 167.55
+   "t": 141.263
   },
   {
    "cue": "morning",
-   "t": 186.75
+   "t": 147.983
   },
   {
    "cue": "final",
-   "t": 248.19
+   "t": 188.304
+  },
+  {
+   "cue": "leap1",
+   "t": 201.745
+  },
+  {
+   "cue": "leap2",
+   "t": 215.185
   }
  ],
  "hits": [
   {
-   "t": 31.23,
+   "t": 27.02,
    "kind": "sparks",
-   "p": 0.85
+   "p": 0.9
   },
   {
-   "t": 61.95,
+   "t": 53.901,
    "kind": "sun",
    "p": 1.0
   },
   {
-   "t": 67.71,
+   "t": 58.381,
    "kind": "moon",
    "p": 0.6
   },
   {
-   "t": 71.55,
+   "t": 60.621,
    "kind": "stars",
    "p": 0.85
   },
   {
-   "t": 138.75,
+   "t": 80.781,
+   "kind": "pulse",
+   "p": 0.7
+  },
+  {
+   "t": 94.222,
+   "kind": "dawn",
+   "p": 0.85
+  },
+  {
+   "t": 121.103,
    "kind": "swarm",
    "p": 1.0
   },
   {
-   "t": 154.11,
+   "t": 134.543,
    "kind": "multiply",
-   "p": 0.9
+   "p": 0.8
   },
   {
-   "t": 186.75,
+   "t": 147.983,
    "kind": "dawn",
    "p": 0.9
   },
   {
-   "t": 217.47,
+   "t": 188.304,
+   "kind": "final",
+   "p": 1.0
+  },
+  {
+   "t": 195.024,
    "kind": "pulse",
    "p": 0.6
   },
   {
-   "t": 248.19,
-   "kind": "final",
-   "p": 1.0
+   "t": 201.745,
+   "kind": "pulse",
+   "p": 0.7
+  },
+  {
+   "t": 208.465,
+   "kind": "pulse",
+   "p": 0.6
+  },
+  {
+   "t": 215.185,
+   "kind": "pulse",
+   "p": 0.8
   }
  ],
  "energy": [
   [
-   0.5,
-   29.31
+   27.02,
+   74.061
   ],
   [
-   31.23,
-   60.03
+   80.781,
+   91.982
   ],
   [
-   61.95,
-   108.03
+   94.222,
+   118.862
   ],
   [
-   138.75,
-   152.19
+   121.103,
+   141.263
   ],
   [
-   154.11,
-   167.55
+   147.983,
+   183.824
   ],
   [
-   186.75,
-   215.55
-  ],
-  [
-   217.47,
-   246.27
-  ],
-  [
-   248.19,
-   275.67
+   188.304,
+   228.625
   ]
  ],
  "meaning": [
@@ -304,40 +336,40 @@
    "he": "פְּרוּ וּרְבוּ",
    "en": "Lights are hung in the sky to mark the days and the years. Then the waters swarm, birds fly, and for the first time living things are blessed: be fruitful and multiply.",
    "src": "Genesis 1:14–23",
-   "t0": 189.246,
-   "t1": 202.494
+   "t0": 150.671,
+   "t1": 163.664
   },
   {
    "label": "רֶמֶז · Remez · the hint",
    "he": "אוֹר · מְאֹרֹת",
    "en": "Day one made or, light. Day four makes me’orot, lights: the same word with a מ in front of it. Light given a home.",
    "src": "Genesis 1:3 · 1:14",
-   "t0": 204.03,
-   "t1": 219.39
+   "t0": 164.336,
+   "t1": 174.864
   },
   {
    "label": "דְּרָשׁ · Drash · the teaching",
    "he": "לְכִי וּמַעֲטִי אֶת עַצְמֵךְ",
-   "en": "The moon asked: can two kings wear one crown? She was told: go, make yourself smaller. Then she was comforted: by you the days and years are counted, and the great are called small after you. Jacob the small. David the small.",
+   "en": "The moon asked: can two kings wear one crown? She was told: go, make yourself smaller. Then she was comforted: by you the days and the years are counted.",
    "src": "Talmud · Chullin 60b",
-   "t0": 221.31,
-   "t1": 242.43
+   "t0": 175.536,
+   "t1": 187.856
   },
   {
    "label": "סוֹד · Sod · the secret",
    "he": "נֶפֶשׁ · רוּחַ · נְשָׁמָה · יְחִידָה · חַיָּה",
    "en": "On day five the word nefesh, soul, appears for the first time. The sages give the soul five names, from the breath of life to oneness.",
    "src": "Midrash · Bereshit Rabbah 14:9",
-   "t0": 248.19,
-   "t1": 263.55
+   "t0": 188.304,
+   "t1": 208.465
   }
  ],
  "meaningLabel": {
-  "t0": 188.946,
+  "t0": 150.37099999999998,
   "text": "PaRDeS · four ways to read it"
  },
  "credits": {
-  "t0": 264.126,
+  "t0": 228.625,
   "title": "Sources",
   "lines": [
    [
@@ -362,7 +394,7 @@
    ],
    [
     "Music",
-    "Kochavim · Hebrew House"
+    "Mizmor L’David (Aleph Mashup) · Hebrew House"
    ]
   ]
  }

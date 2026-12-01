@@ -461,7 +461,7 @@ function lights2(t) {   // the sparks, the stars, the sun and the moon
   if (night) {   // for signs: constellations drawn star to star, and shooting stars
     const E0 = EVS.evening[0], E1 = EVS.evening[1];
     CONST.forEach((ch, j) => {
-      const first = t < EVS.morning[0], t0 = first ? E0 + 0.6 + j * 0.75 : E1 + 1 + j * 1.8, u = clamp((t - t0) / (first ? 1.1 : 2), 0, 1); if (u <= 0) return;
+      const first = t < EVS.morning[0], t0 = (first ? E0 : E1) + 0.6 + j * 0.7, u = clamp((t - t0) / 1.1, 0, 1); if (u <= 0) return;
       const segs = ch.length - 1, upto = u * segs;
       for (let q = 0; q < segs; q++) { if (q > upto) break; const [ax, ay] = STARS[ch[q]], [bx, by] = STARS[ch[q + 1]], f = Math.min(1, upto - q), L = Math.hypot(bx - ax, by - ay);
         for (let d = 10; d < L * f; d += 11) tess(ax + (bx - ax) * d / L, ay + (by - ay) * d / L, 5, 'rgb(255,226,150)', 0.85, Math.atan2(by - ay, bx - ax)); }
@@ -485,7 +485,7 @@ function lights2(t) {   // the sparks, the stars, the sun and the moon
 function life2(t) {   // the swarming waters, the great sea creature, the birds
   if (!P2()) return;
   const [IX, IY, IW, IH] = M.scene, x0 = IX, x1 = IX + IW, sea0 = M.SEA + 22, sea1 = IY + IH - 18;
-  const mult = sm(C.multiply, C.multiply + 4 * 1.92, t);
+  const mult = sm(C.multiply, C.multiply + 16 * TL.song.beat, t);
   cx.save(); cx.beginPath(); cx.rect(IX, IY, IW, IH); cx.clip();
   if (t > C.glints && t < C.swarm + 1) for (let n = 0; n < 60; n++) {   // let the waters swarm: life glinting under the dark water
     const x = x0 + IW * hsh(n * 4.1), y = sea0 + (sea1 - sea0) * hsh(n * 6.3), a = Math.pow(Math.max(0, Math.sin(t * (1.5 + hsh(n)) + n)), 6) * sm(C.glints, C.glints + 3, t) * (1 - sm(C.swarm, C.swarm + 1, t));
@@ -501,7 +501,7 @@ function life2(t) {   // the swarming waters, the great sea creature, the birds
       [[9, 0], [0, 0], [-9, 0], [-18, 0], [-26, -7], [-26, 7]].forEach(([dx, dy], k) => tess(x + dir * dx, y + dy + (k > 2 ? w * 6 : 0), k === 0 ? 8 : 9, k === 0 ? 'rgb(255,255,255)' : col, a, 0));
     }
   }
-  for (const [tb, scale, xs] of [[C.tanin, 1, 0.36], [C.tanin + 6 * 1.92, 0.7, 0.1], [C.multiply + 1.92, 0.85, 0.3]]) {   // the first breaches in front of the camera   // the great sea creatures, breaching
+  for (const [tb, scale, xs] of [[C.tanin, 1, 0.36], [C.tanin + 24 * TL.song.beat, 0.7, 0.1], [C.multiply + 4 * TL.song.beat, 0.85, 0.3], [ev('leap1'), 0.8, 0.6], [ev('leap2'), 0.95, 0.15]]) {   // the first breaches in front of the camera   // the great sea creatures, breaching
     const s = (t - tb) / 3.4; if (s < -0.05 || s > 1.6) continue;
     const ax = IX + IW * xs, bx = ax + IW * 0.42 * scale, hgt = 380 * scale, P = q => [lerp(ax, bx, q), M.SEA + 40 - hgt * Math.sin(Math.PI * q)];
     for (let k = 0; k < 40; k++) {
@@ -662,7 +662,7 @@ function anchoredTimes(n, t0, t1, anchors) {   // each anchored word on its mome
   for (let i = 0; i < n; i++) {
     let tt;
     if (i > last[0]) tt = last[1] + (i - last[0]) * step;
-    else { let k = 0; while (k < ks.length - 1 && ks[k + 1][0] < i) k++; const [w0, a] = ks[k], [w1, b] = ks[k + 1]; tt = w1 === i ? b : a + (b - a) * (i - w0) / (w1 - w0); if (w0 === -1) tt = t0 + 0.5 + (b - t0 - 0.5) * i / Math.max(1, w1); }
+    else { let k = 0; while (k < ks.length - 1 && ks[k + 1][0] < i) k++; const [w0, a] = ks[k], [w1, b] = ks[k + 1]; tt = w1 === i ? b : w0 === -1 ? t0 + 0.5 + (b - t0 - 0.5) * i / Math.max(1, w1) : a + (b - a) * (i - w0) / (w1 - w0); }
     out.push(anchors.some(([w]) => w === i) ? tt : snap(tt, t0));
   }
   return out;
@@ -755,7 +755,7 @@ function overlay(t) {
   credits(t);
   const la = Math.max(fade(t, 0.3, 11, 1.2), fade(t, TL.credits.t0 - 1, TL.song.len + 1, 1));
   if (la > 0) { cx.save(); cx.globalAlpha = la; cx.fillStyle = DIM; spaced('Hebrew House · Bereshit', 64 * S, 70 * S, Math.round(16 * S), 'left');
-    cx.fillStyle = BONE; cx.font = `500 ${Math.round(34 * S)}px ${SERIF}`; cx.textAlign = 'left'; cx.fillText(P2() ? 'Kochavim' : 'Niggun Aleph', 64 * S, 118 * S); cx.restore(); }
+    cx.fillStyle = BONE; cx.font = `500 ${Math.round(34 * S)}px ${SERIF}`; cx.textAlign = 'left'; cx.fillText(TL.song.name || (P2() ? 'Kochavim' : 'Niggun Aleph'), 64 * S, 118 * S); cx.restore(); }
 }
 function draw(t) { world(t); cx.globalAlpha = 1; overlay(t); }
 window.ready = (async () => {
