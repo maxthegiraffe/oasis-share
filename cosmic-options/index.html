@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="Cosmic Concert · four page options">
+<meta property="og:description" content="Pick a favorite for the Dec 6 page, with the film or the poster, and hand it to your Claude.">
+<meta property="og:image" content="https://grateful.gg/cosmic-options/card.jpg">
+<meta property="og:image:width" content="1080"><meta property="og:image:height" content="1080">
+<title>Cosmic Concert Options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one column of four option cards (phone screen, name, idea, film/photo links), then the choice and feedback
+   that copy straight into Julian's Claude. Candlelight on dark wood, like the room the page is for. */
+:root {
+  --bg:#f6f1ea; --surface:#ffffff; --fg:#1c140e; --muted:#6c5f52; --line:rgba(28,20,14,.12); --accent:#8f520b; --accent-fg:#ffffff;
+  --serif:'Instrument Serif', Georgia, serif; --sans:'Manrope', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#120d0a; --surface:#1c1510; --fg:#f6efe6; --muted:#c3b5a3; --line:rgba(246,239,230,.13); --accent:#ffb44a; --accent-fg:#2a1704; color-scheme:dark; } }
+:root[data-theme="dark"] { --bg:#120d0a; --surface:#1c1510; --fg:#f6efe6; --muted:#c3b5a3; --line:rgba(246,239,230,.13); --accent:#ffb44a; --accent-fg:#2a1704; color-scheme:dark; }
+body { background:var(--bg); color:var(--fg); font:400 16px/1.55 var(--sans); }
+.wrap { max-width:1080px; margin:0 auto; padding-block:28px 64px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); display:grid; gap:28px; }
+h1 { margin:0; font:400 clamp(40px, 8vw, 68px)/1 var(--serif); letter-spacing:-.01em; text-wrap:balance; }
+.lead { margin:10px 0 0; max-width:62ch; color:var(--muted); font-size:17px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:16px; }
+.opt { display:grid; grid-template-rows:auto 1fr; background:var(--surface); border:1px solid var(--line); border-radius:20px; overflow:hidden; }
+.shot { background:#0d0907; aspect-ratio: 390 / 600; overflow:hidden; }
+.shot img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; transition:transform .5s cubic-bezier(.2,.7,.2,1); }
+.opt:hover .shot img { transform:scale(1.02); }
+.info { padding:16px; display:grid; gap:10px; align-content:start; }
+.info h2 { margin:0; font:400 30px/1 var(--serif); }
+.tag { justify-self:start; font:700 11px/1 var(--sans); letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+.info p { margin:0; color:var(--muted); font-size:14.5px; line-height:1.5; min-width:0; }
+.links { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+.links a { flex:1; min-width:0; text-align:center; padding:11px 10px; border-radius:12px; border:1px solid var(--line); text-decoration:none; color:var(--fg); font:700 14px/1 var(--sans); transition:border-color .15s, transform .12s; }
+.links a:hover { border-color:var(--accent); transform:translateY(-1px); }
+.links a.main { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+.pick { background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:20px; display:grid; gap:16px; }
+.pick h2 { margin:0; font:400 34px/1 var(--serif); }
+.choices { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; }
+.choices label, .modes label { display:flex; align-items:center; gap:10px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; font:700 15px/1.2 var(--sans); cursor:pointer; }
+.choices input, .modes input { accent-color:var(--accent); width:18px; height:18px; }
+.choices label:has(input:checked), .modes label:has(input:checked) { border-color:var(--accent); }
+.modes { display:flex; gap:8px; flex-wrap:wrap; }
+textarea { width:100%; min-height:120px; padding:12px 14px; border-radius:12px; border:1px solid var(--line); background:var(--bg); color:var(--fg); font:400 16px/1.5 var(--sans); resize:vertical; }
+textarea:focus, .links a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.copy { justify-self:start; padding:14px 22px; border:0; border-radius:14px; background:var(--accent); color:var(--accent-fg); font:800 16px/1 var(--sans); cursor:pointer; }
+.done { font:600 14px/1.4 var(--sans); color:var(--muted); }
+.notes { color:var(--muted); font-size:15px; }
+.notes summary { cursor:pointer; font:700 15px/1.4 var(--sans); color:var(--fg); }
+.notes pre { white-space:pre-wrap; overflow-x:auto; background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:14px; font:500 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--fg); }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)} body{margin:0} img{max-width:100%}</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Cosmic Concert, Sunday Dec 6</h1>
+    <p class="lead">Four ways to show the page to friends opening your link on their phone. Each one works with the film from the last concert (tap to hear it) or with your poster. Open them on your phone, pick a favorite, then copy your choice and notes into your Claude.</p>
+  </header>
+
+  <section class="grid" aria-label="The four options">
+    <article class="opt">
+      <div class="shot"><img src="shots/film-phone.jpg" alt="Film option on a phone"></div>
+      <div class="info"><span class="tag">Built, on the Oasis</span><h2>Film</h2>
+        <p>The room fills the top of the screen with its sound one tap away, then what, when, where and who. One button stays at your thumb.</p>
+        <div class="links"><a class="main" href="https://app.grateful.gg/p/cosmic-concert-dec-6-film" target="_blank" rel="noopener">With film</a><a href="https://app.grateful.gg/p/cosmic-concert-dec-6-film?photo" target="_blank" rel="noopener">With photo</a></div></div>
+    </article>
+    <article class="opt">
+      <div class="shot"><img src="shots/invitation-phone.jpg" alt="The Invitation option on a phone"></div>
+      <div class="info"><span class="tag">Design</span><h2>The Invitation</h2>
+        <p>A personal invite card from you and Constanza, with the date printed like a calendar and one answer: I'm in.</p>
+        <div class="links"><a class="main" href="options/invitation.html">With film</a><a href="options/invitation.html?photo">With photo</a></div></div>
+    </article>
+    <article class="opt">
+      <div class="shot"><img src="shots/stories-phone.jpg" alt="The Stories option on a phone"></div>
+      <div class="info"><span class="tag">Design</span><h2>Stories</h2>
+        <p>Five full-screen stories friends tap through, like WhatsApp status: the room, what happens, who plays, the night, what to bring.</p>
+        <div class="links"><a class="main" href="options/stories.html">With film</a><a href="options/stories.html?photo">With photo</a></div></div>
+    </article>
+    <article class="opt">
+      <div class="shot"><img src="shots/daylight-phone.jpg" alt="The Daylight option on a phone"></div>
+      <div class="info"><span class="tag">Design</span><h2>Daylight</h2>
+        <p>A bright, clean event page in the shape people trust for tickets: the film in a frame, a calendar tile, a ticket card.</p>
+        <div class="links"><a class="main" href="options/daylight.html">With film</a><a href="options/daylight.html?photo">With photo</a></div></div>
+    </article>
+  </section>
+
+  <section class="pick" aria-labelledby="pick-h">
+    <h2 id="pick-h">Your pick</h2>
+    <div class="choices" role="radiogroup" aria-label="Option">
+      <label><input type="radio" name="opt" id="opt-film" value="Film" checked> Film</label>
+      <label><input type="radio" name="opt" id="opt-invitation" value="The Invitation"> The Invitation</label>
+      <label><input type="radio" name="opt" id="opt-stories" value="Stories"> Stories</label>
+      <label><input type="radio" name="opt" id="opt-daylight" value="Daylight"> Daylight</label>
+    </div>
+    <div class="modes" role="radiogroup" aria-label="Film or photo">
+      <label><input type="radio" name="mode" id="mode-film" value="with the film" checked> With the film</label>
+      <label><input type="radio" name="mode" id="mode-photo" value="with my poster instead of the film"> With my poster</label>
+    </div>
+    <label for="notes" style="font:700 15px/1.3 var(--sans)">What would you change?</label>
+    <textarea id="notes" placeholder="Words, photos, colours, what to move, what to cut"></textarea>
+    <button class="copy" type="button" id="copy">Copy for my Claude</button>
+    <p class="done" id="done" aria-live="polite">Paste it into your Claude. It builds your pick and puts it live on the Oasis.</p>
+    <details class="notes"><summary>What gets copied</summary><pre id="out"></pre></details>
+  </section>
+</div>
+
+<script>
+const OPTION_STEPS = {
+  'Film': 'Film is already a Studio layout on the Oasis. Through the Oasis connector (app.grateful.gg/claude), on event "cosmic-concert-dec-6": update_style with layout "film" (and film true or false for the film or the poster). Change words and photos with update_page, update_section and set_photo. The preview copy "cosmic-concert-dec-6-film" has the proposed words (the line under the title, the portraits on the four bios); bring over what I keep. Ask me before removing anything from the live page.',
+  'The Invitation': 'This design is not on the Oasis yet. Build it as a new Studio layout in maxthegiraffe/oasis, the way the Film layout was built (PRs #1920 and #1923): a new <Name>Landing.jsx in src/components/fallevents, its name in STUDIO_LAYOUTS (base44/shared/studioPages.ts and src/components/fallevents/studio/studioData.js), its route in FallEventLanding.jsx, and a layout note for Gigi in base44/shared/pageGigi.ts. Keep the Oasis checkout (FallEventCheckout) and keep every word and photo as page data so Gigi can still edit it. Preview on a dev server with /p/cosmic-concert-dec-6?fixture=<name> (a copy of the page row in dev-fixtures/). Open a pull request and merge it to main yourself (my GitHub account Juleme can merge without review); main ships to app.grateful.gg in about five minutes. Then switch the page with update_style layout.',
+};
+OPTION_STEPS['Stories'] = OPTION_STEPS['The Invitation'];
+OPTION_STEPS['Daylight'] = OPTION_STEPS['The Invitation'];
+const LINKS = { 'Film': 'https://app.grateful.gg/p/cosmic-concert-dec-6-film', 'The Invitation': 'the Invitation design on this page', 'Stories': 'the Stories design on this page', 'Daylight': 'the Daylight design on this page' };
+function text() {
+  const opt = document.querySelector('input[name=opt]:checked').value;
+  const mode = document.querySelector('input[name=mode]:checked').value;
+  const notes = document.getElementById('notes').value.trim();
+  return [
+    `I'm Julian, a host of Cosmic Concert (Sunday, December 6, https://app.grateful.gg/p/cosmic-concert-dec-6). Max and Claude made four page options and I pick ${opt}, ${mode} (${LINKS[opt]}).`,
+    notes ? `My changes: ${notes}` : 'No changes beyond the design as it is.',
+    `How to put it live: ${OPTION_STEPS[opt]}`,
+    'Check the page on a phone (390x844 and 375x667) and a laptop (1280x720 and 1440x900): the button to save a spot stays on the first screen. Then show me the live page.',
+  ].join('\n\n');
+}
+function paint() { document.getElementById('out').textContent = text(); }
+document.querySelectorAll('input, textarea').forEach((el) => el.addEventListener('input', paint));
+document.getElementById('copy').addEventListener('click', () => {
+  const t = text(); const done = document.getElementById('done');
+  const fallback = () => { const pre = document.getElementById('out'); pre.closest('details').open = true; const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); done.textContent = 'Selected below: copy it and paste it into your Claude.'; };
+  try { navigator.clipboard.writeText(t).then(() => { done.textContent = 'Copied. Paste it into your Claude.'; }, fallback); } catch (e) { fallback(); }
+});
+paint();
+</script>
+
+</body>
+</html>

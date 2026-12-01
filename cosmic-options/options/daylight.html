@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cosmic Concert · Daylight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Daylight. Read in daylight, on the way somewhere: a clean, bright event page in the shape people already trust for
+   tickets (the film in a rounded frame, a calendar tile, a ticket card), so nothing gets between a friend and yes.
+   White paper, near-black ink, one deep teal for the action. */
+:root { --paper:#fbfbf9; --tile:#f1f1ed; --ink:#17181a; --ink2:#5b5d61; --rule:#e4e4df; --teal:#0d6e6a; --teal2:#0a5754; --vh:1svh; --sans:'Onest', system-ui, sans-serif; color-scheme:light; }
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--paper); color:var(--ink); font:400 16px/1.55 var(--sans); -webkit-font-smoothing:antialiased; }
+::selection { background:var(--teal); color:#fff; }
+a { color:inherit; } button { font:inherit; color:inherit; cursor:pointer; }
+:focus-visible { outline:2px solid var(--teal); outline-offset:3px; border-radius:6px; }
+.page { max-width:1080px; margin:0 auto; padding:14px max(16px, env(safe-area-inset-right)) 120px max(16px, env(safe-area-inset-left)); display:grid; gap:20px; }
+.film { position:relative; aspect-ratio: 4 / 3.4; border-radius:20px; overflow:hidden; background:#111; }
+.film video { width:100%; height:100%; object-fit:cover; object-position:50% 45%; display:block; }
+.listen { position:absolute; z-index:2; left:12px; top:12px; display:inline-flex; align-items:center; gap:10px; height:44px; padding:0 16px 0 6px; border:0; border-radius:999px; background:#fff; color:var(--ink); font:700 14px/1 var(--sans); box-shadow:0 6px 16px -8px rgba(0,0,0,.4); }
+.listen svg { width:32px; height:32px; }
+h1 { margin:0; font:800 clamp(36px, 9.5vw, 60px)/1 var(--sans); letter-spacing:-.04em; }
+.what { margin:8px 0 0; font:400 17px/1.5 var(--sans); color:var(--ink2); max-width:44ch; }
+.facts { display:grid; gap:12px; margin:0; padding:0; list-style:none; }
+.facts li { display:grid; grid-template-columns:48px 1fr; gap:14px; align-items:center; }
+.tile { width:48px; height:48px; border-radius:12px; background:var(--tile); display:grid; place-items:center; text-align:center; }
+.tile.cal { border:1px solid var(--rule); background:#fff; overflow:hidden; display:block; }
+.tile.cal span { display:block; font:700 9px/1 var(--sans); letter-spacing:.12em; padding:5px 0 3px; background:var(--tile); color:var(--ink2); }
+.tile.cal b { display:block; font:800 20px/1 var(--sans); padding-top:4px; }
+.tile svg { width:22px; height:22px; fill:none; stroke:var(--ink); stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.facts b { display:block; font:700 16px/1.3 var(--sans); } .facts span { font:400 14px/1.3 var(--sans); color:var(--ink2); }
+.hosts { display:flex; align-items:center; gap:10px; padding-top:4px; border-top:1px solid var(--rule); padding-top:16px; }
+.hosts .faces { display:flex; } .hosts img { width:30px; height:30px; border-radius:50%; object-fit:cover; border:2px solid var(--paper); margin-left:-8px; } .hosts img:first-child { margin-left:0; }
+.hosts p { margin:0; font:500 14px/1.3 var(--sans); color:var(--ink2); } .hosts b { color:var(--ink); }
+.ticket { border:1px solid var(--rule); border-radius:18px; background:#fff; padding:16px; display:grid; gap:12px; box-shadow:0 18px 40px -30px rgba(0,0,0,.35); }
+.ticket-top { display:flex; justify-content:space-between; align-items:baseline; } .ticket-top b { font:800 20px/1 var(--sans); } .ticket-top span { font:500 13px/1 var(--sans); color:var(--ink2); }
+.picks { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .picks button { height:48px; border-radius:12px; border:1px solid var(--rule); background:var(--paper); font:700 16px/1 var(--sans); transition:border-color .15s, background .15s; }
+.picks button:hover { border-color:var(--ink2); } .picks button[aria-pressed="true"] { border-color:var(--ink); background:var(--ink); color:#fff; }
+.go { height:54px; border:0; border-radius:14px; background:var(--teal); color:#fff; font:700 17px/1 var(--sans); transition:background .15s, transform .12s; }
+.go:hover { background:var(--teal2); } .go:active { transform:translateY(1px); }
+.fine { margin:0; font:400 13px/1.4 var(--sans); color:var(--ink2); text-align:center; }
+.sec { display:grid; gap:12px; padding-top:28px; border-top:1px solid var(--rule); }
+.sec h2 { margin:0; font:800 24px/1.15 var(--sans); letter-spacing:-.02em; }
+.sec p { margin:0; color:var(--ink2); line-height:1.65; max-width:62ch; }
+.flow { list-style:none; margin:0; padding:0; } .flow li { display:grid; grid-template-columns:64px 1fr; gap:12px; padding:12px 0; border-top:1px solid var(--rule); }
+.flow li:first-child { border-top:0; } .flow b { font:700 15px/1.4 var(--sans); font-variant-numeric:tabular-nums; } .flow span { color:var(--ink); }
+.who { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; } .who div { display:grid; gap:8px; } .who img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:14px; }
+.who b { font:700 15px/1.25 var(--sans); } .who span { display:block; font:400 13px/1.3 var(--sans); color:var(--ink2); }
+.bar { position:fixed; left:0; right:0; bottom:0; z-index:10; padding:10px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background:rgba(251,251,249,.94); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-top:1px solid var(--rule); display:flex; gap:12px; align-items:center; }
+.bar p { margin:0; flex:1; font:500 13px/1.25 var(--sans); color:var(--ink2); } .bar p b { display:block; color:var(--ink); font-size:16px; }
+.bar .go { flex:none; padding:0 26px; height:50px; }
+@media (min-width: 960px) {
+  .page { grid-template-columns: minmax(0, 1fr) 400px; gap:28px 48px; padding-top:40px; align-items:start; }
+  .film { grid-column:1; aspect-ratio: 4 / 3; }
+  .side { grid-column:2; grid-row:1 / span 3; position:sticky; top:24px; display:grid; gap:20px; }
+  .main { grid-column:1; }
+  .bar { display:none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="film">
+    <video id="film" src="img/room.mp4" poster="img/room-poster.jpg" autoplay muted loop playsinline aria-label="The last Cosmic Concert: harp, saxophone and chimes by candlelight"></video>
+    <button class="listen" id="listen" type="button" aria-pressed="false" data-sound><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#0d6e6a"/><path d="M13 10v12l10-6z" fill="#fff"/></svg><span id="lw">Hear the last one</span></button>
+  </div>
+  <aside class="side">
+    <div><h1>Cosmic Concert</h1><p class="what">Live harp, cello, saxophone and voice, played around you while you lie down in candlelight.</p></div>
+    <ul class="facts">
+      <li><div class="tile cal"><span>DEC</span><b>6</b></div><div><b>Sunday, December 6</b><span>Doors 5:30 PM · until 8 PM</span></div></li>
+      <li><div class="tile"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></div><div><b>235 Hill St</b><span>Santa Monica · <a href="#">Open in Maps</a></span></div></li>
+    </ul>
+    <div class="ticket" id="tickets">
+      <div class="ticket-top"><b>Pay what feels right</b><span>per person</span></div>
+      <div class="picks"><button type="button" aria-pressed="false" data-p="36">$36</button><button type="button" aria-pressed="true" data-p="72">$72</button><button type="button" aria-pressed="false" data-p="108">$108</button></div>
+      <button class="go" type="button" id="first">Save my spot · $72</button>
+      <p class="fine">Apple Pay or card. Space is limited.</p>
+    </div>
+    <div class="hosts"><div class="faces"><img src="img/julian.jpg" alt=""><img src="img/constanza.jpg" alt=""></div><p>Hosted by <b>Julian</b> and <b>Constanza</b></p></div>
+  </aside>
+  <main class="main">
+    <section class="sec"><h2>About</h2><p>This is not your regular sound bath. World-class musicians and wonderful facilitators, working together to create a deep, memorable journey of rest and restoration.</p></section>
+    <section class="sec"><h2>Schedule</h2><ol class="flow"><li><b>5:30</b><span>Doors. They close at 6, so come early.</span></li><li><b>6:00</b><span>The sound journey</span></li><li><b>7:30</b><span>Integration and departure, until 8</span></li></ol></section>
+    <section class="sec"><h2>Musicians</h2><div class="who">
+      <div><img src="img/constanza.jpg" alt=""><b>Constanza Palavecino<span>Voice, harp, crystal bowls</span></b></div>
+      <div><img src="img/aaron.jpg" alt=""><b>Aaron Sinclair<span>Cello</span></b></div>
+      <div><img src="img/matthew.jpg" alt=""><b>Matthew McVeigh<span>Saxophone, piano</span></b></div>
+      <div><img src="img/julian.jpg" alt=""><b>Julian Melcer<span>Medicine music</span></b></div></div></section>
+    <section class="sec"><h2>What to bring</h2><p>A mat, a blanket, a pillow, something over your eyes, a water bottle and warm layers.</p></section>
+  </main>
+</div>
+<div class="bar"><p>Sun, Dec 6 · 5:30 PM<b>$36 to $108</b></p><button class="go" type="button" onclick="document.getElementById('tickets').scrollIntoView({behavior:'smooth',block:'center'})">Save my spot</button></div>
+<script>
+const f=document.getElementById('film'), l=document.getElementById('listen'), lw=document.getElementById('lw');
+l.onclick=()=>{const on=l.getAttribute('aria-pressed')!=='true'; f.muted=!on; if(on){f.currentTime=0;f.play().catch(()=>{});} l.setAttribute('aria-pressed',String(on)); lw.textContent=on?'Sound on':'Hear the last one';};
+document.querySelectorAll('.picks button').forEach((b)=>b.onclick=()=>{document.querySelectorAll('.picks button').forEach((x)=>x.setAttribute('aria-pressed',String(x===b))); document.getElementById('first').textContent=`Save my spot · $${b.dataset.p}`;});
+</script>
+<script src="mode.js"></script>
+</body>
+</html>
