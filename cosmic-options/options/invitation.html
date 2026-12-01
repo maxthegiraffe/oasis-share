@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cosmic Concert · The Invitation</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -88,7 +88,7 @@ h1 { margin:0; font:400 clamp(38px, 10.5vw, 58px)/.98 var(--disp); letter-spacin
         <p class="what">Live harp, cello, saxophone and voice, played around you while you lie down in candlelight.</p>
         <ul class="meta">
           <li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Doors 5:30 PM · until 8 PM</li>
-          <li><svg viewBox="0 0 24 24"><path d="M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>235 Hill St, Santa Monica</li>
+          <li><svg viewBox="0 0 24 24"><path d="M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><a href="https://www.google.com/maps/search/?api=1&query=235+Hill+St%2C+Santa+Monica%2C+CA" target="_blank" rel="noopener" style="color:inherit">235 Hill St, Santa Monica</a></li>
         </ul>
       </div>
     </article>
@@ -108,7 +108,7 @@ h1 { margin:0; font:400 clamp(38px, 10.5vw, 58px)/.98 var(--disp); letter-spacin
 <div class="scrim" data-close></div>
 <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="st"><h3 id="st">You're in</h3><p>Pay what feels right. Every seat is the same.</p>
   <div class="picks"><button type="button" aria-pressed="false" data-p="36">$36</button><button type="button" aria-pressed="true" data-p="72">$72</button><button type="button" aria-pressed="false" data-p="108">$108</button></div>
-  <button class="pay" type="button" id="pay">Pay $72 with Apple Pay</button><button class="card2" type="button">Pay with card</button></div>
+  <button class="pay" type="button" id="pay" data-preview-pay>Pay $72 with Apple Pay</button><button class="card2" type="button" data-preview-pay>Pay with card</button></div>
 <script>
 const f=document.getElementById('film'), l=document.getElementById('listen'), lw=document.getElementById('lw');
 l.onclick=()=>{const on=l.getAttribute('aria-pressed')!=='true'; f.muted=!on; if(on){f.currentTime=0;f.play().catch(()=>{});} l.setAttribute('aria-pressed',String(on)); lw.textContent=on?'Sound on':'Hear the last one';};

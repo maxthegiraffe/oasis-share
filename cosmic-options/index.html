@@ -24,19 +24,22 @@ body { background:var(--bg); color:var(--fg); font:400 16px/1.55 var(--sans); }
 .wrap { max-width:1080px; margin:0 auto; padding-block:28px 64px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); display:grid; gap:28px; }
 h1 { margin:0; font:400 clamp(40px, 8vw, 68px)/1 var(--serif); letter-spacing:-.01em; text-wrap:balance; }
 .lead { margin:10px 0 0; max-width:62ch; color:var(--muted); font-size:17px; }
-.grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:16px; }
-.opt { display:grid; grid-template-rows:auto 1fr; background:var(--surface); border:1px solid var(--line); border-radius:20px; overflow:hidden; }
-.shot { background:#0d0907; aspect-ratio: 390 / 600; overflow:hidden; }
-.shot img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; transition:transform .5s cubic-bezier(.2,.7,.2,1); }
-.opt:hover .shot img { transform:scale(1.02); }
-.info { padding:16px; display:grid; gap:10px; align-content:start; }
-.info h2 { margin:0; font:400 30px/1 var(--serif); }
+.grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px; }
+.opt { display:grid; gap:12px; align-content:start; background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:16px; min-width:0; }
+.info { display:grid; gap:6px; }
+.info h2 { margin:0; font:400 32px/1 var(--serif); }
 .tag { justify-self:start; font:700 11px/1 var(--sans); letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
-.info p { margin:0; color:var(--muted); font-size:14.5px; line-height:1.5; min-width:0; }
-.links { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
-.links a { flex:1; min-width:0; text-align:center; padding:11px 10px; border-radius:12px; border:1px solid var(--line); text-decoration:none; color:var(--fg); font:700 14px/1 var(--sans); transition:border-color .15s, transform .12s; }
-.links a:hover { border-color:var(--accent); transform:translateY(-1px); }
-.links a.main { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+.info p { margin:0; color:var(--muted); font-size:14.5px; line-height:1.5; }
+/* a live phone: the page itself at 390 wide, scaled to the card; scroll it right here */
+.phone { position:relative; width:100%; height:var(--ph, 600px); border-radius:26px; overflow:hidden; background:#0d0907; border:6px solid #0d0907; box-shadow:0 18px 40px -28px rgba(0,0,0,.6); }
+.phone iframe { position:absolute; top:0; left:0; width:390px; height:760px; border:0; transform-origin:0 0; transform:scale(var(--sc, 1)); background:#0d0907; }
+.ctl { display:flex; gap:8px; align-items:center; }
+.seg { display:flex; padding:3px; border-radius:999px; border:1px solid var(--line); }
+.seg button { border:0; background:none; color:var(--fg); font:700 14px/1 var(--sans); padding:10px 14px; border-radius:999px; cursor:pointer; }
+.seg button[aria-pressed="true"] { background:var(--fg); color:var(--bg); }
+.full { flex:1; text-align:center; padding:12px 12px; border-radius:12px; background:var(--accent); color:var(--accent-fg); text-decoration:none; font:800 14px/1 var(--sans); }
+.full:active { transform:translateY(1px); }
+.live { justify-self:start; font:700 14px/1.3 var(--sans); color:var(--accent); text-underline-offset:3px; }
 .pick { background:var(--surface); border:1px solid var(--line); border-radius:22px; padding:20px; display:grid; gap:16px; }
 .pick h2 { margin:0; font:400 34px/1 var(--serif); }
 .choices { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; }
@@ -60,33 +63,42 @@ textarea:focus, .links a:focus-visible, button:focus-visible { outline:2px solid
 <div class="wrap">
   <header>
     <h1>Cosmic Concert, Sunday Dec 6</h1>
-    <p class="lead">Four ways to show the page to friends opening your link on their phone. Each one works with the film from the last concert (tap to hear it) or with your poster. Open them on your phone, pick a favorite, then copy your choice and notes into your Claude.</p>
+    <p class="lead">Four ways to show the page to friends opening your link on their phone. Each one works with the film from the last concert (tap to hear it) or with your poster. Scroll each one right here, switch between film and photo, or open it full screen. Then pick a favorite and copy your choice and notes into your Claude.</p>
   </header>
 
   <section class="grid" aria-label="The four options">
-    <article class="opt">
-      <div class="shot"><img src="shots/film-phone.jpg" alt="Film option on a phone"></div>
-      <div class="info"><span class="tag">Built, on the Oasis</span><h2>Film</h2>
-        <p>The room fills the top of the screen with its sound one tap away, then what, when, where and who. One button stays at your thumb.</p>
-        <div class="links"><a class="main" href="https://app.grateful.gg/p/cosmic-concert-dec-6-film" target="_blank" rel="noopener">With film</a><a href="https://app.grateful.gg/p/cosmic-concert-dec-6-film?photo" target="_blank" rel="noopener">With photo</a></div></div>
+    <article class="opt" data-url="options/film.html">
+      <div class="info"><span class="tag">Built, on the Oasis</span><h2>Film</h2><p>The room fills the top of the screen with its sound one tap away, then what, when, where and who. One button stays at your thumb.</p></div>
+      <div class="phone"><iframe title="Film, live preview" src="options/film.html" loading="lazy"></iframe></div>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Film or photo"><button type="button" data-m="film" aria-pressed="true">Film</button><button type="button" data-m="photo" aria-pressed="false">Photo</button></div>
+        <a class="full" href="options/film.html">Open full screen</a>
+      </div>
+      <a class="live" href="https://app.grateful.gg/p/cosmic-concert-dec-6-film" target="_blank" rel="noopener">See it live on the Oasis →</a>
     </article>
-    <article class="opt">
-      <div class="shot"><img src="shots/invitation-phone.jpg" alt="The Invitation option on a phone"></div>
-      <div class="info"><span class="tag">Design</span><h2>The Invitation</h2>
-        <p>A personal invite card from you and Constanza, with the date printed like a calendar and one answer: I'm in.</p>
-        <div class="links"><a class="main" href="options/invitation.html">With film</a><a href="options/invitation.html?photo">With photo</a></div></div>
+    <article class="opt" data-url="options/invitation.html">
+      <div class="info"><span class="tag">Design</span><h2>The Invitation</h2><p>A personal invite card from you and Constanza, with the date printed like a calendar and one answer: I'm in.</p></div>
+      <div class="phone"><iframe title="The Invitation, live preview" src="options/invitation.html" loading="lazy"></iframe></div>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Film or photo"><button type="button" data-m="film" aria-pressed="true">Film</button><button type="button" data-m="photo" aria-pressed="false">Photo</button></div>
+        <a class="full" href="options/invitation.html">Open full screen</a>
+      </div>
     </article>
-    <article class="opt">
-      <div class="shot"><img src="shots/stories-phone.jpg" alt="The Stories option on a phone"></div>
-      <div class="info"><span class="tag">Design</span><h2>Stories</h2>
-        <p>Five full-screen stories friends tap through, like WhatsApp status: the room, what happens, who plays, the night, what to bring.</p>
-        <div class="links"><a class="main" href="options/stories.html">With film</a><a href="options/stories.html?photo">With photo</a></div></div>
+    <article class="opt" data-url="options/stories.html">
+      <div class="info"><span class="tag">Design</span><h2>Stories</h2><p>Five full-screen stories friends swipe up through, like WhatsApp status: the room, what happens, who plays, the night, what to bring.</p></div>
+      <div class="phone"><iframe title="Stories, live preview" src="options/stories.html" loading="lazy"></iframe></div>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Film or photo"><button type="button" data-m="film" aria-pressed="true">Film</button><button type="button" data-m="photo" aria-pressed="false">Photo</button></div>
+        <a class="full" href="options/stories.html">Open full screen</a>
+      </div>
     </article>
-    <article class="opt">
-      <div class="shot"><img src="shots/daylight-phone.jpg" alt="The Daylight option on a phone"></div>
-      <div class="info"><span class="tag">Design</span><h2>Daylight</h2>
-        <p>A bright, clean event page in the shape people trust for tickets: the film in a frame, a calendar tile, a ticket card.</p>
-        <div class="links"><a class="main" href="options/daylight.html">With film</a><a href="options/daylight.html?photo">With photo</a></div></div>
+    <article class="opt" data-url="options/daylight.html">
+      <div class="info"><span class="tag">Design</span><h2>Daylight</h2><p>A bright, clean event page in the shape people trust for tickets: the film in a frame, a calendar tile, a ticket card.</p></div>
+      <div class="phone"><iframe title="Daylight, live preview" src="options/daylight.html" loading="lazy"></iframe></div>
+      <div class="ctl">
+        <div class="seg" role="group" aria-label="Film or photo"><button type="button" data-m="film" aria-pressed="true">Film</button><button type="button" data-m="photo" aria-pressed="false">Photo</button></div>
+        <a class="full" href="options/daylight.html">Open full screen</a>
+      </div>
     </article>
   </section>
 
@@ -137,6 +149,24 @@ document.getElementById('copy').addEventListener('click', () => {
   try { navigator.clipboard.writeText(t).then(() => { done.textContent = 'Copied. Paste it into your Claude.'; }, fallback); } catch (e) { fallback(); }
 });
 paint();
+// each live phone: the 390-wide page scaled to its card, 760 tall
+function fit() {
+  document.querySelectorAll('.phone').forEach((ph) => {
+    const sc = Math.min(1, ph.clientWidth / 390);
+    ph.style.setProperty('--sc', sc);
+    ph.style.setProperty('--ph', `${Math.round(760 * sc) + 12}px`);
+  });
+}
+fit(); addEventListener('resize', fit);
+document.querySelectorAll('.opt').forEach((card) => {
+  const url = card.dataset.url, frame = card.querySelector('iframe'), full = card.querySelector('.full');
+  card.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+    const photo = b.dataset.m === 'photo';
+    card.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    const u = photo ? `${url}?photo` : url;
+    frame.src = u; full.href = u;
+  }));
+});
 </script>
 
 </body>

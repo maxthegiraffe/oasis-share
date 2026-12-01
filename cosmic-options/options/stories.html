@@ -6,32 +6,28 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
 <style>
-/* Stories. Friends arrive from WhatsApp, where they already tap through status updates, so the page is five full-screen
-   stories they tap through in under a minute: the room with its sound, what happens, who plays, the evening, what to
-   bring. The button to save a spot sits under every story. Heavy grotesk, white on the film, warm yellow for the one action. */
-:root { --night:#0b0908; --white:#ffffff; --soft:rgba(255,255,255,.82); --sun:#ffd23f; --sun2:#ffbf1f; --vh:1svh; --sans:'Bricolage Grotesque', system-ui, sans-serif; color-scheme:dark; }
+/* Stories. Friends arrive from WhatsApp, where they already move through stories, so the page is five full-screen
+   stories they swipe up through: the room with its sound, what happens, who plays, the evening, what to bring. Each
+   story snaps into place; the bars at the top show where you are; the button to save a spot stays at the bottom.
+   Heavy grotesk, white on the film, warm yellow for the one action. */
+:root { --night:#0b0908; --white:#ffffff; --soft:rgba(255,255,255,.84); --sun:#ffd23f; --sun2:#ffbf1f; --vh:1svh; --sans:'Bricolage Grotesque', system-ui, sans-serif; color-scheme:dark; }
 * { box-sizing:border-box; }
 html, body { margin:0; height:100%; background:var(--night); color:var(--white); font:500 16px/1.4 var(--sans); -webkit-font-smoothing:antialiased; overflow:hidden; }
 button { font:inherit; color:inherit; cursor:pointer; }
+a { color:inherit; }
 :focus-visible { outline:2px solid var(--sun); outline-offset:3px; border-radius:6px; }
-.stage { position:relative; height:calc(100 * var(--vh)); max-width:520px; margin:0 auto; overflow:hidden; background:#000; }
-.bars { position:absolute; top:max(10px, env(safe-area-inset-top)); left:10px; right:128px; z-index:6; display:flex; gap:4px; }
-.bars i { flex:1; height:3px; border-radius:3px; background:rgba(255,255,255,.35); overflow:hidden; }
-.bars i b { display:block; height:100%; width:0; background:#fff; }
-.bars i.done b { width:100%; } .bars i.on b { animation:fill 7s linear forwards; }
-@keyframes fill { to { width:100%; } }
-.who-bar { position:absolute; top:calc(max(10px, env(safe-area-inset-top)) + 12px); left:12px; right:12px; z-index:6; display:none; align-items:center; gap:8px; font:700 13px/1 var(--sans); }
-.who-bar img { width:28px; height:28px; border-radius:50%; object-fit:cover; border:1.5px solid #fff; }
-.who-bar span { opacity:.8; font-weight:500; }
-.slide { position:absolute; inset:0; display:none; }
-.slide.on { display:block; }
-.slide video, .slide > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.stage { position:relative; height:calc(100 * var(--vh) - var(--toolbar, 0px)); max-width:520px; margin:0 auto; overflow:hidden; background:#000; }
+.feed { position:absolute; inset:0; overflow-y:auto; scroll-snap-type:y mandatory; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+.feed::-webkit-scrollbar { display:none; }
+.slide { position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always; overflow:hidden; }
+.slide video, .slide > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 45%; }
 .shade { position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 45%, rgba(0,0,0,.82) 100%); }
-.txt { position:absolute; left:18px; right:18px; bottom:calc(112px + env(safe-area-inset-bottom)); z-index:5; display:grid; gap:10px; pointer-events:none; }
-.txt button { pointer-events:auto; }
-.txt.top { top:calc(max(10px, env(safe-area-inset-top)) + 50px); bottom:auto; }
 .shade.top { background:linear-gradient(180deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.35) 34%, rgba(0,0,0,0) 52%, rgba(0,0,0,0) 82%, rgba(0,0,0,.55) 100%); }
-.slide video { object-position:50% 45%; }
+.bars { position:absolute; top:10px; left:10px; right:10px; z-index:6; display:flex; gap:4px; pointer-events:none; }
+.bars i { flex:1; height:3px; border-radius:3px; background:rgba(255,255,255,.35); transition:background .3s; }
+.bars i.on { background:#fff; }
+.txt { position:absolute; left:18px; right:18px; bottom:calc(112px + env(safe-area-inset-bottom)); z-index:5; display:grid; gap:10px; }
+.txt.top { top:34px; bottom:auto; }
 h1, h2 { margin:0; font:800 clamp(40px, 12vw, 64px)/.92 var(--sans); letter-spacing:-.035em; }
 h2 { font-size:clamp(34px, 10vw, 54px); }
 .hl { background:var(--sun); color:#111; padding:0 .12em; border-radius:6px; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
@@ -39,8 +35,10 @@ h2 { font-size:clamp(34px, 10vw, 54px); }
 .chips { display:flex; flex-wrap:wrap; gap:6px; } .chips span { padding:7px 11px; border-radius:999px; background:rgba(255,255,255,.16); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); font:700 14px/1 var(--sans); }
 .sound { justify-self:start; display:inline-flex; align-items:center; gap:8px; height:42px; padding:0 14px 0 8px; border:0; border-radius:999px; background:rgba(255,255,255,.18); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); font:700 14px/1 var(--sans); }
 .sound svg { width:26px; height:26px; }
+.cue { position:absolute; left:0; right:0; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:5; margin:0; text-align:center; font:700 13px/1 var(--sans); color:var(--soft); animation:cue 2.4s ease-in-out infinite; }
+@keyframes cue { 0%,100% { transform:translateY(0); opacity:.7; } 50% { transform:translateY(-6px); opacity:1; } }
 .plain { position:absolute; inset:0; background:radial-gradient(90% 60% at 50% 30%, #2a2013, var(--night)); }
-.grid4 { position:absolute; left:14px; right:14px; top:calc(max(10px, env(safe-area-inset-top)) + 56px); display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.grid4 { position:absolute; left:14px; right:14px; top:30px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .grid4 figure { margin:0; position:relative; border-radius:16px; overflow:hidden; aspect-ratio:4/5; }
 .grid4 img { width:100%; height:100%; object-fit:cover; }
 .grid4 figcaption { position:absolute; left:0; right:0; bottom:0; padding:30px 10px 9px; background:linear-gradient(180deg, transparent, rgba(0,0,0,.8)); font:800 15px/1.1 var(--sans); }
@@ -48,14 +46,13 @@ h2 { font-size:clamp(34px, 10vw, 54px); }
 .times { display:grid; gap:14px; } .times div { display:grid; grid-template-columns:96px 1fr; align-items:baseline; gap:10px; }
 .times b { font:800 40px/1 var(--sans); letter-spacing:-.03em; color:var(--sun); } .times span { font:700 19px/1.2 var(--sans); }
 .list { display:flex; flex-wrap:wrap; gap:8px; } .list span { padding:9px 13px; border-radius:12px; background:rgba(255,255,255,.12); font:700 16px/1 var(--sans); }
-.tap { position:absolute; top:70px; bottom:110px; z-index:4; width:34%; border:0; background:transparent; }
-.tap.prev { left:0; } .tap.next { right:0; width:66%; }
 .dock { position:absolute; left:0; right:0; bottom:0; z-index:7; padding:12px 14px max(14px, env(safe-area-inset-bottom)); display:flex; gap:10px; align-items:center; background:linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,.65) 40%); }
 .dock .p { flex:none; font:700 13px/1.2 var(--sans); color:var(--soft); } .dock .p b { display:block; color:#fff; font-size:16px; }
 .save { flex:1; height:56px; border:0; border-radius:999px; background:linear-gradient(180deg, var(--sun), var(--sun2)); color:#111; font:800 17px/1 var(--sans); transition:transform .12s; }
 .save:active { transform:scale(.98); }
-.sheet { position:absolute; inset:auto 0 0 0; z-index:9; padding:14px 18px max(22px, env(safe-area-inset-bottom)); background:#16120e; border-radius:24px 24px 0 0; transform:translateY(105%); transition:transform .35s cubic-bezier(.2,.8,.2,1); }
-.open .sheet { transform:none; }
+.sheet { position:absolute; inset:auto 0 0 0; z-index:9; padding:14px 18px max(22px, env(safe-area-inset-bottom)); background:#16120e; border-radius:24px 24px 0 0; transform:translateY(105%); visibility:hidden; transition:transform .35s cubic-bezier(.2,.8,.2,1), visibility 0s .35s; }
+.open .sheet { transform:none; visibility:visible; transition:transform .35s cubic-bezier(.2,.8,.2,1); }
+.scrim { position:absolute; inset:0; z-index:8; background:rgba(0,0,0,.5); opacity:0; pointer-events:none; transition:opacity .25s; } .open .scrim { opacity:1; pointer-events:auto; }
 .sheet h3 { margin:4px 0 12px; font:800 30px/1 var(--sans); letter-spacing:-.02em; }
 .picks { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } .picks button { height:54px; border-radius:14px; border:1.5px solid rgba(255,255,255,.2); background:none; font:800 18px/1 var(--sans); }
 .picks button[aria-pressed="true"] { background:#fff; color:#111; border-color:#fff; }
@@ -63,67 +60,70 @@ h2 { font-size:clamp(34px, 10vw, 54px); }
 @media (min-width: 900px) {
   body { display:grid; place-items:center; } .stage { height:min(860px, calc(100 * var(--vh) - 40px)); width:min(484px, 54vh); border-radius:28px; }
 }
-@media (prefers-reduced-motion: reduce) { .bars i.on b { animation:none; width:100%; } * { transition:none !important; } }
+@media (prefers-reduced-motion: reduce) { .cue { animation:none; } * { transition:none !important; } }
 </style>
 </head>
 <body>
 <div class="stage" id="stage">
-  <div class="bars" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
-  <div class="who-bar"><img src="img/julian.jpg" alt=""><b>Cosmic Concert</b><span>Sun, Dec 6</span></div>
-
-  <section class="slide on" aria-label="1 of 5">
-    <video id="film" src="img/room.mp4" poster="img/room-poster.jpg" autoplay muted loop playsinline aria-label="The last Cosmic Concert: harp, saxophone and chimes by candlelight"></video>
-    <div class="shade top"></div>
-    <div class="txt top">
-      <button class="sound" id="sound" type="button" aria-pressed="false" data-sound><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="13" fill="#ffd23f"/><path d="M10 8v10l8-5z" fill="#111"/></svg><span id="sw">Hear the last one</span></button>
-      <h1>Cosmic <span class="hl">Concert</span></h1>
-      <div class="chips"><span>Sun, Dec 6</span><span>Doors 5:30 PM</span><span>Santa Monica</span></div>
-    </div>
-  </section>
-  <section class="slide" aria-label="2 of 5">
-    <img src="img/room-poster.jpg" alt="The stage at the last Cosmic Concert, guests lying on mats">
-    <div class="shade"></div>
-    <div class="txt"><h2>You lie <span class="hl">down.</span><br>They play.</h2><p>Live harp, cello, saxophone and voice, all around you, in candlelight.</p></div>
-  </section>
-  <section class="slide" aria-label="3 of 5">
-    <div class="plain"></div>
-    <div class="grid4">
-      <figure><img src="img/constanza.jpg" alt=""><figcaption>Constanza<span>Voice, harp, bowls</span></figcaption></figure>
-      <figure><img src="img/aaron.jpg" alt=""><figcaption>Aaron<span>Cello</span></figcaption></figure>
-      <figure><img src="img/matthew.jpg" alt=""><figcaption>Matthew<span>Sax, piano</span></figcaption></figure>
-      <figure><img src="img/julian.jpg" alt=""><figcaption>Julian<span>Medicine music</span></figcaption></figure>
-    </div>
-    <div class="txt"><h2>Who's <span class="hl">playing</span></h2></div>
-  </section>
-  <section class="slide" aria-label="4 of 5">
-    <div class="plain"></div>
-    <div class="txt"><h2>The <span class="hl">night</span></h2>
-      <div class="times"><div><b>5:30</b><span>Doors. They close at 6.</span></div><div><b>6:00</b><span>The sound journey</span></div><div><b>7:30</b><span>Come back slowly. Out by 8.</span></div></div></div>
-  </section>
-  <section class="slide" aria-label="5 of 5">
-    <div class="plain"></div>
-    <div class="txt"><h2>Bring your <span class="hl">nest</span></h2>
-      <div class="list"><span>Mat</span><span>Blanket</span><span>Pillow</span><span>Eye mask</span><span>Water</span><span>Warm layers</span></div>
-      <p>235 Hill St, Santa Monica. Space is limited.</p></div>
-  </section>
-
-  <button class="tap prev" type="button" aria-label="Previous story" data-step="-1"></button>
-  <button class="tap next" type="button" aria-label="Next story" data-step="1"></button>
+  <div class="bars" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+  <div class="feed" id="feed">
+    <section class="slide" aria-label="1 of 5">
+      <video id="film" src="img/room.mp4" poster="img/room-poster.jpg" autoplay muted loop playsinline aria-label="The last Cosmic Concert: harp, saxophone and chimes by candlelight"></video>
+      <div class="shade top"></div>
+      <div class="txt top">
+        <button class="sound" id="sound" type="button" aria-pressed="false" data-sound><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="13" fill="#ffd23f"/><path d="M10 8v10l8-5z" fill="#111"/></svg><span id="sw">Hear the last one</span></button>
+        <h1>Cosmic <span class="hl">Concert</span></h1>
+        <div class="chips"><span>Sun, Dec 6</span><span>Doors 5:30 PM</span><span>Santa Monica</span></div>
+      </div>
+      <p class="cue">Swipe up</p>
+    </section>
+    <section class="slide" aria-label="2 of 5">
+      <img src="img/room-poster.jpg" alt="The stage at the last Cosmic Concert, guests lying on mats">
+      <div class="shade"></div>
+      <div class="txt"><h2>You lie <span class="hl">down.</span><br>They play.</h2><p>Live harp, cello, saxophone and voice, all around you, in candlelight.</p></div>
+    </section>
+    <section class="slide" aria-label="3 of 5">
+      <div class="plain"></div>
+      <div class="grid4">
+        <figure><img src="img/constanza.jpg" alt=""><figcaption>Constanza<span>Voice, harp, bowls</span></figcaption></figure>
+        <figure><img src="img/aaron.jpg" alt=""><figcaption>Aaron<span>Cello</span></figcaption></figure>
+        <figure><img src="img/matthew.jpg" alt=""><figcaption>Matthew<span>Sax, piano</span></figcaption></figure>
+        <figure><img src="img/julian.jpg" alt=""><figcaption>Julian<span>Medicine music</span></figcaption></figure>
+      </div>
+      <div class="txt"><h2>Who's <span class="hl">playing</span></h2></div>
+    </section>
+    <section class="slide" aria-label="4 of 5">
+      <div class="plain"></div>
+      <div class="txt"><h2>The <span class="hl">night</span></h2>
+        <div class="times"><div><b>5:30</b><span>Doors. They close at 6.</span></div><div><b>6:00</b><span>The sound journey</span></div><div><b>7:30</b><span>Come back slowly. Out by 8.</span></div></div></div>
+    </section>
+    <section class="slide" aria-label="5 of 5">
+      <div class="plain"></div>
+      <div class="txt"><h2>Bring your <span class="hl">nest</span></h2>
+        <div class="list"><span>Mat</span><span>Blanket</span><span>Pillow</span><span>Eye mask</span><span>Water</span><span>Warm layers</span></div>
+        <p><a href="https://www.google.com/maps/search/?api=1&amp;query=235+Hill+St%2C+Santa+Monica%2C+CA" target="_blank" rel="noopener">235 Hill St, Santa Monica</a>. Space is limited.</p></div>
+    </section>
+  </div>
   <div class="dock"><div class="p">From<b>$36</b></div><button class="save" id="first" type="button">Save my spot</button></div>
+  <div class="scrim" id="scrim"></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="st"><h3 id="st">Pay what feels right</h3>
     <div class="picks"><button type="button" aria-pressed="false" data-p="36">$36</button><button type="button" aria-pressed="true" data-p="72">$72</button><button type="button" aria-pressed="false" data-p="108">$108</button></div>
-    <button class="pay" type="button" id="pay">Pay $72 with Apple Pay</button></div>
+    <button class="pay" type="button" id="pay" data-preview-pay>Pay $72 with Apple Pay</button></div>
 </div>
 <script>
-const slides=[...document.querySelectorAll('.slide')], bars=[...document.querySelectorAll('.bars i')]; let i=0, t=null;
-function go(n){ i=Math.max(0,Math.min(slides.length-1,n)); slides.forEach((s,k)=>s.classList.toggle('on',k===i)); bars.forEach((b,k)=>{b.className=k<i?'done':k===i?'on':''; void b.offsetWidth;}); clearTimeout(t); if(i<slides.length-1 && !document.getElementById('stage').classList.contains('open')) t=setTimeout(()=>go(i+1),7000); }
-document.querySelectorAll('[data-step]').forEach((b)=>b.onclick=()=>go(i+Number(b.dataset.step)));
-document.addEventListener('keydown',(e)=>{ if(e.key==='ArrowRight') go(i+1); if(e.key==='ArrowLeft') go(i-1); if(e.key==='Escape') document.getElementById('stage').classList.remove('open'); });
-const f=document.getElementById('film'), s=document.getElementById('sound'), sw=document.getElementById('sw');
-s.onclick=(e)=>{e.stopPropagation(); const on=s.getAttribute('aria-pressed')!=='true'; f.muted=!on; if(on){f.currentTime=0;f.play().catch(()=>{}); clearTimeout(t);} s.setAttribute('aria-pressed',String(on)); sw.textContent=on?'Sound on':'Hear the last one';};
-document.getElementById('first').onclick=()=>{ document.getElementById('stage').classList.add('open'); clearTimeout(t); };
-document.querySelectorAll('.picks button').forEach((b)=>b.onclick=()=>{document.querySelectorAll('.picks button').forEach((x)=>x.setAttribute('aria-pressed',String(x===b))); document.getElementById('pay').textContent=`Pay $${b.dataset.p} with Apple Pay`;});
-go(0);
+const feed = document.getElementById('feed'), slides = [...document.querySelectorAll('.slide')], bars = [...document.querySelectorAll('.bars i')];
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const k = slides.indexOf(e.target); bars.forEach((b, j) => b.classList.toggle('on', j <= k)); } }), { root: feed, threshold: 0.6 });
+slides.forEach((s) => io.observe(s));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowRight') feed.scrollBy({ top: feed.clientHeight, behavior: 'smooth' });
+  if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') feed.scrollBy({ top: -feed.clientHeight, behavior: 'smooth' });
+  if (e.key === 'Escape') document.getElementById('stage').classList.remove('open');
+});
+const f = document.getElementById('film'), s = document.getElementById('sound'), sw = document.getElementById('sw');
+s.onclick = () => { const on = s.getAttribute('aria-pressed') !== 'true'; f.muted = !on; if (on) { f.currentTime = 0; f.play().catch(() => {}); } s.setAttribute('aria-pressed', String(on)); sw.textContent = on ? 'Sound on' : 'Hear the last one'; };
+document.getElementById('first').onclick = () => document.getElementById('stage').classList.add('open');
+document.getElementById('scrim').onclick = () => document.getElementById('stage').classList.remove('open');
+document.querySelectorAll('.picks button').forEach((b) => b.onclick = () => { document.querySelectorAll('.picks button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); document.getElementById('pay').textContent = `Pay $${b.dataset.p} with Apple Pay`; });
 </script>
 <script src="mode.js"></script>
 </body>
