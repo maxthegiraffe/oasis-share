@@ -250,7 +250,7 @@ function inked(i, t, c) {   // the names: these stones turn, right to left, when
   return c;   // the name itself is drawn above, in clean letters (Max: names in stone were illegible)
 }
 function hitCentre(hk) {
-  if (P2()) { const [IX, IY, IW, IH] = M.scene; return ({swarm: [IX + IW * 0.5, M.SEA + 40], sparks: [1200, IY + 200], sun: arcPos(0.45), moon: arcPos(0.85), stars: [1200, IY + 250], multiply: [1200, M.SEA + 80], dawn: [1200, M.SEA]})[hk.kind] || [IX + IW / 2, IY + IH / 2]; }
+  if (P2()) { const [IX, IY, IW, IH] = M.scene; return ({swarm: [IX + IW * 0.5, M.SEA + 40], sparks: [1200, IY + 200], sun: arcPos(SUN_U), moon: arcPos(MOON_U), stars: [IX + IW * 0.75, IY + 250], multiply: [1200, M.SEA + 80], dawn: [1200, M.SEA]})[hk.kind] || [IX + IW / 2, IY + IH / 2]; }
   const [IX, IY, IW, IH] = M.scene, [dcx, dcy, , dr1] = M.dome, cxm = IX + IW / 2;
   return ({light: [cxm, IY + BANG_Y * IH], split: [IX + IW * 0.62, IY + 200], dome: [dcx, dcy - dr1], rise: [dcx, dcy - dr1], sky: [cxm, IY + 330], land: [cxm, IY + 480],
     bloom: [IX + IW * 0.25, IY + 500], trees: [cxm, IY + 380], fruit: [cxm, IY + 360], final: [cxm, IY + IH / 2], dawn: [cxm, M.WL0],
@@ -338,21 +338,36 @@ const P2 = () => TL.part === 2;
 function setupParts() {
   if (!P2()) { S1 = {sunrise: EVS.morning[0], rainbow: EVS.morning[1], golden: EVS.morning[2], vs3: TL.verses[2].t0, vs6: TL.verses[5].t0, vs8: TL.verses[7].t0, sprouts: EVS.sprout || []}; return; }
   for (const k of ['heavens', 'earth', 'tohu', 'darkness', 'wind', 'glow', 'light', 'separate', 'firmament', 'divide', 'heaven', 'gather', 'land', 'seas', 'trees', 'fruit', 'celebrate']) C[k] = -1000;
-  for (const k of ['sparks', 'sun', 'moon', 'stars', 'seasons', 'glints', 'swarm', 'birds', 'flock', 'tanin', 'multiply']) C[k] = ev(k);
+  for (const k of ['sparks', 'two', 'sun', 'moon', 'stars', 'seasons', 'glints', 'swarm', 'birds', 'flock', 'tanin', 'multiply']) C[k] = ev(k);
   C.seasonsEnd = EVS.evening[0];
   S1 = {sunrise: -1e9, rainbow: 1e9, golden: 1e9, vs3: -1e9, vs6: -1e9, vs8: -1e9, sprouts: [-1e9, -1e9, -1e9, -1e9]};
 }
 function sky2State(t) {   // where the sun or the moon is: u 0 (rising, left) .. 1 (setting, right)
   if (t < C.sun) return {pre: true};
   const E = EVS.evening, Mo = EVS.morning;
-  if (t < C.seasons) return {day: true, u: 0.45 + 0.5 * (t - C.sun) / (C.seasons - C.sun)};   // set in the firmament: the sun crosses the sky
-  if (t < C.seasonsEnd) {   // for signs and seasons, days and years: the days spin by
-    const ph = 0.589 + 5.031 * (t - C.seasons) / (C.seasonsEnd - C.seasons), f = ph - Math.floor(ph);   // from where the sun was, to a sunset
-    return f < 0.62 ? {day: true, u: f / 0.62, fast: true} : {day: false, mu: (f - 0.62) / 0.38, fast: true};
+  if (t < C.seasons) return {day: true, split: 1, u: SUN_U};   // the two great lights side by side: day under the sun, night under the moon
+  if (t < C.seasonsEnd) {   // for signs and seasons, days and years: the days spin by, starting slow from where the sun stood
+    const p = (t - C.seasons) / (C.seasonsEnd - C.seasons), ph0 = SUN_U * 0.62, ph = ph0 + (5.62 - ph0) * (p + p * p) / 2, f = ph - Math.floor(ph);
+    const split = 1 - sm(C.seasons, C.seasons + 3 * TL.song.beat, t);   // the split sky gives way to the turning days
+    return f < 0.62 ? {day: true, u: f / 0.62, fast: true, split} : {day: false, mu: (f - 0.62) / 0.38, fast: true, split};
   }
   const segs = [[E[0], Mo[0], false], [Mo[0], E[1], true], [E[1], Mo[1], false], [Mo[1], TL.song.len, true]];
   for (const [a, b, day] of segs) if (t >= a && t < b) return day ? {day: true, u: (t - a) / (b - a)} : {day: false, mu: (t - a) / (b - a)};
   return {day: true, u: 0.5};
+}
+const SUN_U = 0.3, MOON_U = 0.7;   // where the two great lights stand when they are made: the sun on the left, the moon on the right
+const rgbs = c => 'rgb(' + c.map(Math.round).join(',') + ')';
+const moonLit = t => sm(C.moon - 0.05, C.moon + 0.5, t);
+function onLight(x, y) { for (const u of [SUN_U, MOON_U]) { const [lx, ly] = arcPos(u); if (Math.hypot(x - lx, y - ly) < 84) return true; } return false; }
+function nightAt(t, S, X) {   // how much of the split sky is night at x: the moon's half, darkening fully when the moon is lit
+  if (!S.split || S.pre) return 0;
+  const [IX, , IW] = M.scene, mid = IX + IW / 2;
+  return S.split * sm(mid - 110, mid + 110, X) * (0.62 + 0.38 * moonLit(t));
+}
+function nightSky(X, Y, sr, m, glow) {
+  let c = mixc([10, 14, 44], [40, 44, 104], Math.pow(sr, 1.3)); const d = Math.hypot(X - m[0], Y - m[1]);
+  if (d < 300) c = mixc(c, [150, 170, 220], glow * Math.pow(1 - d / 300, 2));
+  return c;
 }
 function arcPos(u) { const [IX, IY, IW] = M.scene; return [IX + IW * (0.1 + 0.8 * u), M.SEA - 340 * Math.sin(Math.PI * u)]; }
 function sky2(t, X, Y, xn, sr) {   // the sky of days four and five
@@ -368,11 +383,9 @@ function sky2(t, X, Y, xn, sr) {   // the sky of days four and five
     c = mixc(noon, dawn, clamp(Math.max(1 - u / 0.25, (u - 0.75) / 0.25), 0, 1));
     const [sx, sy] = arcPos(u), d = Math.hypot(X - sx, Y - sy);
     if (d < 460) c = mixc(c, [255, 232, 170], 0.6 * Math.pow(1 - d / 460, 1.8));
-  } else {
-    c = mixc([10, 14, 44], [40, 44, 104], Math.pow(sr, 1.3));
-    const [mx, my] = arcPos(S.mu), d = Math.hypot(X - mx, Y - my);
-    if (d < 300) c = mixc(c, [150, 170, 220], 0.45 * Math.pow(1 - d / 300, 2));
-  }
+  } else c = nightSky(X, Y, sr, arcPos(S.mu), 0.45);
+  const nw = nightAt(t, S, X);
+  if (nw > 0) c = mixc(c, nightSky(X, Y, sr, arcPos(MOON_U), 0.5 * moonLit(t)), nw);
   return c;
 }
 function season(t) {   // 0 spring, 1 summer, 2 autumn, 3 winter (fractional); null outside the time-lapse
@@ -414,6 +427,11 @@ function light2(t) {   // how the sun and moon light the land and the sea
   const band = (rgb, a) => { const g = cx.createLinearGradient(0, top, 0, top + 170); g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(1, `rgba(${rgb},${a})`); cx.fillStyle = g; cx.fillRect(IX, top, IW, bot - top); };
   cx.globalCompositeOperation = 'multiply';
   if (night > 0) band('52,62,138', night);
+  if (S.split) {   // the moon's half of the land and sea lies in the night, strip by strip across the divide
+    const g = cx.createLinearGradient(0, top, 0, top + 170); g.addColorStop(0, 'rgba(52,62,138,0)'); g.addColorStop(1, 'rgba(52,62,138,1)'); cx.fillStyle = g;
+    for (let x = IX; x < IX + IW; x += 24) { const a = 0.78 * nightAt(t, S, x + 12); if (a > 0.01) { cx.globalAlpha = a; cx.fillRect(x, top, 24, bot - top); } }
+    cx.globalAlpha = 1;
+  }
   if (warm > 0) band('255,168,112', 0.55 * warm);
   cx.globalCompositeOperation = 'screen';
   const reflect = (x, col, a, wide) => {   // a column of light on the water, broken by the waves
@@ -428,6 +446,7 @@ function light2(t) {   // how the sun and moon light the land and the sea
     reflect(sx, warm > 0.3 ? 'rgb(255,170,90)' : 'rgb(255,232,160)', 0.9, 90);
   }
   if (!S.day && !S.pre && t > C.moon) reflect(arcPos(S.mu)[0], 'rgb(214,224,255)', 0.8, 60);
+  if (S.split && t > C.moon) reflect(arcPos(MOON_U)[0], 'rgb(214,224,255)', 0.85 * S.split * moonLit(t), 60);
   cx.restore();
 }
 function lights2(t) {   // the sparks, the stars, the sun and the moon
@@ -436,24 +455,38 @@ function lights2(t) {   // the sparks, the stars, the sun and the moon
   cx.save(); clipScene();
   if (t > C.sparks && t < C.stars + 2) {   // let there be lights: points of light prick the sky
     const k = Math.min(1, (t - C.sparks) / 0.4) * (1 - sm(C.stars, C.stars + 2, t));
-    for (let n = 0; n < 60; n++) { const s = STARS[n]; if (!s) break; const tw = 0.55 + 0.45 * Math.sin(t * 5 + n); for (const [dx, dy] of [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]]) tess(s[0] + dx * tw, s[1] + dy * tw, dx || dy ? 8 : 13, dx || dy ? `hsl(${(n * 47 + t * 60) % 360},95%,62%)` : 'rgb(255,226,120)', k * tw, n); }   // gold sparks with rainbow points
+    for (let n = 0; n < 60; n++) { const s = STARS[n]; if (!s) break; if (onLight(s[0], s[1])) continue; const tw = 0.55 + 0.45 * Math.sin(t * 5 + n); for (const [dx, dy] of [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]]) tess(s[0] + dx * tw, s[1] + dy * tw, dx || dy ? 8 : 13, dx || dy ? `hsl(${(n * 47 + t * 60) % 360},95%,62%)` : 'rgb(255,226,120)', k * tw, n); }   // gold sparks with rainbow points
   }
   if (t > C.sparks) for (let n = 0; n < STARS.length; n++) {   // and the stars, one at a time
-    const [x, y, a, b] = STARS[n], born = n < 60 ? C.sparks + n * 0.05 : C.stars + (n - 60) * 0.11; if (t < born) continue;
-    const tw = 0.55 + 0.45 * Math.sin(t * (2 + 3 * b) + n), al = (night || S.pre ? 0.95 : 0.16) * tw * Math.min(1, (t - born) / 0.3);
+    const [x, y, a, b] = STARS[n]; if (onLight(x, y) && !(S.fast || (!S.day && !S.pre))) continue; const born = n < 60 ? C.sparks + n * 0.05 : C.stars + (n - 60) * 0.035; if (t < born) continue;
+    const nn = S.pre ? 1 : Math.max(night, nightAt(t, S, x)), tw = 0.55 + 0.45 * Math.sin(t * (2 + 3 * b) + n), al = (0.16 + 0.79 * nn) * tw * Math.min(1, (t - born) / 0.3);
+    if (t - born < 0.5 && nn > 0.5) tess(x, y, 22 * (1 - (t - born) / 0.5), 'rgb(255,244,200)', 0.7 * (1 - (t - born) / 0.5), 0.8);   // each new star flashes as it is set
     tess(x, y, 6 + 6 * b, b > 0.8 ? `hsl(${(n * 37 + t * 30) % 360},80%,78%)` : 'rgb(255,250,236)', al, n + t * 0.2);
   }
-  if (t > C.sun) {   // the lesser light, to rule the night
-    const mu = S.day ? (S.u + 0.5) % 1 : S.mu, [mx, my] = arcPos(night ? mu : Math.min(0.95, 0.75 + 0.2 * (S.u || 0)));
-    const al = night ? 1 : 0.4, R = 46, build = (t - C.sun) / (C.moon + 0.8 - C.sun);
-    const ph = night ? (t < EVS.morning[0] ? 0.15 + 0.85 * S.mu : 1 - 0.7 * S.mu) : 0.15, off = 18 + 90 * ph;   // the moon counts the month: crescent to full, then waning
+  if (t > C.sparks) {   // the lesser light, to rule the night: laid stone by stone beside the sun, lit on its own word
+    const k = S.pre ? 1 : S.split || 0, spinU = night ? S.mu : Math.min(0.95, 0.75 + 0.2 * (S.u || 0)), [mx, my] = arcPos(lerp(spinU, MOON_U, k));
+    const lit = moonLit(t), al = lerp(night ? 1 : 0.4, 1, k), R = 50, build = (t - C.sparks) / (C.two - 0.5 - C.sparks);
+    const ph = lerp(night ? (t < EVS.morning[0] ? 0.15 + 0.85 * S.mu : 1 - 0.7 * S.mu) : 0.15, 1, k), off = 18 + 90 * ph;   // full beside the sun; then it counts the month: crescent to full, then waning
+    if (lit > 0 && k > 0) {   // its own light: a cool halo
+      const g = cx.createRadialGradient(mx, my, R * 0.6, mx, my, R * 3.4); g.addColorStop(0, `rgba(205,220,255,${0.45 * lit * k})`); g.addColorStop(1, 'rgba(205,220,255,0)');
+      cx.fillStyle = g; cx.fillRect(mx - R * 3.4, my - R * 3.4, R * 6.8, R * 6.8);
+    }
     for (let y = -R; y <= R; y += 8) for (let x = -R; x <= R; x += 8) {
       if (x * x + y * y > R * R || (x - off) ** 2 + (y - 6) ** 2 < (R - 6) ** 2 || hsh(x * 3 + y * 11) > build) continue;
-      tess(mx + x, my + y, 8, hsh(x * 3 + y) > 0.5 ? 'rgb(236,238,246)' : 'rgb(196,202,220)', al, (hsh(x + y * 7) - 0.5) * 0.4);
+      const hi = hsh(x * 3 + y) > 0.5, c = mixc(hi ? [222, 222, 230] : [188, 192, 208], hi ? [248, 250, 255] : [206, 216, 240], lit);   // pale pearl stone until it is lit, then silver
+      tess(mx + x, my + y, 8, rgbs(c), al, (hsh(x + y * 7) - 0.5) * 0.4);
+    }
+    if (lit > 0 && k > 0.5) for (let j = 0; j < 16; j++) {   // a ring of pale rays, breathing with the beat
+      const a = j / 16 * Math.PI * 2 - t * 0.25, L = (j % 2 ? 18 : 30) * lit * (1 + 0.2 * beatPulse(t));
+      for (let r = R + 10; r < R + 10 + L; r += 9) tess(mx + Math.cos(a) * r, my + Math.sin(a) * r, 7, 'rgb(214,226,255)', 0.8 * k, a);
+    }
+    if (t > C.moon && t < C.moon + 1.4) {   // the moon is lit: a silver burst
+      const dt = t - C.moon;
+      for (let n = 0; n < 160; n++) { const a = hsh(n * 2.3) * Math.PI * 2, r = (180 + 900 * hsh(n * 4.1)) * (1 - Math.exp(-dt * 2.6)) / 2.6, a2 = 1 - dt / 1.4; if (a2 > 0) tess(mx + Math.cos(a) * r, my + Math.sin(a) * r, 7 + 5 * hsh(n), `hsl(${205 + 40 * hsh(n * 7)},90%,${75 + 20 * hsh(n)}%)`, a2, a); }
     }
   }
   if (t > C.sparks && t < C.sun) {   // the greater light, laid stone by stone, still cold, ring by ring on the beat
-    const [sx, sy] = arcPos(0.45), p = (t - C.sparks) / (C.sun - C.sparks), R = 70;
+    const [sx, sy] = arcPos(SUN_U), p = (t - C.sparks) / (C.sun - C.sparks), R = 70;
     for (let r = 4, ri = 0; r <= R; r += 9, ri++) { const n = Math.max(1, Math.round(2 * Math.PI * r / 9)), f = clamp((p * 1.08 - r / R * 0.9) * 6, 0, 1);
       for (let j = 0; j < n; j++) { if (j / n > f) break; const a = j / n * Math.PI * 2 + r; tess(sx + Math.cos(a) * r, sy + Math.sin(a) * r, 9, mixc([206, 196, 176], [250, 214, 150], p * p).map(Math.round).join(',').replace(/^/, 'rgb(') + ')', 1, a); } }
     if (p > 0.85) { const g = cx.createRadialGradient(sx, sy, 0, sx, sy, 160); g.addColorStop(0, `rgba(255,230,160,${(p - 0.85) * 3})`); g.addColorStop(1, 'rgba(255,230,160,0)'); cx.fillStyle = g; cx.fillRect(sx - 160, sy - 160, 320, 320); }
@@ -470,6 +503,30 @@ function lights2(t) {   // the sparks, the stars, the sun and the moon
     const per = 4 * TL.song.beat * 2, k = Math.floor(t / per), u = (t - k * per) / 0.9;
     if (u < 1) { const [IX, IY, IW] = M.scene, x0 = IX + IW * (0.15 + 0.6 * hsh(k * 3.3)), y0 = IY + 40 + 160 * hsh(k * 5.1);
       for (let m = 0; m < 10; m++) { const v = u - m * 0.025; if (v < 0) break; tess(x0 + v * 520, y0 + v * 230, 9 - m * 0.6, m ? 'rgb(200,220,255)' : 'rgb(255,255,255)', (1 - u) * (1 - m / 10), 0.4); } }
+  }
+  if (t > C.two && t < C.two + 2.2) {   // "the two great lights": both answer at once, a ring of light around each
+    const dt = t - C.two;
+    for (const [u, col, R0] of [[SUN_U, 'rgb(255,222,140)', 78], [MOON_U, 'rgb(220,230,255)', 58]]) {
+      const [lx, ly] = arcPos(u);
+      for (const [d0, w] of [[0, 1], [0.35, 0.7]]) { const e = dt - d0; if (e < 0 || e > 1.8) continue; const r = R0 + 150 * (1 - Math.exp(-e * 2.2)), n = Math.round(2 * Math.PI * r / 13);
+        for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2; tess(lx + Math.cos(a) * r, ly + Math.sin(a) * r, 9, col, w * (1 - e / 1.8), a); } }
+      const g = cx.createRadialGradient(lx, ly, R0 * 0.5, lx, ly, R0 * 2.6); g.addColorStop(0, col.replace('rgb', 'rgba').replace(')', `,${0.5 * Math.exp(-dt * 1.4)})`)); g.addColorStop(1, col.replace('rgb', 'rgba').replace(')', ',0)'));
+      cx.fillStyle = g; cx.fillRect(lx - R0 * 2.6, ly - R0 * 2.6, R0 * 5.2, R0 * 5.2);
+    }
+  }
+  if (S.split && t > C.stars) {   // shooting stars across the night side
+    const per = 2 * TL.song.beat, k = Math.floor(t / per), u = (t - k * per) / 0.8, [IX, IY, IW] = M.scene;
+    if (u < 1) { const x0 = IX + IW * (0.55 + 0.3 * hsh(k * 3.3)), y0 = IY + 40 + 150 * hsh(k * 5.1);
+      for (let m = 0; m < 10; m++) { const v = u - m * 0.025; if (v < 0) break; tess(x0 + v * 360, y0 + v * 180, 9 - m * 0.6, m ? 'rgb(200,220,255)' : 'rgb(255,255,255)', S.split * (1 - u) * (1 - m / 10), 0.46); } }
+  }
+  const v17 = TL.verses[3];   // Genesis 1:17: and God set them in the firmament of the heaven to give light upon the earth
+  if (S.split && v17 && t > v17.t0) {
+    const g = sm(v17.t0, v17.t0 + 8 * TL.song.beat, t) * S.split, pl = beatPulse(t);
+    for (const [u, col] of [[SUN_U, 'rgb(255,226,140)'], [MOON_U, 'rgb(205,218,255)']]) {
+      const [bx, by] = arcPos(u);
+      for (let j = 0; j < 7; j++) { const a = Math.PI / 2 + (j - 3) * 0.2 + 0.04 * Math.sin(t * 0.7 + j), L = (M.SEA + 70 - by) / Math.sin(a) * g;   // a fan of beams reaching down over the land and onto the water
+        for (let r = 140; r < L; r += 12) tess(bx + Math.cos(a) * r, by + Math.sin(a) * r, 8, col, (0.55 + 0.35 * pl) * (1 - r / (L + 90)) * (0.7 + 0.3 * Math.sin(t * 3 - r * 0.03 + j)), a); }
+    }
   }
   if (t > C.sun - 0.05 && S.day) {   // the greater light, to rule the day: it ignites on the big drop
     const [sx, sy] = arcPos(S.u), g = t < C.sun + 0.8 ? backE((t - C.sun) / 0.8) : 1, R = 70 * g, rot = t * 0.4;

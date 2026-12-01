@@ -43,6 +43,10 @@
    "english": "And God made the two great lights: the greater light to rule the day, and the lesser light to rule the night; and the stars.",
    "anchors": [
     [
+     2,
+     49.421
+    ],
+    [
      6,
      53.901
     ],
@@ -162,6 +166,10 @@
   {
    "cue": "sparks",
    "t": 27.02
+  },
+  {
+   "cue": "two",
+   "t": 49.421
   },
   {
    "cue": "sun",
