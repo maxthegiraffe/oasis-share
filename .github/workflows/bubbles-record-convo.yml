@@ -1,0 +1,37 @@
+name: bubbles record convo
+# Record convo is a script of its own beside the published Bubbles build (_tools/bubbles-record-convo). Every publish of
+# Bubbles rewrites bubbles/index.html, which drops its tag: this puts it back (and refreshes the script when it changes).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "bubbles/index.html"
+      - "bubbles/record-convo.js"
+      - "_tools/bubbles-record-convo/**"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: bubbles-record-convo
+  cancel-in-progress: false
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests
+        run: |
+          python3 -I _tools/bubbles-record-convo/test_install.py
+          node _tools/bubbles-record-convo/test_record_convo.mjs
+      - name: Put Record convo in place
+        run: python3 -I _tools/bubbles-record-convo/install.py
+      - name: Commit if it changed
+        run: |
+          git config user.name "grateful-bubbles-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add bubbles/record-convo.js bubbles/index.html
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "bubbles: Record convo back in place after a publish"
+          git pull --rebase origin main
+          git push origin HEAD:main
