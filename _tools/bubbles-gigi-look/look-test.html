@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gigi's look in a Bubbles room (test page, this computer only)</title>
+<!-- The room app's own stylesheet and the installed look, on the room app's own markup for Gigi (its Xo, N and Zo
+     components, read from assets/app-*.js): what a bubble of each size, the still and the mood picker show.
+     Serve the repo (node _tools/bubbles-record-convo/dev-server.mjs) and open /_tools/bubbles-gigi-look/look-test.html
+     ?old=1 leaves the installed stylesheet out. -->
+<link rel="stylesheet" href="../../bubbles/assets/app-C8czNrwq.css" />
+<script>if (!new URLSearchParams(location.search).has('old')) document.write('<link rel="stylesheet" href="../../bubbles/gigi-look.css" />');</script>
+<style>
+  body{margin:0;padding:20px;background:#e6f4f1;font:14px/1.4 system-ui;color:#2c2925}
+  .row{display:flex;gap:22px;align-items:flex-end;flex-wrap:wrap;margin:0 0 54px}
+  .cell{display:flex;flex-direction:column;align-items:center;gap:8px;position:relative}
+  .disc{position:relative;border-radius:50%;overflow:hidden;background:#d8c9a8;flex:none}
+  .pick{position:relative;height:50px;width:180px}
+  .pick .gigi-moods{top:0}
+  label{display:block;margin:0 0 18px}
+</style>
+</head>
+<body>
+<label>Her voice: <input id="voice" type="range" min="0" max="1" step="0.01" value="0" /> <span id="lv">0</span> <button id="talk" type="button">Talk</button></label>
+<div id="rows"></div>
+<script>
+  const MOODS = ['joyful', 'grateful', 'serene', 'loving'];
+  const YO = { joyful: [46.5, 29.4], grateful: [59.6, 40.2], serene: [46.9, 37.3], loving: [64.8, 39.8] };   // the room app's own numbers
+  const base = '../../bubbles/gigi/';
+  const rows = document.getElementById('rows');
+  for (const size of [420, 210, 104, 64]) {
+    const row = document.createElement('div'); row.className = 'row';
+    for (const mood of MOODS) {
+      const cell = document.createElement('div'); cell.className = 'cell';
+      cell.innerHTML = `<div class="disc" style="width:${size}px;height:${size}px"><span class="gigi-look" data-mood="${mood}" aria-hidden="true"><span class="gigi-face" data-state="up" data-mood="${mood}"></span><video class="gigi-bunch" src="${base}bunch/${mood}.mp4" poster="${base}bunch/${mood}.jpg" autoplay loop muted playsinline></video><span class="gigi-third" style="left:${YO[mood][0]}%;top:${YO[mood][1]}%"></span></span></div><span>${mood} ${size}</span>`;
+      row.appendChild(cell);
+    }
+    rows.appendChild(row);
+  }
+  const stills = document.createElement('div'); stills.className = 'row';
+  for (const mood of MOODS) {
+    const cell = document.createElement('div'); cell.className = 'cell';
+    cell.innerHTML = `<div class="disc" style="width:150px;height:150px"><span class="gigi-still" style='--gigi-still:url("${base}bunch/${mood}.jpg");--gigi-zoom:100%;--gigi-x:50%;--gigi-y:50%'></span></div><span>still ${mood}</span>`;
+    stills.appendChild(cell);
+  }
+  const pick = document.createElement('div'); pick.className = 'cell';
+  pick.innerHTML = `<div class="pick"><span class="gigi-moods" role="group">${MOODS.map((m, i) => `<button type="button" class="gigi-mood" aria-pressed="${i === 1}" title="${m}" style='--look:url("${base}bunch/${m}.jpg")'></button>`).join('')}</span></div><span>the mood picker</span>`;
+  stills.appendChild(pick);
+  rows.appendChild(stills);
+  const set = (v) => { document.querySelectorAll('.gigi-look').forEach((el) => el.style.setProperty('--voice', v)); document.getElementById('lv').textContent = Number(v).toFixed(2); };
+  const slider = document.getElementById('voice');
+  slider.addEventListener('input', () => set(slider.value));
+  let talking = 0;
+  document.getElementById('talk').addEventListener('click', () => {
+    if (talking) { clearInterval(talking); talking = 0; set(0); return; }
+    talking = setInterval(() => set(Math.max(0, Math.min(1, 0.55 + 0.45 * Math.sin(performance.now() / 110) * Math.sin(performance.now() / 370)))), 110);
+  });
+  const q = new URLSearchParams(location.search);
+  if (q.has('voice')) { slider.value = q.get('voice'); set(q.get('voice')); }
+</script>
+</body>
+</html>

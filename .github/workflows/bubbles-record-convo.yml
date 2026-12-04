@@ -1,6 +1,8 @@
 name: bubbles record convo
 # Record convo is a script of its own beside the published Bubbles build (_tools/bubbles-record-convo). Every publish of
 # Bubbles rewrites bubbles/index.html, which drops its tag: this puts it back (and refreshes the script when it changes).
+# The same for Gigi's look in a room (_tools/bubbles-gigi-look): a publish brings her old pictures back, this puts the
+# Oasis app's Gigi back over them, with the stylesheet that places the light on her brow.
 on:
   push:
     branches: [main]
@@ -8,6 +10,9 @@ on:
       - "bubbles/index.html"
       - "bubbles/record-convo.js"
       - "_tools/bubbles-record-convo/**"
+      - "bubbles/gigi/bunch/**"
+      - "bubbles/gigi-look.css"
+      - "_tools/bubbles-gigi-look/**"
   workflow_dispatch:
 permissions:
   contents: write
@@ -24,14 +29,17 @@ jobs:
         run: |
           python3 -I _tools/bubbles-record-convo/test_install.py
           node _tools/bubbles-record-convo/test_record_convo.mjs
+          python3 -I _tools/bubbles-gigi-look/test_install.py
       - name: Put Record convo in place
         run: python3 -I _tools/bubbles-record-convo/install.py
+      - name: Put Gigi's look in place
+        run: python3 -I _tools/bubbles-gigi-look/install.py
       - name: Commit if it changed
         run: |
           git config user.name "grateful-bubbles-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add bubbles/record-convo.js bubbles/index.html
+          git add bubbles/record-convo.js bubbles/index.html bubbles/gigi-look.css bubbles/gigi/bunch
           git diff --cached --quiet && echo "no change" && exit 0
-          git commit -m "bubbles: Record convo back in place after a publish"
+          git commit -m "bubbles: Record convo and Gigi's look back in place after a publish"
           git pull --rebase origin main
           git push origin HEAD:main

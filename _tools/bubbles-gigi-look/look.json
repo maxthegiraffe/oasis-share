@@ -1,0 +1,34 @@
+{
+ "joyful": {
+  "from": "seven/singing",
+  "brow": [
+   53.1,
+   23.8
+  ],
+  "color": "#2f8cff"
+ },
+ "grateful": {
+  "from": "seven/gratitude",
+  "brow": [
+   54.2,
+   25.8
+  ],
+  "color": "#2fd36b"
+ },
+ "serene": {
+  "from": "seven/humming",
+  "brow": [
+   54.3,
+   25.8
+  ],
+  "color": "#b44bff"
+ },
+ "loving": {
+  "from": "three/heart",
+  "brow": [
+   53.3,
+   24.3
+  ],
+  "color": "#2fd36b"
+ }
+}
