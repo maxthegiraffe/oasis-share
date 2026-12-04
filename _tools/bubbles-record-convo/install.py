@@ -8,6 +8,7 @@ before Bubbles' own script (so it sees Bubbles' calls from the first one). Safe 
 
   python3 -I _tools/bubbles-record-convo/install.py          install or refresh
   python3 -I _tools/bubbles-record-convo/install.py --check  exit 1 if something would change (changes nothing)
+  python3 -I _tools/bubbles-record-convo/install.py --dev    write the local test page (see dev-boot.js)
 """
 import hashlib
 import re
@@ -53,5 +54,15 @@ def main(check: bool) -> int:
     return 0
 
 
+def dev_page() -> int:
+    """bubbles/dev-test.html: the Bubbles page with pretend servers in front (dev-boot.js), for this computer only."""
+    page = with_tag(PAGE.read_text(encoding="utf-8"), "0de0")
+    m = TAG.search(page)
+    boot = '    <script src="../_tools/bubbles-record-convo/dev-boot.js"></script>\n'
+    (ROOT / "bubbles" / "dev-test.html").write_text(page[: m.start()] + boot + page[m.start():], encoding="utf-8")
+    print("wrote bubbles/dev-test.html (never publish it): node _tools/bubbles-record-convo/dev-server.mjs, then /bubbles/dev-test.html?demo=3")
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit(main("--check" in sys.argv[1:]))
+    sys.exit(dev_page() if "--dev" in sys.argv[1:] else main("--check" in sys.argv[1:]))

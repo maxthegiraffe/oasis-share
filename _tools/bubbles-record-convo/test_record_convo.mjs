@@ -37,18 +37,17 @@ assert.equal(codeOf('', '?r=abc'), '');
 assert.equal(codeOf('', ''), '');
 assert.equal(codeOf('ai-2026-12-03', ''), '');
 
-assert.equal(recOf({ recording: true }, false), 'on');
-assert.equal(recOf(null, true), 'on');
-assert.equal(recOf({ recording: false, starting: true }, false), 'starting');
-assert.equal(recOf({ recording: false, starting: false }, false), 'off');
-assert.equal(recOf(null, false), 'off');
+assert.equal(recOf({ recording: true }), 'on');
+assert.equal(recOf({ recording: false, starting: true }), 'starting');
+assert.equal(recOf({ recording: false, starting: false }), 'off');
+assert.equal(recOf(null), 'off');
 
 // Max's words: saved in their bubble history & sent via email to the one on the account
 assert.equal(savedLine(true, 'ana@example.com'), 'It will be saved in your Bubble history and sent by email to ana@example.com.');
 assert.equal(savedLine(false, 'ana@example.com'), 'It will be saved in your Bubble history.');
 assert.equal(savedLine(true, ''), 'It will be saved in your Bubble history.');
-assert.equal(startedLine('recording'), 'Gigi is recording this convo');
-assert.equal(startedLine('starting'), 'Gigi is on her way in to record');
+assert.equal(startedLine('recording'), 'This convo is being recorded');
+assert.equal(startedLine('starting'), 'Recording is starting');
 for (const s of [savedLine(true, 'a@b.c'), startedLine('starting')]) assert.ok(!/[–—]/.test(s));
 
 console.log('record-convo: ok');

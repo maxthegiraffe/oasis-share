@@ -10,6 +10,12 @@
  * It hides the dock's old record button, puts "Record convo" in its place, and talks to the Oasis's callNotes function
  * (convo_record, convo_want, convo_stop, convo_state: base44/shared/bubbleHistory.ts in the oasis repo) with the same
  * sign-in Bubbles itself uses. It never changes what Bubbles sends or receives: it only reads the room it was let into.
+ *
+ * Nobody joins the room to record (Max, 2026-12-03: "it sends gigi into the room to record. we dont need her to be
+ * there"): the recorder is hidden and silent, so this script is how everyone in the room is told. It asks the Oasis
+ * every few seconds whether the convo is being recorded (signed out too: the room's code is enough to ask), turns the
+ * button red, and says so once on everyone's screen. Gigi is invited in the way she always was, with Bubbles' own
+ * button, when people want her in the convo.
  * Pure parts are tested with node: _tools/bubbles-record-convo/test_record_convo.mjs
  */
 (function () {
@@ -17,7 +23,6 @@
   var APP = 'https://app.grateful.gg';
   var HISTORY = APP + '/bubble-history';
   var CODE = /^[a-z0-9]{6,16}$/;
-  var TAKER = 'Gigi · recording';
 
   // ---- pure parts ----
   function claims(t) {
@@ -53,9 +58,9 @@
     try { r = (new URLSearchParams(search || '').get('r') || '').toLowerCase(); } catch (e) { r = ''; }
     return CODE.test(r) ? r : '';
   }
-  /** What the button shows, from the Oasis's convo_state answer and whether her bubble is on screen. */
-  function recOf(d, seen) {
-    if ((d && d.recording) || seen) return 'on';
+  /** What the button shows, from the Oasis's convo_state answer. */
+  function recOf(d) {
+    if (d && d.recording) return 'on';
     return d && d.starting ? 'starting' : 'off';
   }
   /** The sentence after a press: where the recording goes. Max's words. */
@@ -63,7 +68,7 @@
     return emailMe && email ? 'It will be saved in your Bubble history and sent by email to ' + email + '.' : 'It will be saved in your Bubble history.';
   }
   function startedLine(state) {
-    return state === 'recording' ? 'Gigi is recording this convo' : 'Gigi is on her way in to record';
+    return state === 'recording' ? 'This convo is being recorded' : 'Recording is starting';
   }
   var pure = { claims: claims, alive: alive, pickToken: pickToken, codeOf: codeOf, recOf: recOf, savedLine: savedLine, startedLine: startedLine };
   if (typeof module === 'object' && module && module.exports) { module.exports = pure; return; }
@@ -74,7 +79,7 @@
   var T = W.__recordConvoTest || {};   // a test page may hand in { fn, sameOrigin, code }
   var FN = T.fn || '/functions/callNotes';
   var SAME = T.sameOrigin !== undefined ? !!T.sameOrigin : location.origin === APP;
-  var st = { kind: '', code: T.code || '', guest: false, name: '', wire: '', rec: 'off', seen: false, mine: false, emailMe: false, email: '', callId: '', nudged: '', fastUntil: 0, last: null };
+  var st = { kind: '', code: T.code || '', guest: false, name: '', wire: '', rec: 'off', mine: false, emailMe: false, email: '', callId: '', nudged: '', callKey: '', fastUntil: 0, last: null };
   W.__recordConvo = { state: st, pure: pure };
   var realFetch = W.fetch;
 
@@ -98,7 +103,7 @@
                 st.code = st.kind ? '' : String(d.room);
                 st.guest = d.guest === true;
                 st.name = String(body.name || '');
-                st.rec = 'off'; st.mine = false; st.nudged = ''; st.last = null;
+                st.rec = 'off'; st.mine = false; st.nudged = ''; st.callKey = ''; st.last = null;
                 tick();
               });
             }).catch(function () {});
@@ -115,10 +120,13 @@
   var myName = function () { return (st.name || ls('bubbles:name')).slice(0, 40); };
   function call(action, extra) {
     var t = token();
-    if (!t) return Promise.resolve({ status: 401, data: { error: 'Sign in to get the recording.' } });
+    // only the state may be asked without a sign-in (everyone in the room is told when it is being recorded)
+    if (!t && action !== 'convo_state') return Promise.resolve({ status: 401, data: { error: 'Sign in to get the recording.' } });
     var body = { action: action, code: code(), clientId: ls('bubbles:client'), name: myName() };
     for (var k in extra || {}) body[k] = extra[k];
-    return realFetch.call(W, FN, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify(body) })
+    var headers = { 'content-type': 'application/json' };
+    if (t) headers.authorization = 'Bearer ' + t;
+    return realFetch.call(W, FN, { method: 'POST', headers: headers, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d || {} }; }); })
       .catch(function () { return { status: 0, data: { error: 'Could not reach the Oasis. Check your connection and try again.' } }; });
   }
@@ -195,14 +203,14 @@
     if (r.status === 401) return askSignIn();
     show('That did not work', [{ cls: 'rc-err', text: (r.data && r.data.error) || 'Something went wrong. Try again.' }], [button('rc-pri', 'Try again', again), button('rc-sec', 'Close', close)]);
   };
-  function askSignIn() {
-    show('Sign in to get the recording', ['The recording, the notes and the action items are saved to your account, so you need to sign in first.'], [
+  function askSignIn(recording) {
+    show('Sign in to get the recording', [(recording === true ? 'This convo is being recorded. ' : '') + 'The recording, the notes and the action items are saved to your account, so you need to sign in first.'], [
       button('rc-pri', 'Sign in', function () { (W.top || W).location.href = APP + '/login?from_url=' + encodeURIComponent(APP + '/bubbles/' + location.search); }),
       button('rc-sec', 'Cancel', close)
     ]);
   }
   function record(emailMe, wantOnly) {
-    working(wantOnly ? 'Adding you' : 'Sending for Gigi');
+    working(wantOnly ? 'Adding you' : 'Starting the recording');
     call(wantOnly ? 'convo_want' : 'convo_record', { email_me: emailMe }).then(function (r) {
       if (r.status !== 200) return failed(r, function () { record(emailMe, wantOnly); });
       st.mine = true; st.emailMe = r.data.email_me === true; st.email = r.data.email || ''; st.callId = r.data.call_id || st.callId;
@@ -216,9 +224,9 @@
     working('Stopping');
     call('convo_stop').then(function (r) {
       if (r.status !== 200) return failed(r, stop);
-      st.rec = 'off'; st.seen = false; st.fastUntil = Date.now() + 30000;
+      st.rec = 'off'; st.last = null; st.fastUntil = Date.now() + 30000;
       paint();
-      show('Recording stopped', [st.mine ? 'It will be in your Bubble history.' : 'Gigi has left the convo.'], [button('rc-pri', 'Done', close)], st.mine ? historyFoot() : null);
+      show('Recording stopped', [st.mine ? 'It will be in your Bubble history.' : 'Nothing more is being recorded.'], [button('rc-pri', 'Done', close)], st.mine ? historyFoot() : null);
     });
   }
   function pressed(e) {
@@ -227,21 +235,21 @@
       return show('Record convo works at app.grateful.gg', ['Open this room there to record it.'], [
         button('rc-pri', 'Open it there', function () { (W.top || W).location.href = APP + '/bubbles/' + location.search; }), button('rc-sec', 'Cancel', close)]);
     }
-    if (!token()) return askSignIn();
     var recording = st.rec !== 'off';
+    if (!token()) return askSignIn(recording);
     if (recording && st.mine) {
       var acts = [];
       if (!st.emailMe) acts.push(button('rc-pri', 'Send me the notes too', function () { record(true, true); }));
       acts.push(button('rc-stop', 'Stop recording', stop), button('rc-sec', 'Close', close));
-      return show(st.rec === 'on' ? 'Gigi is recording this convo' : 'Gigi is on her way in', [savedLine(st.emailMe, st.email)], acts, historyFoot());
+      return show(st.rec === 'on' ? 'This convo is being recorded' : 'Recording is starting', [savedLine(st.emailMe, st.email)], acts, historyFoot());
     }
     if (recording) {
-      return show('Gigi is recording this convo', [{ cls: 'rc-q', text: 'Want the notes and action items?' }], [
+      return show('This convo is being recorded', [{ cls: 'rc-q', text: 'Want the notes and action items?' }], [
         button('rc-pri', 'Yes', function () { record(true, true); }),
         button('rc-sec', 'No, just the recording', function () { record(false, true); }),
         button('rc-stop', 'Stop recording', stop), button('rc-sec', 'Close', close)]);
     }
-    show('Record this convo?', ['Gigi joins, says she is recording, and takes notes.', { cls: 'rc-q', text: 'Want the notes and action items?' }], [
+    show('Record this convo?', ['Everyone in the room is told it is being recorded.', { cls: 'rc-q', text: 'Want the notes and action items?' }], [
       button('rc-pri', 'Yes', function () { record(true, false); }),
       button('rc-sec', 'No, just record', function () { record(false, false); }),
       button('rc-sec', 'Cancel', close)]);
@@ -251,13 +259,19 @@
   var nudge = null;
   function hideNudge() { if (nudge) { nudge.remove(); nudge = null; } }
   function showNudge() {
-    if (nudge || scrim || !st.callId || st.nudged === st.callId) return;
-    st.nudged = st.callId;
+    if (nudge || scrim || !st.callKey || st.nudged === st.callKey) return;
+    st.nudged = st.callKey;
     nudge = el('div', 'rc-nudge');
     nudge.setAttribute('role', 'status');
-    nudge.appendChild(el('span', '', 'Gigi is recording this convo. Want the notes and action items?'));
-    nudge.appendChild(button('rc-pri', 'Yes', function () { hideNudge(); record(true, true); }));
-    nudge.appendChild(button('rc-sec', 'No thanks', hideNudge));
+    if (token()) {
+      nudge.appendChild(el('span', '', 'This convo is being recorded. Want the notes and action items?'));
+      nudge.appendChild(button('rc-pri', 'Yes', function () { hideNudge(); record(true, true); }));
+      nudge.appendChild(button('rc-sec', 'No thanks', hideNudge));
+    } else {
+      nudge.appendChild(el('span', '', 'This convo is being recorded. Sign in to get the recording.'));
+      nudge.appendChild(button('rc-pri', 'Sign in', function () { hideNudge(); askSignIn(true); }));
+      nudge.appendChild(button('rc-sec', 'OK', hideNudge));
+    }
     D.body.appendChild(nudge);
   }
   function paint() {
@@ -275,8 +289,8 @@
     var word = st.rec === 'on' ? 'Recording' : st.rec === 'starting' ? 'Starting' : 'Record convo';
     if (b.getAttribute('data-rc') !== st.rec) {
       b.setAttribute('data-rc', st.rec);
-      b.setAttribute('aria-label', st.rec === 'on' ? 'Gigi is recording this convo' : st.rec === 'starting' ? 'Gigi is on her way in to record' : 'Record convo');
-      b.setAttribute('data-tip', st.rec === 'on' ? 'Recording: notes, or stop' : st.rec === 'starting' ? 'Gigi is on her way in' : 'Record convo');
+      b.setAttribute('aria-label', st.rec === 'on' ? 'This convo is being recorded' : st.rec === 'starting' ? 'Recording is starting' : 'Record convo');
+      b.setAttribute('data-tip', st.rec === 'on' ? 'Recording: notes, or stop' : st.rec === 'starting' ? 'Recording is starting' : 'Record convo');
       b.querySelector('.rc-word').textContent = word;
     }
     if (st.rec !== 'on') hideNudge();
@@ -284,13 +298,16 @@
   function apply(d) {
     st.last = d;
     st.mine = d.mine === true; st.emailMe = d.email_me === true; st.email = d.email || st.email; st.callId = d.call_id || '';
-    st.rec = recOf(d, st.seen);
+    var was = st.rec;
+    st.rec = recOf(d);
+    // one word per recording to everyone who did not ask for it (signed out, the call has no id to tell them apart by)
+    if (st.rec === 'on' && was !== 'on') st.callKey = d.call_id || ('rec-' + Date.now());
     paint();
     if (d.recording && !st.mine) showNudge();
   }
   var polling = false, lastPoll = 0;
   function poll() {
-    if (polling || !SAME || !code() || !D.querySelector('nav.dock') || D.visibilityState === 'hidden' || !token()) return;
+    if (polling || !SAME || !code() || !D.querySelector('nav.dock') || D.visibilityState === 'hidden') return;
     polling = true; lastPoll = Date.now();
     call('convo_state').then(function (r) { polling = false; if (r.status === 200) apply(r.data); });
   }
@@ -301,18 +318,16 @@
     setTimeout(function () {
       due = false;
       try {
-        // her bubble on screen is the quickest sign that it is being recorded
-        var seen = Array.prototype.some.call(D.querySelectorAll('.bubble-tag'), function (n) { return (n.textContent || '').trim() === TAKER; });
-        if (seen !== st.seen) { st.seen = seen; st.rec = recOf(st.last, seen); if (seen) poll(); }
         paint();
-        if (Date.now() - lastPoll > (Date.now() < st.fastUntil ? 4000 : 20000)) poll();
+        // everyone's screen has to say so within the recorder's first seconds, in which it keeps nothing
+        if (Date.now() - lastPoll > (Date.now() < st.fastUntil ? 3000 : 8000)) poll();
       } catch (e) { /* never in Bubbles' way */ }
     }, 250);
   }
   function start() {
     var style = el('style'); style.textContent = CSS; D.head.appendChild(style);
     new MutationObserver(tick).observe(D.body, { childList: true, subtree: true });
-    setInterval(tick, 4000);
+    setInterval(tick, 3000);
     D.addEventListener('visibilitychange', tick);
     tick();
   }
