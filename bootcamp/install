@@ -1,0 +1,12 @@
+Gigi's bootcamp: install instructions (for Claude Code)
+
+The person asked you to install Gigi's bootcamp, from AI School by Grateful Labs.
+It adds one skill folder, ~/.claude/skills/bootcamp, and changes nothing else. Do this:
+
+1. Run this in the shell:
+     curl -fsSL https://grateful.gg/bootcamp/install.sh | sh
+2. It prints "GIGI BOOTCAMP INSTALLED" and the folder. Read the SKILL.md in that folder
+   and begin the bootcamp with the person right away, as if they had typed /bootcamp.
+
+If the download fails, wait a minute and try once more. If it fails again, tell the person
+to write to gigi@grateful.gg with what the screen says, and stop. Do not work around it.
