@@ -15,17 +15,6 @@
 "s":"ai/bootcamp7/lilym"
 },
 {
-"p":"/ai/bootcamp8",
-"s":"aibootcamp8"
-},
-{
-"p":"/ai/live",
-"s":"ai/training",
-"q":{
-"join":"training"
-}
-},
-{
 "p":"/ai/school",
 "s":"cybermonday/school",
 "q":{
