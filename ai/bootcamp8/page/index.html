@@ -39,18 +39,18 @@ h1{font:700 clamp(26px,3.4vw,38px)/1.1 system-ui;margin:0 0 6px;letter-spacing:-
 @media(max-width:640px){.board,.laptop .board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:24px}.opt{flex:0 0 86%;scroll-snap-align:center}}
 </style></head><body>
 <header class="band">
-  <h1>Tom's team page, luxury but fun</h1>
-  <p class="lede">The real page, dressed four ways. Each look has two rich inks, a deep colour in place of black, its own headline type and its own seat card. The ikigai is a small two-ink mark (the logo, the seal on the seat). Benza's film stays in the first screen. Scroll inside each preview; nothing here charges a card.</p>
+  <h1>Tom's team page: Emerald Room, Lapis, and two blends</h1>
+  <p class="lede">Your two favourites, plus each one wearing the other's best part, so you can see what you like from each. Scroll inside each preview; nothing here charges a card.</p>
   <div class="view" role="group" aria-label="Preview size"><button type="button" data-v="phone" aria-pressed="true">Phone</button><button type="button" data-v="laptop" aria-pressed="false">Laptop</button></div>
 </header>
 <main class="board" id="board"></main>
 <p class="foot">Live page today: <a href="https://app.grateful.gg/ai/bootcamp8/team/tom">app.grateful.gg/ai/bootcamp8/team/tom</a></p>
 <script>{
 const OPTS = [
-  ['1', 'Soleil', 'Tangerine and cocoa', 'Ivory paper, cocoa instead of black, a chunky fashion serif. The turning word is underlined by hand, and the seat comes in an orange box.'],
-  ['2', 'Emerald Room', 'Rose and jade on emerald', 'The first screen is deep emerald with ivory type and a rose pill on the turning word. Below it, blush paper and emerald lines; the seat is an invitation card.'],
-  ['3', 'Lapis', 'Coral and periwinkle', 'Porcelain with lapis-blue lines and soft corners in place of circles. A lining of small ikigai marks runs under the first screen; the seat is a stamped card.'],
-  ['4', 'Aubergine', 'Marigold and orchid', 'Closest to today: the page\u2019s own type and circles, in aubergine with marigold and orchid, finer lines, the giraffe hide kept.'],
+  ['2', 'Emerald Room', 'As you saw it', 'Deep emerald first screen, rose and jade, circles, the seat as an invitation card.'],
+  ['3', 'Lapis', 'As you saw it', 'Porcelain, lapis lines, coral and periwinkle, soft corners, the lining of ikigai marks, the stamped seat card.'],
+  ['5', 'Emerald, soft corners', 'Emerald\u2019s colours, Lapis\u2019s shapes', 'Emerald\u2019s colours, type and dark first screen, with Lapis\u2019s soft corners, lining of marks and stamped seat card.'],
+  ['6', 'Lapis, dark opening', 'Lapis\u2019s look, Emerald\u2019s opening', 'Everything Lapis, but the first screen is deep lapis blue with porcelain type and a coral turning word.'],
 ];
 const board = document.getElementById('board');
 board.innerHTML = OPTS.map(([k, n, t, why]) => `<article class="opt"><div class="hdr"><b>${k} · ${n}</b><span>${t}</span></div>
