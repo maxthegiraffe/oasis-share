@@ -74,7 +74,26 @@ blockquote footer{font-size:13px;color:var(--mute)}blockquote footer b{color:var
 details{border-bottom:1px solid var(--hair);padding:18px 0}summary{cursor:pointer;font:600 22px/1.3 "Cormorant Garamond",serif;list-style:none;display:flex;justify-content:space-between;gap:16px}
 summary::after{content:"+";font:300 26px Jost}details[open] summary::after{content:"\2013"}details p{color:var(--mute);margin:10px 0 0;max-width:62ch}
 footer.f2{text-align:center;padding:48px 0 64px;font-size:13px;color:var(--mute)}
-@media(max-width:760px){
+.cta2{display:inline-flex;align-items:center;min-height:54px;padding:0 24px;margin-left:8px;border-radius:999px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font:500 15px Jost}
+.filmsec{border-top:0;padding-top:0}
+.film-play{display:block;width:100%;padding:0;border:1px solid var(--hair);background:#fff;cursor:pointer;position:relative}
+.film-play img{width:100%;aspect-ratio:16/7;object-fit:cover}
+.film-play span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:var(--ink);font:italic 500 22px "Cormorant Garamond",serif;padding:12px 26px;border-radius:999px}
+.film-frame{position:relative;aspect-ratio:16/9}.film-frame iframe,.faces-player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.fl{color:var(--mute);margin:-28px 0 24px}
+.faces-player{position:relative;aspect-ratio:16/9;max-width:860px;margin:0 auto 28px;border:1px solid var(--hair)}
+.faces{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:18px 12px}
+.faces button{all:unset;cursor:pointer;display:grid;justify-items:center;text-align:center;gap:4px}
+.faces img{width:76px;height:76px;border-radius:50%;object-fit:cover;border:1px solid var(--hair);padding:3px;background:#fff}
+.faces button[aria-current] img{border-color:var(--ink)}.faces button:focus-visible img{outline:2px solid var(--ink)}
+.faces b{font:600 17px/1.1 "Cormorant Garamond",serif}.faces small{font-size:12px;color:var(--mute);line-height:1.3}
+.gigi{display:grid;grid-template-columns:140px minmax(0,1fr);gap:28px;align-items:center;max-width:760px}
+.gigi img{width:140px;height:140px;border-radius:50%;object-fit:cover;border:1px solid var(--hair)}
+.gigi-kick{color:var(--mute);font-size:14px;margin:0 0 6px}.gigi h2{margin:0 0 6px}.gigi-line{color:var(--mute);margin:0 0 16px}
+.gigi-go{display:flex;gap:10px;flex-wrap:wrap}.gigi-go a{min-height:48px;padding:0 24px;border-radius:999px;display:inline-flex;align-items:center;text-decoration:none;font:500 15px Jost;border:1px solid var(--ink);color:var(--ink)}
+.gigi-go a:first-child{background:var(--ink);color:#fff}.gigi-num{font:600 22px "Cormorant Garamond",serif;margin:12px 0 0}
+@media(max-width:760px){.cta2{margin:10px 0 0}.gigi{grid-template-columns:1fr;justify-items:center;text-align:center}.gigi-go{justify-content:center}.faces{grid-template-columns:repeat(3,minmax(0,1fr))}
+
   .hero .wrap{grid-template-columns:1fr;gap:20px;text-align:center}.mark{justify-content:center}.sub{margin-inline:auto}
   .facts{justify-content:center}.facts div{padding-right:14px;margin-right:14px}
   .oval{max-width:220px;margin:0 auto}.cap{margin-top:8px}
@@ -90,11 +109,13 @@ footer.f2{text-align:center;padding:48px 0 64px;font-size:13px;color:var(--mute)
     <p class="sub" id="sub"></p>
     <div class="facts" id="facts"></div>
     <a class="cta" href="#reserve">Reserve team seats <span>&rarr;</span></a>
+    <a class="cta2" id="cons" href="tel:+15164197249"></a>
     <p class="guar" id="g1"></p>
   </div>
   <figure style="margin:0"><div class="oval"><img src="img/benza.jpg?v=2" alt="Benza Maman, arms open in the loft" width="666" height="1000"></div>
     <figcaption class="cap"><b>Benza Maman</b><span id="cred"></span></figcaption></figure>
 </div></header>
+<section class="filmsec"><div class="wrap"><div id="film" class="film"></div></div></section>
 
 <section><div class="wrap">
   <p class="kick">The weekend</p><h2 id="offer"></h2>
@@ -108,10 +129,10 @@ footer.f2{text-align:center;padding:48px 0 64px;font-size:13px;color:var(--mute)
   <div class="gal"><img src="img/group.jpg?v=2" alt="Bootcamp graduates cheering together" loading="lazy"><img src="img/laugh.jpg?v=2" alt="Benza laughing with a student over a laptop" loading="lazy"><img src="img/focus.jpg?v=2" alt="A student building on her laptop" loading="lazy"></div>
 </div></section>
 
-<section><div class="wrap"><p class="kick">From the room</p><h2>In their words.</h2><div class="quotes" id="quotes"></div></div></section>
+<section><div class="wrap"><h2 id="ft"></h2><p class="fl" id="fl"></p><div id="faces" class="fw"></div></div></section>
 
 <section id="reserve"><div class="wrap res">
-  <div><p class="kick">Every seat includes</p><h2>One weekend. A team that runs itself.</h2><ul class="inc" id="inc"></ul></div>
+  <div><h2 id="it"></h2><ul class="inc" id="inc"></ul></div>
   <div class="card"><div>
     <h3>Reservation</h3><p class="for" id="for"></p>
     <div class="step"><button type="button" id="mi" aria-label="One fewer seat">&minus;</button><div><div class="num" id="n" aria-live="polite">3</div><div class="lab">seats</div></div><button type="button" id="pl" aria-label="One more seat">+</button></div>
@@ -123,14 +144,16 @@ footer.f2{text-align:center;padding:48px 0 64px;font-size:13px;color:var(--mute)
       <button class="cta" id="pay" type="submit">Reserve</button>
     </form>
     <div class="note" id="note" hidden></div>
+    <p class="after" style="margin-top:12px">Card, Apple Pay, Google Pay or Link</p>
     <p class="after">Right after you pay, add your team. Each person gets their own seat and their setup line from Gigi.</p>
   </div></div>
 </div></section>
 
 <section><div class="wrap"><h2>Questions</h2><div id="faq"></div></div></section>
+<section><div class="wrap gigi" id="gigi"></div></section>
 <footer class="f2"><span id="g2"></span><br>AI School · Grateful Labs</footer>
 
-<script src="content.js?v=2"></script>
+<script src="content.js?v=3"></script>
 <script>{
 const B = window.B8, $ = (i) => document.getElementById(i);
 $('to').textContent = `${B.team}, these seats are for your team.`;
@@ -141,12 +164,15 @@ $('facts').innerHTML = [['When', B.when], ['Time', B.time], ['Where', B.where]].
 $('g1').textContent = $('g2').textContent = B.guarantee;
 $('cred').textContent = B.benza.c.join(' · ');
 $('offer').textContent = B.offer;
-$('days').innerHTML = B.days.map((d) => `<article class="day"><img src="${d.img}" alt="${d.alt}" loading="lazy"><h3>${d.title}</h3><dl>${d.blocks.map(([t, h, p]) => `<dt><small>${t}</small>${h}</dt><dd>${p}</dd>`).join('')}</dl></article>`).join('');
+$('days').innerHTML = B.days.map((d) => `<article class="day"><img src="${d.img}" alt="${d.alt}" loading="lazy"><p class="kick" style="margin:22px 0 0">${d.label}</p><h3 style="margin-top:6px">${d.title}</h3><dl>${d.blocks.map(([t, h, p]) => `<dt><small>${t}</small>${h}</dt><dd>${p}</dd>`).join('')}</dl></article>`).join('');
 $('ns').textContent = B.night[0]; $('nl').textContent = B.night[1];
 $('agt').textContent = B.agentsTitle;
 $('ag').innerHTML = B.agents.map(([h, p]) => `<div><b>${h}</b><p>${p}</p></div>`).join('');
-$('quotes').innerHTML = B.quotes.map(([q, n, r, img]) => `<blockquote><img src="${img}" alt="${n}" loading="lazy"><div><p>“${q}”</p><footer><b>${n}</b> · ${r}</footer></div></blockquote>`).join('');
+$('it').textContent = B.includesTitle;
 $('inc').innerHTML = B.includes.map(([b, s]) => `<li><b>${b}</b><span>${s}</span></li>`).join('');
+$('cons').textContent = B.consult; $('ft').textContent = B.facesTitle; $('fl').textContent = B.facesLine;
+mountFilm($('film')); mountFaces($('faces')); mountGigi($('gigi'));
+
 $('for').textContent = `For ${B.team}’s team · ${B.dates}`;
 seatStepper($('mi'), $('pl'), (n) => { $('n').textContent = n; $('per').textContent = `${n} × ${usd(B.seat)}`; $('tot').textContent = usd(n * B.seat); $('pay').textContent = `Reserve ${n} seat${n > 1 ? 's' : ''} · ${usd(n * B.seat)}`; });
 previewPay($('form'), $('note'));
