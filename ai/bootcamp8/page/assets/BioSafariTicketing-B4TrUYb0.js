@@ -1,4 +1,4 @@
-import{c as ko,l as ni,k as B,j as e,m as jo,r as p,h as de,i as si}from"./look-B5wltdkQ.js";import{u as fe}from"./useBioSafariCopy-C-H0C3T-.js";import{M as ri,B as li}from"./GigiPageChat-RmvyIGk9.js";/**
+import{c as ko,l as ni,k as B,j as e,m as jo,r as p,h as de,i as si}from"./look-BKHTYxcW.js";import{u as fe}from"./useBioSafariCopy-BKInCqHI.js";import{M as ri,B as li}from"./GigiPageChat-DLukT11j.js";/**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.

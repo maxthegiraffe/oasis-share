@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tom's page, luxury but fun</title>
+<title>Tom's page: Emerald Room or Lapis</title>
 <meta name="robots" content="noindex">
 <style>
 /* VOICE  a studio's options board: quiet, so the four designs speak.
@@ -16,12 +16,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-app
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
 h1{font:700 clamp(26px,3.4vw,38px)/1.1 system-ui;margin:0 0 6px;letter-spacing:-.01em}
 .lede{color:var(--mute);margin:0;max-width:70ch}
-.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:0 max(4vw,16px) 40px}
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,380px));justify-content:center;gap:28px;padding:0 max(4vw,16px) 40px}
 .opt{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .hdr{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}.hdr b{font-size:20px}.hdr span{color:var(--mute);font-size:14px}
 .phone{position:relative;width:100%;aspect-ratio:390/760;border-radius:26px;overflow:hidden;border:6px solid #111;background:#111}
 .phone iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0}
-.laptop .board{grid-template-columns:repeat(2,minmax(0,1fr))}
+.laptop .board{grid-template-columns:repeat(2,minmax(0,1fr));justify-content:stretch}
 .laptop .phone{aspect-ratio:1440/900;border-radius:12px;border-width:8px 8px 14px}
 .view{display:inline-flex;margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
 .view button{min-height:40px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:600 14px system-ui;cursor:pointer}
@@ -39,18 +39,16 @@ h1{font:700 clamp(26px,3.4vw,38px)/1.1 system-ui;margin:0 0 6px;letter-spacing:-
 @media(max-width:640px){.board,.laptop .board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:24px}.opt{flex:0 0 86%;scroll-snap-align:center}}
 </style></head><body>
 <header class="band">
-  <h1>Tom's team page: Emerald Room, Lapis, and two blends</h1>
-  <p class="lede">Your two favourites, plus each one wearing the other's best part, so you can see what you like from each. Scroll inside each preview; nothing here charges a card.</p>
+  <h1>Tom's team page: Emerald Room or Lapis</h1>
+  <p class="lede">Your two favourites, side by side, each as you saw it. Scroll inside each preview; nothing here charges a card.</p>
   <div class="view" role="group" aria-label="Preview size"><button type="button" data-v="phone" aria-pressed="true">Phone</button><button type="button" data-v="laptop" aria-pressed="false">Laptop</button></div>
 </header>
 <main class="board" id="board"></main>
 <p class="foot">Live page today: <a href="https://app.grateful.gg/ai/bootcamp8/team/tom">app.grateful.gg/ai/bootcamp8/team/tom</a></p>
 <script>{
 const OPTS = [
-  ['2', 'Emerald Room', 'As you saw it', 'Deep emerald first screen, rose and jade, circles, the seat as an invitation card.'],
-  ['3', 'Lapis', 'As you saw it', 'Porcelain, lapis lines, coral and periwinkle, soft corners, the lining of ikigai marks, the stamped seat card.'],
-  ['5', 'Emerald, soft corners', 'Emerald\u2019s colours, Lapis\u2019s shapes', 'Emerald\u2019s colours, type and dark first screen, with Lapis\u2019s soft corners, lining of marks and stamped seat card.'],
-  ['6', 'Lapis, dark opening', 'Lapis\u2019s look, Emerald\u2019s opening', 'Everything Lapis, but the first screen is deep lapis blue with porcelain type and a coral turning word.'],
+  ['2', 'Emerald Room', 'Rose and jade on emerald', 'The first screen is deep emerald with ivory type and a rose pill on the turning word. Below it, blush paper and emerald lines; the seat is an invitation card.'],
+  ['3', 'Lapis', 'Coral and periwinkle', 'Porcelain with lapis-blue lines and soft corners in place of circles. A lining of small ikigai marks runs under the first screen; the seat is a stamped card.'],
 ];
 const board = document.getElementById('board');
 board.innerHTML = OPTS.map(([k, n, t, why]) => `<article class="opt"><div class="hdr"><b>${k} · ${n}</b><span>${t}</span></div>
