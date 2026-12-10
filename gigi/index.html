@@ -9,7 +9,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Grateful Giraffes">
 <meta property="og:title" content="Gigi">
-<meta property="og:description" content="Breathe with Gigi, or tell her what you're grateful for. She speaks telepathically.">
+<meta property="og:description" content="Seven lights, seven feelings. Tap one and Gigi shows you the practice for it. She speaks telepathically.">
 <meta property="og:url" content="https://grateful.gg/gigi/">
 <meta property="og:image" content="https://grateful.gg/gigi/cover-7fd20f09b3.jpg">
 <meta property="og:image:width" content="1080">
@@ -191,6 +191,49 @@
   .fine { margin: 4px 0 0; font-size: 12px; line-height: 1.45; color: var(--faint); }
 
   /* Wide screens: her on the left at full height, the practices on the right. */
+
+  /* The seven lights (Max 12-10: "it should be the 7 different lights & describing the practices and what they are good for and
+     have them select a different chakra ... and then see which exercises she recommends"). Her world and robe follow the light. */
+  .world { opacity: 0; transition: opacity .7s ease; animation: drift 9s ease-in-out infinite alternate; transform-origin: 30% 30%; }
+  .world.on { opacity: 1; }
+  @keyframes drift { from { transform: scale(1); } to { transform: scale(1.035); } }
+  .rail { --bs: 34px; position: absolute; z-index: 4; right: 8px; top: 62px; bottom: 12px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; }
+  .light { appearance: none; background: none; border: 0; cursor: pointer; min-height: 40px; padding: 0 6px 0 0; display: flex; align-items: center; gap: 8px;
+    color: #fff; font: 500 15px var(--serif); letter-spacing: .01em; text-align: left; white-space: nowrap; text-shadow: 0 1px 8px rgba(0, 0, 0, .8), 0 0 2px rgba(0, 0, 0, .6); -webkit-tap-highlight-color: transparent; }
+  .lf { flex: none; width: var(--bs); height: var(--bs); padding: 3.5px; border-radius: 50%; background: var(--c);
+    box-shadow: 0 0 0 2px rgba(8, 6, 20, .55), 0 0 14px var(--c), 0 0 26px color-mix(in srgb, var(--c) 55%, transparent);
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; }
+  .lf img { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255, 250, 240, .9); }
+  .light[aria-selected="true"] .lf { transform: scale(1.22); box-shadow: 0 0 0 2px #fff, 0 0 20px var(--c), 0 0 42px color-mix(in srgb, var(--c) 55%, transparent); }
+  .ll { padding: 3px 11px 4px; border-radius: 999px; background: color-mix(in srgb, var(--c) 62%, rgba(8, 6, 20, .9)); border: 1px solid color-mix(in srgb, var(--c) 80%, #fff 20%);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .35); text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
+  .light[aria-selected="true"] .ll { background: var(--c); color: #120d1f; text-shadow: none; font-weight: 600; box-shadow: 0 0 18px var(--c); }
+  .light:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; border-radius: 999px; }
+  .app.in-session .rail { display: none; }
+  .chakra { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 20px; border: 1px solid color-mix(in srgb, var(--c, #fff) 38%, transparent);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c, #fff) 12%, transparent), rgba(20, 16, 40, .55)); }
+  .chakra .kicker { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--c, var(--gold)); }
+  .chakra h2 { font-size: 26px; }
+  .chakra .good { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--soft); }
+  .chakra .recs-h { margin: 6px 0 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  .chakra .breath { border-color: color-mix(in srgb, var(--c, #fff) 26%, rgba(255,255,255,.12)); }
+  @media (prefers-reduced-motion: reduce) { .world { animation: none; } }
+  /* Phones: all of her shows, nothing over her; the first practice she recommends stays above the fold (375x667 and up). */
+  @media (max-width: 899px) {
+    .app:not(.in-session) .portrait { height: 57svh; min-height: 372px; max-height: 560px; }
+    .app:not(.in-session) .portrait { -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, #000 84%, transparent 100%); }
+    .rail { bottom: 26px; }
+    .app:not(.in-session) main { margin-top: -6px; }
+    #vHome .eyebrow, #vHome h1 { display: none; }
+    #vHome { gap: 8px; }
+    .chakra { padding: 13px 14px; gap: 5px; }
+    .chakra h2 { font-size: 23px; }
+    .chakra .good { font-size: 14px; }
+    .chakra .recs-h { margin-top: 2px; }
+    .chakra .breath { padding-top: 11px; padding-bottom: 11px; }
+  }
+  @media (min-width: 900px) and (min-aspect-ratio: 5/4) { .rail { --bs: 50px; right: auto; left: 54%; top: 11svh; bottom: 24svh; }
+    .app:not(.in-session) .portrait { -webkit-mask-image: linear-gradient(90deg, #000 78%, transparent 99%), linear-gradient(180deg, #000 80%, transparent 100%); mask-image: linear-gradient(90deg, #000 78%, transparent 99%), linear-gradient(180deg, #000 80%, transparent 100%); } .light { font-size: 16.5px; gap: 12px; } }
   @media (min-width: 900px) and (min-aspect-ratio: 5/4) {
     :root { --gut: 28px; }
     .app { flex-direction: row; align-items: center; }
@@ -217,11 +260,21 @@
     <a class="top-link" id="topDoor" href="#">Giraffe sign in</a>
   </header>
 
-  <figure class="portrait" aria-hidden="true">
-    <video class="her" id="her" autoplay muted loop playsinline preload="auto" poster="her.jpg">
+  <figure class="portrait">
+    <video class="her" id="her" aria-hidden="true" autoplay muted loop playsinline preload="auto" poster="her.jpg">
       <source src="her.mp4" type="video/mp4">
     </video>
+    <img class="her world" id="world" alt="" aria-hidden="true">
     <span class="gigi-eye" id="eye"><b><i></i><i></i><i></i></b></span>
+      <div class="rail" role="tablist" aria-orientation="vertical" aria-label="Seven lights, crown to root">
+      <button class="light" type="button" role="tab" data-c="crown" style="--c:#c46bff"><span class="lf"><img src="lights/f-crown.jpg" alt=""></span><span class="ll">Crown</span></button>
+      <button class="light" type="button" role="tab" data-c="thirdeye" style="--c:#7a6cff"><span class="lf"><img src="lights/f-thirdeye.jpg" alt=""></span><span class="ll">Third eye</span></button>
+      <button class="light" type="button" role="tab" data-c="throat" style="--c:#3fb0ff"><span class="lf"><img src="lights/f-throat.jpg" alt=""></span><span class="ll">Throat</span></button>
+      <button class="light" type="button" role="tab" data-c="heart" style="--c:#36d67c"><span class="lf"><img src="lights/f-heart.jpg" alt=""></span><span class="ll">Heart</span></button>
+      <button class="light" type="button" role="tab" data-c="solar" style="--c:#ffd23f"><span class="lf"><img src="lights/f-solar.jpg" alt=""></span><span class="ll">Solar plexus</span></button>
+      <button class="light" type="button" role="tab" data-c="sacral" style="--c:#ff8a1f"><span class="lf"><img src="lights/f-sacral.jpg" alt=""></span><span class="ll">Sacral</span></button>
+      <button class="light" type="button" role="tab" data-c="root" style="--c:#ff4436"><span class="lf"><img src="lights/f-root.jpg" alt=""></span><span class="ll">Root</span></button>
+    </div>
   </figure>
 
   <main>
@@ -229,23 +282,15 @@
     <section id="vHome" class="intro">
       <p class="eyebrow">The Grateful Giraffe</p>
       <h1>Gigi</h1>
-      <p class="lead">Take a quiet minute with her. Breathe together, or tell her one thing you're grateful for.</p>
-      <p class="note"><span class="spark" aria-hidden="true"></span>She speaks telepathically. Her lips stay still and the light on her brow carries her voice.</p>
       <p class="alert" id="homeAlert" role="status"></p>
-      <div class="choices" role="group" aria-label="Practices">
-        <button class="choice" type="button" id="goBreathe">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 13h15a3 3 0 1 1-3 3"/><path d="M3 17h6"/></svg>
-          <b>Breathe</b>
-          <span>She guides your breath, one count at a time.</span>
-          <small>1 to 2 minutes</small>
-        </button>
-        <button class="choice" type="button" id="goGratitude">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/><path d="M12 3v1.5M5.6 4.6l1 1M18.4 4.6l-1 1"/></svg>
-          <b>Gratitude</b>
-          <span>Tell her one thing you're grateful for, out loud.</span>
-          <small>Uses your mic</small>
-        </button>
+      <div class="chakra" id="chakra" role="tabpanel" aria-live="polite">
+        <p class="kicker" id="ckKicker"></p>
+        <h2 id="ckTitle"></h2>
+        <p class="good" id="ckGood"></p>
+        <p class="recs-h">Gigi recommends</p>
+        <div class="breaths" id="ckRecs"></div>
       </div>
+      <p class="note"><span class="spark" aria-hidden="true"></span>She speaks telepathically. Her lips stay still and the light on her brow carries her voice.</p>
       <a class="door" id="homeDoor" href="#">
         <span class="txt"><b>Are you a Giraffe?</b><span>Talk with your own Gigi, about anything on your mind.</span></span>
         <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
@@ -407,8 +452,7 @@
     else { track.pause(); $("pauseBreath").textContent = "Resume"; }
   });
   $("endBreath").addEventListener("click", () => { stopBreath(); show("vBreathed"); });
-  $("goBreathe").addEventListener("click", () => show("vBreaths"));
-  $("againBreathe").addEventListener("click", () => show("vBreaths"));
+    $("againBreathe").addEventListener("click", () => show("vBreaths"));
   document.querySelectorAll("[data-breath]").forEach((b) => b.addEventListener("click", () => playBreath(b.dataset.breath)));
 
   /* ---------- Gratitude (her voice) ---------- */
@@ -418,7 +462,7 @@
     : import("https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.4.0/+esm").then((m) => { Conversation = m.Conversation; return Conversation; }));
   // Fetch the voice library once the page has settled, or the moment they reach for a practice.
   (window.requestIdleCallback || ((f) => setTimeout(f, 2000)))(() => loadVoice().catch(() => {}));
-  ["goGratitude", "tellGigi", "toGratitude"].forEach((id) => $(id).addEventListener("pointerdown", () => loadVoice().catch(() => {}), { once: true }));
+  ["tellGigi", "toGratitude"].forEach((id) => $(id).addEventListener("pointerdown", () => loadVoice().catch(() => {}), { once: true }));
 
   const setStatus = (mode, text) => { $("status").className = `status ${mode || ""}`; $("statusText").textContent = text; };
   const setCaption = (text) => {
@@ -508,7 +552,6 @@
     card.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
 
-  $("goGratitude").addEventListener("click", () => startTalk("gratitude"));
   $("toGratitude").addEventListener("click", () => startTalk("gratitude"));
   $("tellGigi").addEventListener("click", () => startTalk("breath"));
   document.querySelectorAll("[data-again]").forEach((b) => b.addEventListener("click", () => {
@@ -530,6 +573,49 @@
   });
   addEventListener("pagehide", () => { try { talk.conv?.endSession?.(); } catch { /* gone */ } });
 
+
+  /* ---------- The seven lights ---------- */
+  const REC = {
+    box: { b: "Box breathing", em: "1:54" }, coherent: { b: "Slow and even", em: "1:37" }, 478: { b: "4-7-8", em: "1:39" }, sigh: { b: "The sigh", em: "1:05" },
+    gratitude: { b: "Gratitude with Gigi", em: "Mic" },
+  };
+  const CHAKRAS = {
+    root: { name: "Root", where: "Base of the spine", title: "Grounded and safe", good: "Good for stress, worry, and feeling scattered.",
+      recs: [["478", "A long breath out tells your body it's safe."], ["sigh", "Two breaths in, one long out. The fastest way to let stress go."]] },
+    sacral: { name: "Sacral", where: "Lower belly", title: "Flow and feeling", good: "Good for feeling stuck, and for getting creative again.",
+      recs: [["coherent", "Five in, five out, like waves on the shore."], ["sigh", "Let what's stuck move on."]] },
+    solar: { name: "Solar plexus", where: "Above the navel", title: "Confidence and willpower", good: "Good for nerves before something big.",
+      recs: [["box", "Four in, hold, four out, hold. Calm and sharp under pressure."], ["coherent", "A steady rhythm to stand on."]] },
+    heart: { name: "Heart", where: "Center of the chest", title: "Love and gratitude", good: "Good for a heavy heart, and for remembering what's good.",
+      recs: [["gratitude", "Tell her one thing you're grateful for, out loud."], ["coherent", "A slow, even rhythm the heart loves."]] },
+    throat: { name: "Throat", where: "The neck", title: "Your voice, your truth", good: "Good for saying what you mean, and letting it out.",
+      recs: [["gratitude", "Say one grateful thing out loud. Your voice, used for good."], ["sigh", "A long breath out through the mouth softens the throat."]] },
+    thirdeye: { name: "Third eye", where: "Between the brows", title: "Clarity and intuition", good: "Good for a busy mind and hard decisions.",
+      recs: [["box", "Even counts that steady your attention."], ["478", "Quiets the noise so you can hear yourself."]] },
+    crown: { name: "Crown", where: "Top of the head", title: "Stillness and connection", good: "Good for quieting the mind, and for sleep.",
+      recs: [["478", "To settle, and to sleep."], ["gratitude", "End the day by noticing what's good."]] },
+  };
+  const pick = (key, user) => {
+    const c = CHAKRAS[key]; if (!c) return;
+    const btn = document.querySelector(`.light[data-c="${key}"]`);
+    document.querySelectorAll(".light").forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+    const col = btn.style.getPropertyValue("--c"); $("chakra").style.setProperty("--c", col);
+    $("ckKicker").textContent = `${c.name} · ${c.where}`; $("ckTitle").textContent = c.title; $("ckGood").textContent = c.good;
+    $("ckRecs").replaceChildren(...c.recs.map(([id, why]) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "breath";
+      b.innerHTML = `<b></b><span></span><em></em>`; b.querySelector("b").textContent = REC[id].b; b.querySelector("span").textContent = why; b.querySelector("em").textContent = REC[id].em;
+      if (id === "gratitude") { b.addEventListener("pointerdown", () => loadVoice().catch(() => {}), { once: true }); b.addEventListener("click", () => startTalk("gratitude")); }
+      else b.addEventListener("click", () => playBreath(id));
+      return b;
+    }));
+    const w = $("world"), src = `lights/${key}.jpg`;
+    if (w.dataset.k !== key) { w.dataset.k = key; w.classList.remove("on"); const im = new Image(); im.onload = () => { if (!user) w.style.transition = "none"; w.src = src; w.classList.add("on"); if (!user) requestAnimationFrame(() => { w.style.transition = ""; }); }; im.src = src; }
+    if (user) history.replaceState(null, "", `#${key}`);
+  };
+  document.querySelectorAll(".light").forEach((b) => b.addEventListener("click", () => pick(b.dataset.c, true)));
+  pick(CHAKRAS[location.hash.slice(1)] ? location.hash.slice(1) : "heart", false);
+  addEventListener("hashchange", () => { if (CHAKRAS[location.hash.slice(1)]) pick(location.hash.slice(1), false); });
+  (window.requestIdleCallback || ((f) => setTimeout(f, 2500)))(() => Object.keys(CHAKRAS).forEach((k) => { new Image().src = `lights/${k}.jpg`; }));
   // A deep link straight into a practice: grateful.gg/gigi#breathe (#gratitude needs a tap for the mic).
   if (location.hash === "#breathe") show("vBreaths");
 </script>
