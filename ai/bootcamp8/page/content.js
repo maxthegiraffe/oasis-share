@@ -69,7 +69,7 @@ window.reviewBar = (me) => {
   b.setAttribute('aria-label', 'Design review');
   b.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px max(4vw,12px);background:#111;color:#fff;font:600 13px/1.2 system-ui,-apple-system,sans-serif';
   const a = (href, t, on) => `<a href="${href}" style="color:#fff;text-decoration:none;padding:8px 11px;border-radius:999px;${on ? 'background:#fff;color:#111' : 'background:#2a2a2a'}">${t}</a>`;
-  b.innerHTML = a('index.html', '← All 4', false) + ['a', 'b', 'c', 'd'].map((k) => a(`${k}.html`, k.toUpperCase(), k === me)).join('') +
+  b.innerHTML = a('index.html', '← All', false) + ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((k) => a(`${k}.html`, k.toUpperCase(), k === me)).join('') +
     `<span style="flex:1"></span>` + a(window.B8.live, 'Live page ↗', false);
   document.body.prepend(b);
 };
