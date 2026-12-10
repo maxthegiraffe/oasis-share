@@ -1,73 +1,11 @@
-<!DOCTYPE html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tom's page: three looks</title>
-<meta name="robots" content="noindex">
-<style>
-/* VOICE  a studio's options board: quiet, so the four designs speak.
-   IDEA   a lightbox table with four phones laid side by side.
-   PICTURE the four live designs themselves, scrollable in place.
-   COLOUR warm grey table, white cards, black type.
-   TYPE   system sans. LAYOUT four columns on a laptop, a sideways scroller of phones on a phone. */
-:root{color-scheme:light dark;--bg:light-dark(#ecebe8,#141414);--card:light-dark(#fff,#1f1f1f);--ink:light-dark(#141414,#f2f2f2);--mute:light-dark(#66625c,#a3a3a3);--line:light-dark(#dcd9d4,#333)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
-h1{font:700 clamp(26px,3.4vw,38px)/1.1 system-ui;margin:0 0 6px;letter-spacing:-.01em}
-.lede{color:var(--mute);margin:0;max-width:70ch}
-.board{display:grid;grid-template-columns:repeat(3,minmax(0,380px));justify-content:center;gap:24px;padding:0 max(4vw,16px) 40px}
-.opt{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px}
-.hdr{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}.hdr b{font-size:20px}.hdr span{color:var(--mute);font-size:14px}
-.phone{position:relative;width:100%;aspect-ratio:390/760;border-radius:26px;overflow:hidden;border:6px solid #111;background:#111}
-.phone iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0}
-.laptop .board{grid-template-columns:repeat(2,minmax(0,1fr));justify-content:stretch}
-.laptop .phone{aspect-ratio:1440/900;border-radius:12px;border-width:8px 8px 14px}
-.view{display:inline-flex;margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
-.view button{min-height:40px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:600 14px system-ui;cursor:pointer}
-.view button[aria-pressed=true]{background:var(--ink);color:var(--card)}
-.view button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.why{font-size:14px;color:var(--mute);margin:0}.why b{color:var(--ink)}
-.go{display:flex;gap:8px;flex-wrap:wrap}
-.go a{flex:1;text-align:center;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;text-decoration:none;font:600 14px system-ui;border:1px solid var(--ink);color:var(--ink)}
-.go a.pri{background:var(--ink);color:var(--card)}
-.go a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.foot{padding:0 max(4vw,16px) 48px;color:var(--mute);font-size:14px}
-.foot a{color:var(--ink)}
-@media(max-width:1100px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:900px){.laptop .board{grid-template-columns:1fr}}
-@media(max-width:640px){.board,.laptop .board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:24px}.opt{flex:0 0 86%;scroll-snap-align:center}}
-</style></head><body>
-<header class="band">
-  <h1>Tom's team page: Emerald Maison, Emerald Room, Lapis</h1>
-  <p class="lede">New: Emerald Maison, the quiet Maison look in deep emerald with no pink. Beside it, Emerald Room and Lapis, each developed further in its own style. Scroll inside each preview; nothing here charges a card.</p>
-  <div class="view" role="group" aria-label="Preview size"><button type="button" data-v="phone" aria-pressed="true">Phone</button><button type="button" data-v="laptop" aria-pressed="false">Laptop</button></div>
-</header>
-<main class="board" id="board"></main>
-<p class="foot">Live page today: <a href="https://app.grateful.gg/ai/bootcamp8/team/tom">app.grateful.gg/ai/bootcamp8/team/tom</a></p>
-<script>{
-const OPTS = [
-  ['7', 'Emerald Maison', 'Maison in emerald, no pink', 'Quiet luxury: a fine serif, hairlines, ovals and white cards, with deep emerald for the first screen, the agents menu and the closing band. Champagne and jade are the only accents, kept small.'],
-  ['2', 'Emerald Room', 'A members\u2019 room', 'Deep emerald opens and closes the page. The agents read as a numbered menu on an emerald panel, every card has the invitation\u2019s inner rule, every photo a double ring, with rose and jade.'],
-  ['3', 'Lapis', 'Stamped stationery', 'Every tile has a lapis line and a solid stamped shadow: the days, the agents, the photos, the buttons. Soft squares replace circles everywhere, and the lining of ikigai marks returns before the questions.'],
-];
-const board = document.getElementById('board');
-board.innerHTML = OPTS.map(([k, n, t, why]) => `<article class="opt"><div class="hdr"><b>${k} · ${n}</b><span>${t}</span></div>
-  <div class="phone"><iframe src="look.html?look=${k}" title="Design ${k}, ${n}"></iframe></div>
-  <p class="why">${why}</p>
-  <div class="go"><a class="pri" href="look.html?look=${k}">Open full screen</a></div></article>`).join('');
-// Phone frames lay each design out at 390 wide, laptop frames at 1440; both scaled down to the card.
-let W = 390;
-const fit = () => { for (const p of document.querySelectorAll('.phone')) { const s = p.clientWidth / W; const f = p.querySelector('iframe'); f.style.width = W + 'px'; f.style.transform = `scale(${s})`; f.style.height = (p.clientHeight / s) + 'px'; } };
-const ro = new ResizeObserver(fit); for (const p of document.querySelectorAll('.phone')) ro.observe(p);
-const view = (v) => {
-  W = v === 'laptop' ? 1440 : 390;
-  document.body.classList.toggle('laptop', v === 'laptop');
-  for (const b of document.querySelectorAll('.view button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
-  requestAnimationFrame(fit);
-};
-document.querySelector('.view').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; view(b.dataset.v); try { history.replaceState(null, '', b.dataset.v === 'laptop' ? '#laptop' : '#phone'); } catch {} });
-view(location.hash === '#laptop' ? 'laptop' : 'phone');
-addEventListener('hashchange', () => view(location.hash === '#laptop' ? 'laptop' : 'phone'));
-}</script>
-</body></html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+// grateful.gg/ai/bootcamp8/page is the Emerald Maison demo (Max, 2026-12-10); the other looks are on board.html
+if (!new URLSearchParams(location.search).get('look')) history.replaceState(null, '', location.pathname + '?look=7' + location.hash);
+</script>
+<style>nav[aria-label="Design review"]{display:none!important}</style>
+<title>Tom's team · Claude Code Bootcamp 8 · design preview</title>  <script type="module" crossorigin src="./assets/look-Btg2i8FY.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/look-BZ7nx4WX.css">
+</head>
+<body style="margin:0"><div id="root"></div></body></html>
