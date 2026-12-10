@@ -12,10 +12,10 @@ window.B8 = {
   guarantee: 'Build a working agent, or your money back.',
   benza: { name: 'Benza Maman', c: ['#1 AI instructor on Udemy', '500,000+ students', 'Programs for Samsung, Apple, Pepsi and Nike'] },
   days: [
-    { day: 'Saturday', title: 'Saturday, you switch it on.', img: 'img/teach.jpg', alt: 'Benza teaching at the screen', blocks: [
+    { day: 'Saturday', title: 'Saturday, you switch it on.', img: 'img/teach.jpg?v=2', alt: 'Benza teaching at the screen', blocks: [
       ['Early afternoon', 'Systems check, then the Claude mini course', 'Claude, connectors and skills, live, with your inbox, calendar and payments plugged in.'],
       ['Late afternoon', 'Your first routine, switched on', 'An autonomous workflow built against your real business. It keeps running overnight while you sleep.']] },
-    { day: 'Sunday', title: 'Sunday, your agents go live.', img: 'img/couch.jpg', alt: 'Students building on laptops on the couch', blocks: [
+    { day: 'Sunday', title: 'Sunday, your agents go live.', img: 'img/couch.jpg?v=2', alt: 'Students building on laptops on the couch', blocks: [
       ['Early afternoon', 'The CEO workflow and your agent dashboard', 'Map every workflow worth automating, pick the ones that matter this quarter, and set the rules your agents run under.'],
       ['Late afternoon', 'Deploy, then graduate', 'The rest of your agents, templated with Claude Code best practices, so you add the next one yourself and run it all from your phone.']] },
   ],
@@ -39,8 +39,8 @@ window.B8 = {
     ['For life', 'the private group'],
   ],
   quotes: [
-    ['I got exactly what I wanted, which was I wanted to feel empowered.', 'Sebastian', 'Growth marketing agency and a personal brand podcast', 'img/seb.jpg'],
-    ['Anything that I can do on a computer, Claude can do on a computer for me.', 'Eric Luke', 'Runs short-term rentals in Venice', 'img/eric.jpg'],
+    ['I got exactly what I wanted, which was I wanted to feel empowered.', 'Sebastian', 'Growth marketing agency and a personal brand podcast', 'img/seb.jpg?v=2'],
+    ['Anything that I can do on a computer, Claude can do on a computer for me.', 'Eric Luke', 'Runs short-term rentals in Venice', 'img/eric.jpg?v=2'],
   ],
   faq: [
     ['Where is it?', 'In person in Venice, Saturday and Sunday, January 23 and 24.'],
