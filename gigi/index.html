@@ -11,10 +11,11 @@
 <meta property="og:title" content="Gigi">
 <meta property="og:description" content="Breathe with Gigi, or tell her what you're grateful for. She speaks telepathically.">
 <meta property="og:url" content="https://grateful.gg/gigi/">
-<meta property="og:image" content="https://grateful.gg/gigi/cover.jpg?v=1">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Gigi the Grateful at a lantern-lit oasis at dusk">
+<meta property="og:image" content="https://grateful.gg/gigi/cover-7fd20f09b3.jpg">
+<meta property="og:image:width" content="1080">
+<meta property="og:image:height" content="1080">
+<meta property="og:image:alt" content="Gigi the Grateful, eyes closed, above the clouds at dusk">
+<meta name="gg:image:wide" content="https://grateful.gg/gigi/cover-582a8b63a6.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0a17">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,7 +32,8 @@
   - Telepathic (Max, 2026-11-09, "redo gigi everywhere"): her mouth never moves. Her loop plays on and the light on her brow
     glows with her voice, its colour following what she says (telepathy.js, the same module the app uses). While you breathe
     it climbs her seven stones' colours on the in-breath and comes back down on the out-breath.
-  - her.mp4 is media/gigi-live/idle.mp4 (the sharpest copy of her loop) at 1080. gigi.mp4, poster.jpg and mouth/ stay for
+  - her.mp4 (Max 12-10, "the /gigi page is still the old one"): the eyes-closed Gigi above the clouds, gigi-channel/closed/src/still-slow.mp4 cropped
+    square (y 420), a seamless 10 s loop; BROW_HERE puts her light on her own brow jewel. Before: her.mp4 was media/gigi-live/idle.mp4 (the sharpest copy of her loop) at 1080. gigi.mp4, poster.jpg and mouth/ stay for
     the app pages that still link them.
 -->
 <style>
@@ -76,7 +78,7 @@
   .portrait { position: relative; margin: 0; width: 100%; height: 60svh; min-height: 380px; max-height: 620px; overflow: hidden;
     -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 64%, transparent 100%);
             mask-image: linear-gradient(180deg, #000 0%, #000 64%, transparent 100%); }
-  .her { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 24% 0%; display: block; }
+  .her { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 18% 0%; display: block; }
   .app.in-session .portrait { height: 64svh; max-height: 680px; }
 
   /* Her light (telepathy.js EYE_CSS), with rings that travel out from it while she speaks. */
@@ -196,7 +198,7 @@
       -webkit-mask-image: linear-gradient(90deg, #000 58%, transparent 98%), linear-gradient(180deg, #000 74%, transparent 100%);
               mask-image: linear-gradient(90deg, #000 58%, transparent 98%), linear-gradient(180deg, #000 74%, transparent 100%);
       -webkit-mask-composite: source-in; mask-composite: intersect; }
-    .her { object-position: 40% 0%; }
+    .her { object-position: 22% 0%; }
     main { margin: 0 0 0 auto; width: min(460px, 38vw); max-width: none; padding: 96px clamp(28px, 5vw, 72px) 40px 0; min-height: 100svh; justify-content: center; }
     .choice { padding: 18px; }
   }
@@ -348,7 +350,7 @@
 
   // Her light, kept on her brow wherever the video is cropped.
   document.head.appendChild(Object.assign(document.createElement("style"), { textContent: EYE_CSS }));
-  attachEye($("eye"), $("her"));
+  attachEye($("eye"), $("her"), { x: 0.305, y: 0.329, w: 0.042 });   // her own brow jewel in the eyes-closed loop (her.mp4)
 
   const VIEWS = ["vHome", "vBreaths", "vBreathing", "vBreathed", "vLive", "vDone"];
   const show = (id) => {

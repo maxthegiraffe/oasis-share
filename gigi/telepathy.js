@@ -105,7 +105,7 @@ export function telepathicIntro() {
 
 // Keeps `el` glowing with her voice: --lv (0 to 1, smoothed), --eye (the colour) and the `on` class. Given her video,
 // it also keeps the light on her brow wherever the video is drawn (object-fit and object-position included).
-export function attachEye(el, video = null) {
+export function attachEye(el, video = null, brow = BROW) {
   const win = el.ownerDocument.defaultView || window;   // the /ai/setup floating window has its own frame clock
   let raf = 0;
   let smooth = 0;
@@ -123,10 +123,10 @@ export function attachEye(el, video = null) {
     if (id === key) return;
     key = id;
     const cs = win.getComputedStyle(v);
-    const [x, y, k] = onBox(v.offsetWidth, v.offsetHeight, v.videoWidth, v.videoHeight, cs.objectFit || 'fill', cs.objectPosition, BROW.x, BROW.y);
+    const [x, y, k] = onBox(v.offsetWidth, v.offsetHeight, v.videoWidth, v.videoHeight, cs.objectFit || 'fill', cs.objectPosition, brow.x, brow.y);
     const sx = vr.width / v.offsetWidth;
     const sy = vr.height / v.offsetHeight;
-    Object.assign(el.style, { left: `${vr.left - hr.left - host.clientLeft + x * sx}px`, top: `${vr.top - hr.top - host.clientTop + y * sy}px`, width: `${BROW.w * v.videoWidth * k * sx}px` });
+    Object.assign(el.style, { left: `${vr.left - hr.left - host.clientLeft + x * sx}px`, top: `${vr.top - hr.top - host.clientTop + y * sy}px`, width: `${brow.w * v.videoWidth * k * sx}px` });
   };
   const tick = () => {
     let lv = 0;
