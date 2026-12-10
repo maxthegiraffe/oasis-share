@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D · Boardroom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  a business purchase a founder can defend: clear scope, clear price, a team roster, no hype.
+   IDEA   a signed order form: line items, quantities, what is included at no charge, a seat roster to fill in.
+   PICTURE the room's real photos cropped hard into a ruled grid, like an annual report.
+   COLOUR white paper, near-black ink, one cobalt for action and totals, pale blue-grey zones for figures.
+   TYPE   Instrument Serif for headlines and totals, Instrument Sans for everything else. LAYOUT 12-column ruled grid. */
+:root{color-scheme:light;--bg:#fff;--ink:#0c1220;--mute:#5a6474;--rule:#e3e7ee;--zone:#f4f6fa;--co:#1f4fe0;--co2:#173bb0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+img{display:block;max-width:100%}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(5vw,18px)}
+.top{border-bottom:1px solid var(--rule)}.top .wrap{display:flex;justify-content:space-between;align-items:center;min-height:52px;font:600 14px "Instrument Sans"}
+.top span{color:var(--mute);font-weight:500}
+.hero{min-height:calc(100svh - 92px);display:grid;align-items:center;padding:clamp(14px,3svh,40px) 0}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,4vw,56px);align-items:center}
+.for{display:inline-block;font:600 14px "Instrument Sans";color:var(--co);border:1px solid var(--co);padding:5px 10px;margin-bottom:clamp(12px,2.6svh,24px)}
+h1{font:400 clamp(40px,min(6.2vw,8svh),86px)/.98 "Instrument Serif",serif;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1 em{font-style:italic;color:var(--co)}
+.sub{font-size:clamp(16px,2.3svh,19px);color:var(--mute);margin:clamp(10px,2svh,18px) 0 0;max-width:36ch}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--rule);margin:clamp(14px,3svh,28px) 0;max-width:520px}
+.facts div{padding:10px 14px;border-right:1px solid var(--rule)}.facts div:last-child{border:0}
+.facts small{display:block;font-size:12px;color:var(--mute)}.facts b{font:600 clamp(15px,2.2svh,17px)/1.3 "Instrument Sans";white-space:nowrap}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 26px;background:var(--co);color:#fff;text-decoration:none;font:600 16px "Instrument Sans";border:0;cursor:pointer;border-radius:4px;transition:background .2s}
+.cta:hover{background:var(--co2)}.cta:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.row small{font-size:13px;color:var(--mute)}
+.ph{position:relative}.ph img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 25%}
+.ph figcaption{border:1px solid var(--rule);border-top:0;padding:12px 14px;font-size:13px;color:var(--mute)}.ph b{color:var(--ink);font-size:15px;display:block}
+section{padding:clamp(56px,8vw,104px) 0;border-top:1px solid var(--rule)}
+.hd{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(16px,3vw,40px);margin-bottom:clamp(24px,4vw,48px)}
+.hd p{margin:6px 0 0;color:var(--mute);font:600 14px "Instrument Sans"}
+h2{font:400 clamp(32px,4.4vw,56px)/1.02 "Instrument Serif",serif;margin:0;text-wrap:balance}
+.sched{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--rule)}
+.sched article{border-right:1px solid var(--rule)}.sched article:last-child{border:0}
+.sched img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.sched .in{padding:clamp(18px,2.4vw,28px)}
+.sched h3{font:400 28px/1.1 "Instrument Serif",serif;margin:0 0 6px}
+.sched .b{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;border-top:1px solid var(--rule);padding:14px 0 0;margin-top:14px}
+.sched .b small{color:var(--co);font-weight:600;font-size:13px}.sched .b b{display:block}.sched .b p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.night{background:var(--ink);color:#fff;padding:16px 20px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.night small{color:#9db3ff;font-weight:600}.night p{margin:0;font:italic 400 clamp(20px,2.4vw,28px) "Instrument Serif",serif}
+.mx{width:100%;border-collapse:collapse}
+.mx th{font:600 13px "Instrument Sans";color:var(--mute);text-align:left;border-bottom:1px solid var(--ink);padding:10px 12px 10px 0}
+.mx td{border-bottom:1px solid var(--rule);padding:14px 12px 14px 0;vertical-align:top}.mx td:first-child{font-weight:600;width:28%}.mx td:last-child{color:var(--mute)}
+.grid3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:clamp(24px,4vw,40px)}
+.grid3 img{width:100%;height:clamp(180px,24vw,320px);object-fit:cover}
+.q{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rule)}
+.q figure{margin:0;padding:clamp(20px,3vw,32px);border-right:1px solid var(--rule);display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px}.q figure:last-child{border:0}
+.q img{width:64px;height:80px;object-fit:cover;object-position:50% 20%}
+.q blockquote{margin:0;font:400 clamp(21px,2.2vw,26px)/1.25 "Instrument Serif",serif}.q figcaption{font-size:13px;color:var(--mute);margin-top:10px}.q figcaption b{color:var(--ink)}
+.order{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);border:1px solid var(--ink)}
+.order .doc{padding:clamp(18px,3vw,32px);border-right:1px solid var(--ink)}
+.order .side{padding:clamp(18px,3vw,32px);background:var(--zone)}
+.dh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--ink);padding-bottom:12px}
+.dh h3{font:400 30px/1 "Instrument Serif",serif;margin:0}.dh span{font-size:13px;color:var(--mute)}
+.li{width:100%;border-collapse:collapse;margin-top:6px;font-size:15px}
+.li td{padding:12px 0;border-bottom:1px solid var(--rule);vertical-align:middle}.li td.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.li small{display:block;color:var(--mute);font-size:13px}
+.qty{display:inline-flex;align-items:center;border:1px solid var(--rule);border-radius:4px}
+.qty button{width:40px;height:40px;border:0;background:#fff;font:600 18px "Instrument Sans";cursor:pointer;color:var(--ink)}.qty button:disabled{opacity:.3}
+.qty output{width:36px;text-align:center;font-weight:700}
+.inc{color:var(--mute)}.inc td.r{color:var(--co);font-weight:600}
+.total{display:flex;justify-content:space-between;align-items:baseline;padding-top:14px}.total small{color:var(--mute)}.total b{font:400 44px/1 "Instrument Serif",serif;color:var(--co)}
+.roster{margin-top:18px}.roster p{font:600 14px "Instrument Sans";margin:0 0 8px}
+.roster ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.roster li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;font-size:14px;border:1px dashed var(--rule);padding:8px 10px}.roster li b{color:var(--mute);font-weight:600}
+.roster li.me{border-style:solid;border-color:var(--ink)}
+.f{display:grid;gap:10px}
+.f label{font:600 13px "Instrument Sans";color:var(--mute)}
+.f input{min-height:50px;border:1px solid var(--rule);background:#fff;font:400 16px "Instrument Sans";padding:0 12px;border-radius:4px;color:var(--ink);width:100%}
+.f input:focus{outline:0;border-color:var(--co);box-shadow:0 0 0 3px rgba(31,79,224,.15)}
+.f .cta{width:100%;margin-top:6px}
+.note{font-size:14px;background:#fff;border:1px solid var(--rule);padding:12px;margin-top:10px}.note a{color:var(--co)}
+.terms{font-size:13px;color:var(--mute);margin:14px 0 0;display:grid;gap:6px}.terms b{color:var(--ink)}
+details{border-bottom:1px solid var(--rule);padding:16px 0}summary{cursor:pointer;font:600 17px "Instrument Sans";list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::after{content:"+";color:var(--co);font-size:22px;line-height:1}details[open] summary::after{content:"\2212"}details p{color:var(--mute);margin:8px 0 0;max-width:64ch}
+footer.end{border-top:1px solid var(--rule);text-align:center;color:var(--mute);font-size:13px;padding:32px 0 56px}
+@media(max-width:820px){
+  .hero .wrap{grid-template-columns:1fr}.ph{display:grid;grid-template-columns:110px minmax(0,1fr);border:1px solid var(--rule)}.ph img{aspect-ratio:1;height:100%}.ph figcaption{border:0}
+  .hd,.sched,.q,.order{grid-template-columns:1fr}.sched article,.q figure,.order .doc{border-right:0;border-bottom:1px solid var(--rule)}.order .doc{border-bottom-color:var(--ink)}
+  .sched .b{grid-template-columns:1fr;gap:2px}.mx td:first-child{width:40%}.grid3{grid-template-columns:1fr 1fr}.grid3 img:first-child{grid-column:1/-1}
+}
+@media(max-width:820px) and (max-height:760px){.ph{display:none}}
+</style></head><body>
+<div class="top"><div class="wrap"><span style="color:var(--ink)">AI School</span><span>Claude Code Bootcamp 8 · Level 1</span></div></div>
+<header class="hero"><div class="wrap">
+  <div>
+    <span class="for" id="for"></span>
+    <h1 id="h1"></h1>
+    <p class="sub" id="sub"></p>
+    <div class="facts" id="facts"></div>
+    <div class="row"><a class="cta" href="#order">Reserve team seats</a><small id="g1"></small></div>
+  </div>
+  <figure class="ph" style="margin:0"><img src="img/teach.jpg" alt="Benza teaching at the screen" width="1000" height="666"><figcaption><b>Benza Maman</b><span id="cred"></span></figcaption></figure>
+</div></header>
+
+<section><div class="wrap">
+  <div class="hd"><p>Scope</p><h2 id="offer"></h2></div>
+  <div class="sched" id="days"></div>
+  <div class="night"><small id="ns"></small><p id="nl"></p></div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="hd"><p>Deliverables</p><h2 id="agt"></h2></div>
+  <table class="mx"><thead><tr><th>Area</th><th>What the agents do</th></tr></thead><tbody id="ag"></tbody></table>
+  <div class="grid3"><img src="img/room.jpg" alt="The loft with everyone building" loading="lazy"><img src="img/help.jpg" alt="Benza helping a student" loading="lazy"><img src="img/focus.jpg" alt="A student building on her laptop" loading="lazy"></div>
+</div></section>
+
+<section><div class="wrap"><div class="hd"><p>References</p><h2>What graduates say.</h2></div><div class="q" id="quotes"></div></div></section>
+
+<section id="order"><div class="wrap">
+  <div class="hd"><p>Order</p><h2>Seats for your team, on one order.</h2></div>
+  <div class="order">
+    <div class="doc">
+      <div class="dh"><h3>Order form</h3><span id="od"></span></div>
+      <table class="li"><tbody>
+        <tr><td>Bootcamp 8 seat<small id="unit"></small></td><td class="r"><span class="qty"><button type="button" id="mi" aria-label="One fewer seat">&minus;</button><output id="n" aria-live="polite">3</output><button type="button" id="pl" aria-label="One more seat">+</button></span></td><td class="r" id="line"></td></tr>
+        <tr class="inc"><td>AgentOS installed by Gigi, per laptop</td><td></td><td class="r">Included</td></tr>
+        <tr class="inc"><td>60+ AI agents</td><td></td><td class="r">Included</td></tr>
+        <tr class="inc"><td>3 months of AI School Pro, per person</td><td></td><td class="r">Included</td></tr>
+        <tr class="inc"><td>The private group, for life</td><td></td><td class="r">Included</td></tr>
+      </tbody></table>
+      <div class="total"><small>Total due today</small><b id="tot"></b></div>
+      <div class="roster"><p>Seat roster</p><ol id="ro"></ol></div>
+    </div>
+    <div class="side">
+      <form class="f" id="form" novalidate>
+        <label for="nm">Your name</label><input id="nm" autocomplete="name">
+        <label for="em">Work email</label><input id="em" type="email" autocomplete="email">
+        <label for="tel">Phone</label><input id="tel" type="tel" autocomplete="tel">
+        <button class="cta" id="pay" type="submit">Continue to payment</button>
+      </form>
+      <div class="note" id="note" hidden></div>
+      <div class="terms"><span><b>Payment</b> Card, Apple Pay, Google Pay or Link, one charge.</span><span><b>Guarantee</b> <span id="g2"></span></span><span><b>After paying</b> Add each person&rsquo;s name, email and phone. Gigi sends each one their seat and setup line.</span></div>
+    </div>
+  </div>
+</div></section>
+
+<section><div class="wrap"><div class="hd"><p>FAQ</p><h2>Questions</h2></div><div id="faq"></div></div></section>
+<footer class="end">AI School · Grateful Labs · Venice, California</footer>
+
+<script src="content.js"></script>
+<script>{
+const B = window.B8, $ = (i) => document.getElementById(i);
+$('for').textContent = `Prepared for ${B.team}’s team`;
+$('h1').innerHTML = `${B.lead} <em>${B.words[0]}.</em>`;
+let w = 0; if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { w = (w + 1) % B.words.length; $('h1').querySelector('em').textContent = B.words[w] + '.'; }, 2600);
+$('sub').textContent = B.sub;
+$('facts').innerHTML = [['When', B.when], ['Time', B.time], ['Where', B.where]].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
+$('g1').textContent = $('g2').textContent = B.guarantee;
+$('cred').textContent = B.benza.c.join(' · ');
+$('offer').textContent = B.offer;
+$('days').innerHTML = B.days.map((d) => `<article><img src="${d.img}" alt="${d.alt}" loading="lazy"><div class="in"><h3>${d.title}</h3>${d.blocks.map(([t, h, p]) => `<div class="b"><small>${t}</small><div><b>${h}</b><p>${p}</p></div></div>`).join('')}</div></article>`).join('');
+$('ns').textContent = B.night[0]; $('nl').textContent = B.night[1];
+$('agt').textContent = B.agentsTitle;
+$('ag').innerHTML = B.agents.map(([h, p]) => `<tr><td>${h}</td><td>${p}</td></tr>`).join('');
+$('quotes').innerHTML = B.quotes.map(([q, n, r, img]) => `<figure><img src="${img}" alt="${n}" loading="lazy"><div><blockquote>“${q}”</blockquote><figcaption><b>${n}</b> · ${r}</figcaption></div></figure>`).join('');
+$('od').textContent = B.dates + ' · Venice';
+$('unit').textContent = `${usd(B.seat)} per person`;
+seatStepper($('mi'), $('pl'), (n) => {
+  $('n').textContent = n; $('line').textContent = usd(n * B.seat); $('tot').textContent = usd(n * B.seat);
+  $('ro').innerHTML = Array.from({ length: n }, (_, i) => i === 0 ? `<li class="me"><b>Seat 1</b><span>${B.team} (you)</span></li>` : `<li><b>Seat ${i + 1}</b><span style="color:var(--mute)">Added after payment</span></li>`).join('');
+  $('pay').textContent = `Continue to payment · ${usd(n * B.seat)}`;
+});
+previewPay($('form'), $('note'));
+$('faq').innerHTML = B.faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
+reviewBar('d');
+}</script>
+</body></html>

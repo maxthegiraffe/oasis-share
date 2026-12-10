@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tom's page, 4 designs</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A review page showing four premium landing page designs for a two-day Claude Code bootcamp team checkout, each as a live scrollable phone. Pick a design, scroll it in place, or open it full screen. Like a design agency's options board.">
+<style>
+/* VOICE  a studio's options board: quiet, so the four designs speak.
+   IDEA   a lightbox table with four phones laid side by side.
+   PICTURE the four live designs themselves, scrollable in place.
+   COLOUR warm grey table, white cards, black type.
+   TYPE   system sans. LAYOUT four columns on a laptop, a sideways scroller of phones on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#ecebe8,#141414);--card:light-dark(#fff,#1f1f1f);--ink:light-dark(#141414,#f2f2f2);--mute:light-dark(#66625c,#a3a3a3);--line:light-dark(#dcd9d4,#333)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+h1{font:700 clamp(26px,3.4vw,38px)/1.1 system-ui;margin:0 0 6px;letter-spacing:-.01em}
+.lede{color:var(--mute);margin:0;max-width:70ch}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:0 max(4vw,16px) 40px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.hdr{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}.hdr b{font-size:20px}.hdr span{color:var(--mute);font-size:14px}
+.phone{position:relative;width:100%;aspect-ratio:390/760;border-radius:26px;overflow:hidden;border:6px solid #111;background:#111}
+.phone iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0}
+.laptop .board{grid-template-columns:repeat(2,minmax(0,1fr))}
+.laptop .phone{aspect-ratio:1440/900;border-radius:12px;border-width:8px 8px 14px}
+.view{display:inline-flex;margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+.view button{min-height:40px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:600 14px system-ui;cursor:pointer}
+.view button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.view button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.why{font-size:14px;color:var(--mute);margin:0}.why b{color:var(--ink)}
+.go{display:flex;gap:8px;flex-wrap:wrap}
+.go a{flex:1;text-align:center;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;text-decoration:none;font:600 14px system-ui;border:1px solid var(--ink);color:var(--ink)}
+.go a.pri{background:var(--ink);color:var(--card)}
+.go a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.foot{padding:0 max(4vw,16px) 48px;color:var(--mute);font-size:14px}
+.foot a{color:var(--ink)}
+@media(max-width:1100px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.laptop .board{grid-template-columns:1fr}}
+@media(max-width:640px){.board,.laptop .board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:24px}.opt{flex:0 0 86%;scroll-snap-align:center}}
+</style></head><body>
+<header class="band">
+  <h1>Tom's team page, 4 premium designs</h1>
+  <p class="lede">Same words, photos and checkout as the live page. Each design has its own type, colours, shapes and checkout. Scroll inside each preview to see the whole page; nothing here charges a card.</p>
+  <div class="view" role="group" aria-label="Preview size"><button type="button" data-v="phone" aria-pressed="true">Phone</button><button type="button" data-v="laptop" aria-pressed="false">Laptop</button></div>
+</header>
+<main class="board" id="board"></main>
+<p class="foot">Live page today: <a href="https://app.grateful.gg/ai/bootcamp8/team/tom">app.grateful.gg/ai/bootcamp8/team/tom</a></p>
+<script>{
+const OPTS = [
+  ['a', 'Maison', 'Quiet luxury', '<b>Restraint reads expensive.</b> Black on gallery white, no accent colour, an engraved reservation card with one large numeral. The luxury-house signal: fewer words, more air, one confident button.'],
+  ['b', 'Night Studio', 'Pro product launch', '<b>Bought like premium hardware.</b> Dark keynote stage, a spec-sheet bento of what each seat ships with, seat chips like choosing a storage size, a white buy button with the price on it.'],
+  ['c', 'Venice Club', 'Members&rsquo; club', '<b>Belonging is the premium.</b> Your teal and bougainvillea, Venice arches, a membership ticket with a perforated stub and a little seat for each person you add.'],
+  ['d', 'Boardroom', 'B2B order form', '<b>A purchase a founder can defend.</b> Scope, deliverables, references, then a signed-order-style form: line items, what is included, a seat roster to fill. Clarity lowers the risk of a team buy.'],
+];
+const board = document.getElementById('board');
+board.innerHTML = OPTS.map(([k, n, t, why]) => `<article class="opt"><div class="hdr"><b>${k.toUpperCase()} · ${n}</b><span>${t}</span></div>
+  <div class="phone"><iframe src="${k}.html" title="Design ${k.toUpperCase()}, ${n}"></iframe></div>
+  <p class="why">${why}</p>
+  <div class="go"><a class="pri" href="${k}.html">Open full screen</a></div></article>`).join('');
+// Phone frames lay each design out at 390 wide, laptop frames at 1440; both scaled down to the card.
+let W = 390;
+const fit = () => { for (const p of document.querySelectorAll('.phone')) { const s = p.clientWidth / W; const f = p.querySelector('iframe'); f.style.width = W + 'px'; f.style.transform = `scale(${s})`; f.style.height = (p.clientHeight / s) + 'px'; } };
+const ro = new ResizeObserver(fit); for (const p of document.querySelectorAll('.phone')) ro.observe(p);
+const view = (v) => {
+  W = v === 'laptop' ? 1440 : 390;
+  document.body.classList.toggle('laptop', v === 'laptop');
+  for (const b of document.querySelectorAll('.view button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
+  requestAnimationFrame(fit);
+};
+document.querySelector('.view').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; view(b.dataset.v); try { history.replaceState(null, '', b.dataset.v === 'laptop' ? '#laptop' : '#phone'); } catch {} });
+view(location.hash === '#laptop' ? 'laptop' : 'phone');
+addEventListener('hashchange', () => view(location.hash === '#laptop' ? 'laptop' : 'phone'));
+}</script>
+</body></html>
