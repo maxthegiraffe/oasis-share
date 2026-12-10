@@ -1,9 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tom's page, 8 designs</title>
+<title>Tom's page, two-ink ikigai</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="A review page showing four premium landing page designs for a two-day Claude Code bootcamp team checkout, each as a live scrollable phone. Pick a design, scroll it in place, or open it full screen. Like a design agency's options board.">
 <style>
 /* VOICE  a studio's options board: quiet, so the four designs speak.
    IDEA   a lightbox table with four phones laid side by side.
@@ -40,28 +39,24 @@ h1{font:700 clamp(26px,3.4vw,38px)/1.1 system-ui;margin:0 0 6px;letter-spacing:-
 @media(max-width:640px){.board,.laptop .board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:24px}.opt{flex:0 0 86%;scroll-snap-align:center}}
 </style></head><body>
 <header class="band">
-  <h1>Tom's team page, 8 premium designs</h1>
-  <p class="lede">Same words, photos and checkout as the live page. Each design has its own type, colours, shapes and checkout. E to H are built on the AI School ikigai, drawn as a flower of life. Scroll inside each preview to see the whole page; nothing here charges a card.</p>
+  <h1>Tom's team page, the ikigai in two inks</h1>
+  <p class="lede">The real page, with the AI School ikigai alive in its first screen as on /ai/gigi, printed in two inks instead of four. Benza is where the circles meet: tap the circles or "Meet your teacher" to bring them together. Scroll inside each preview to see the whole page; nothing here charges a card.</p>
   <div class="view" role="group" aria-label="Preview size"><button type="button" data-v="phone" aria-pressed="true">Phone</button><button type="button" data-v="laptop" aria-pressed="false">Laptop</button></div>
 </header>
 <main class="board" id="board"></main>
 <p class="foot">Live page today: <a href="https://app.grateful.gg/ai/bootcamp8/team/tom">app.grateful.gg/ai/bootcamp8/team/tom</a></p>
 <script>{
 const OPTS = [
-  ['a', 'Maison', 'Quiet luxury', '<b>Restraint reads expensive.</b> Black on gallery white, no accent colour, an engraved reservation card with one large numeral. The luxury-house signal: fewer words, more air, one confident button.'],
-  ['b', 'Night Studio', 'Pro product launch', '<b>Bought like premium hardware.</b> Dark keynote stage, a spec-sheet bento of what each seat ships with, seat chips like choosing a storage size, a white buy button with the price on it.'],
-  ['c', 'Venice Club', 'Members&rsquo; club', '<b>Belonging is the premium.</b> Your teal and bougainvillea, Venice arches, a membership ticket with a perforated stub and a little seat for each person you add.'],
-  ['d', 'Boardroom', 'B2B order form', '<b>A purchase a founder can defend.</b> Scope, deliverables, references, then a signed-order-style form: line items, what is included, a seat roster to fill. Clarity lowers the risk of a team buy.'],
-  ['e', 'Seed of Life', 'Ikigai · flower of life', '<b>Sacred, calm, exact.</b> Porcelain white and one indigo ink. The ikigai\u2019s four circles sit inside a flower of life that draws itself behind the headline, faintly pearled where they overlap.'],
-  ['f', 'Night Bloom', 'Ikigai · flower of life', '<b>Your team grows the flower.</b> A plum night sky and a glowing ikigai flower with Benza at its heart. At checkout each seat lights one more circle of the flower of life.'],
-  ['g', 'Garden of Life', 'Ikigai · flower of life', '<b>A business that grows on its own.</b> Forest and sage. Every photo is cut into a petal, the shape two circles of the flower make, and seats appear as leaves.'],
-  ['h', 'Sacred Blueprint', 'Ikigai · flower of life', '<b>Meaning, engineered.</b> The ikigai constructed with a compass on drafting paper: centres, radius and 60 degree step marked, the four ikigai circles inked in vermilion. Seats sit on a ruler.'],
+  ['1', 'Pink and blue', 'Crossing in violet', 'The warmest and the coolest ink of the logo. Where they cross they print a deep violet, which the page uses for its small accents.'],
+  ['2', 'Yellow and pink', 'Crossing in red orange', 'The brightest pair. They cross in the red orange the live page already uses.'],
+  ['3', 'Yellow and cyan', 'Crossing in green', 'Sunny and fresh. They cross in a leaf green.'],
+  ['4', 'Cyan and blue', 'Crossing in deep blue', 'The quietest: two blues that cross in a deeper one. Closest to one colour.'],
 ];
 const board = document.getElementById('board');
-board.innerHTML = OPTS.map(([k, n, t, why]) => `<article class="opt"><div class="hdr"><b>${k.toUpperCase()} · ${n}</b><span>${t}</span></div>
-  <div class="phone"><iframe src="${k}.html" title="Design ${k.toUpperCase()}, ${n}"></iframe></div>
+board.innerHTML = OPTS.map(([k, n, t, why]) => `<article class="opt"><div class="hdr"><b>${k} · ${n}</b><span>${t}</span></div>
+  <div class="phone"><iframe src="look.html?ink=${k}" title="Design ${k}, ${n}"></iframe></div>
   <p class="why">${why}</p>
-  <div class="go"><a class="pri" href="${k}.html">Open full screen</a></div></article>`).join('');
+  <div class="go"><a class="pri" href="look.html?ink=${k}">Open full screen</a></div></article>`).join('');
 // Phone frames lay each design out at 390 wide, laptop frames at 1440; both scaled down to the card.
 let W = 390;
 const fit = () => { for (const p of document.querySelectorAll('.phone')) { const s = p.clientWidth / W; const f = p.querySelector('iframe'); f.style.width = W + 'px'; f.style.transform = `scale(${s})`; f.style.height = (p.clientHeight / s) + 'px'; } };
