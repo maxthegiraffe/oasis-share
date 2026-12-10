@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tom's page: Emerald Room or Lapis</title>
+<title>Tom's page: three looks</title>
 <meta name="robots" content="noindex">
 <style>
 /* VOICE  a studio's options board: quiet, so the four designs speak.
@@ -16,7 +16,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-app
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
 h1{font:700 clamp(26px,3.4vw,38px)/1.1 system-ui;margin:0 0 6px;letter-spacing:-.01em}
 .lede{color:var(--mute);margin:0;max-width:70ch}
-.board{display:grid;grid-template-columns:repeat(2,minmax(0,380px));justify-content:center;gap:28px;padding:0 max(4vw,16px) 40px}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,380px));justify-content:center;gap:24px;padding:0 max(4vw,16px) 40px}
 .opt{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .hdr{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}.hdr b{font-size:20px}.hdr span{color:var(--mute);font-size:14px}
 .phone{position:relative;width:100%;aspect-ratio:390/760;border-radius:26px;overflow:hidden;border:6px solid #111;background:#111}
@@ -39,16 +39,17 @@ h1{font:700 clamp(26px,3.4vw,38px)/1.1 system-ui;margin:0 0 6px;letter-spacing:-
 @media(max-width:640px){.board,.laptop .board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:24px}.opt{flex:0 0 86%;scroll-snap-align:center}}
 </style></head><body>
 <header class="band">
-  <h1>Tom's team page: Emerald Room or Lapis</h1>
-  <p class="lede">Your two favourites, each developed further in its own style, all the way down the page. Scroll inside each preview; nothing here charges a card.</p>
+  <h1>Tom's team page: Emerald Maison, Emerald Room, Lapis</h1>
+  <p class="lede">New: Emerald Maison, the quiet Maison look in deep emerald with no pink. Beside it, Emerald Room and Lapis, each developed further in its own style. Scroll inside each preview; nothing here charges a card.</p>
   <div class="view" role="group" aria-label="Preview size"><button type="button" data-v="phone" aria-pressed="true">Phone</button><button type="button" data-v="laptop" aria-pressed="false">Laptop</button></div>
 </header>
 <main class="board" id="board"></main>
 <p class="foot">Live page today: <a href="https://app.grateful.gg/ai/bootcamp8/team/tom">app.grateful.gg/ai/bootcamp8/team/tom</a></p>
 <script>{
 const OPTS = [
-  ['2', 'Emerald Room', 'A members\u2019 room', 'Deep emerald opens and closes the page. The agents read as a numbered menu on an emerald panel, every card has the invitation\u2019s inner rule, every photo a double ring, and Gigi\u2019s circles are fine rose and jade rings.'],
-  ['3', 'Lapis', 'Stamped stationery', 'Every tile has a lapis line and a solid stamped shadow: the days, the agents, the photos, the buttons. Soft squares replace circles everywhere, Gigi\u2019s included, and the lining of ikigai marks returns before the questions.'],
+  ['7', 'Emerald Maison', 'Maison in emerald, no pink', 'Quiet luxury: a fine serif, hairlines, ovals and white cards, with deep emerald for the first screen, the agents menu and the closing band. Champagne and jade are the only accents, kept small.'],
+  ['2', 'Emerald Room', 'A members\u2019 room', 'Deep emerald opens and closes the page. The agents read as a numbered menu on an emerald panel, every card has the invitation\u2019s inner rule, every photo a double ring, with rose and jade.'],
+  ['3', 'Lapis', 'Stamped stationery', 'Every tile has a lapis line and a solid stamped shadow: the days, the agents, the photos, the buttons. Soft squares replace circles everywhere, and the lining of ikigai marks returns before the questions.'],
 ];
 const board = document.getElementById('board');
 board.innerHTML = OPTS.map(([k, n, t, why]) => `<article class="opt"><div class="hdr"><b>${k} · ${n}</b><span>${t}</span></div>
