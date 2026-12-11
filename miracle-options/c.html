@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C · Candlelight · The Miracle of Light</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f0e3;--card:#fffaf1;--ink:#24180f;--ink2:#5d4e40;--wine:#8a2c1f;--amber:#c7791c;--line:rgba(36,24,15,.12);--w:min(1120px,100% - 40px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.7 'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+h1,h2,h3{font-family:'DM Serif Display',Georgia,serif;font-weight:400;margin:0;letter-spacing:-.005em}
+.wrap{width:var(--w);margin-inline:auto}
+.k{font:700 12px/1 'DM Sans';letter-spacing:.18em;text-transform:uppercase;color:var(--wine);margin:0 0 16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:58px;padding:0 44px;border-radius:999px;background:var(--wine);color:#fff7ea;
+  font:700 16px/1 'DM Sans';letter-spacing:.04em;text-decoration:none;box-shadow:0 12px 30px -12px rgba(138,44,31,.6);transition:transform .2s,background .2s}
+.btn:hover{background:#a2372a;transform:translateY(-2px)}.btn:active{transform:none}
+.btn:focus-visible{outline:2px solid var(--amber);outline-offset:4px}
+/* hero: the scene in a candlelit frame, the words beside or under it */
+.hero{min-height:100svh;display:grid;align-content:start;align-items:center;gap:22px;padding:14px 20px 32px;width:min(1240px,100%);margin:0 auto}
+.hero .art{height:34svh;border-radius:28px;background:url(art/hero-square.webp) center 68%/cover;box-shadow:0 30px 60px -30px rgba(36,24,15,.55)}
+.hero .txt{text-align:center}
+.hero h1{font-size:clamp(46px,12vw,104px);line-height:.98}
+.hero .sub{color:var(--ink2);margin:14px auto 0;max-width:24em;font-size:clamp(17px,4.3vw,20px);line-height:1.5}
+.when{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:20px 0 24px}
+.when > span{padding:8px 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:500;font-size:16px}
+@media (min-width:900px){.hero{grid-template-columns:1fr 1fr;align-content:center;gap:72px;padding:40px 48px}.hero .art{height:min(80svh,760px)}.hero .txt{text-align:left}
+  .hero .sub{margin-left:0}.when{justify-content:flex-start}}
+@media (max-width:899px) and (max-height:700px){.hero .art{height:24svh}.hero .k{display:none}.hero h1{font-size:44px}.hero .sub{display:none}}
+/* sections */
+section.s{padding:clamp(88px,12vw,150px) 0}
+section.alt{background:var(--card);border-block:1px solid var(--line)}
+.s h2{font-size:clamp(38px,6vw,64px);line-height:1.05}
+.center{text-align:center}
+.lede{max-width:32em;margin:26px auto 0;font-size:clamp(19px,2.2vw,22px);line-height:1.65}
+.quote{max-width:26em;margin:40px auto 0;font:400 clamp(22px,2.8vw,30px)/1.4 'DM Serif Display',serif;color:var(--wine)}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:64px}
+.photos img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:20px;display:block;transition:transform .6s}
+.photos figure{margin:0;overflow:hidden;border-radius:20px}.photos figure:hover img{transform:scale(1.03)}
+@media (min-width:900px){.photos{grid-template-columns:repeat(3,1fr)}}
+/* program: one card per stop, one under the other */
+.sched{list-style:none;margin:56px auto 0;padding:0;max-width:820px;display:grid;gap:14px}
+.sched li{display:grid;grid-template-columns:128px 1fr;gap:28px;align-items:start;padding:26px 28px;background:var(--bg);border:1px solid var(--line);border-radius:20px;text-align:left;transition:transform .2s}
+.sched li:hover{transform:translateY(-2px)}
+.sched time{display:inline-block;padding:8px 12px;border-radius:999px;background:var(--wine);color:#fff7ea;font:700 13px/1 'DM Sans';letter-spacing:.06em;text-align:center}
+.sched h3{font-size:clamp(23px,2.4vw,28px);line-height:1.2}
+.sched p{margin:8px 0 0;color:var(--ink2);font-size:17px}
+@media (max-width:640px){.sched li{grid-template-columns:1fr;gap:12px;padding:22px}.sched time{justify-self:start}}
+/* reserve */
+.reserve{display:grid;gap:40px;align-items:center}
+@media (min-width:900px){.reserve{grid-template-columns:1.2fr 1fr;gap:72px}}
+.reserve .img{aspect-ratio:4/3;border-radius:28px;background:url(art/shabbat-table.webp) center/cover;box-shadow:0 30px 60px -30px rgba(36,24,15,.55)}
+.reserve p{color:var(--ink2);margin:18px 0 30px}
+/* gratitude */
+.two{display:grid;gap:48px;align-items:center}
+@media (min-width:900px){.two{grid-template-columns:400px 1fr;gap:80px}}
+.night{position:relative;margin:0;aspect-ratio:4/5;border-radius:28px;overflow:hidden;background:#2a1d12;box-shadow:0 30px 60px -30px rgba(36,24,15,.55)}
+.night video{width:100%;height:100%;object-fit:cover;display:block}
+.night .cap{position:absolute;left:0;right:0;bottom:0;padding:60px 24px 46px;background:linear-gradient(180deg,transparent,rgba(36,24,15,.85));color:#fff7ea}
+.night b{display:block;font:400 24px/1.2 'DM Serif Display',serif}.night span{font:700 11px/1 'DM Sans';letter-spacing:.16em;text-transform:uppercase;color:#f3c48a}
+.dots{position:absolute;left:24px;bottom:18px;display:flex;gap:8px}
+.dots button{width:8px;height:8px;border:0;padding:0;border-radius:9px;background:rgba(255,247,234,.45);cursor:pointer;transition:width .3s}
+.dots button.on{width:26px;background:#f3c48a}
+.sign{margin-top:22px;font:400 22px 'DM Serif Display',serif;color:var(--wine)}
+footer{padding:48px 20px 120px;text-align:center;color:var(--ink2);font-size:14px}
+.bar{position:fixed;inset:auto 0 0;display:none;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(247,240,227,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:5}
+.bar .btn{width:100%}
+@media (max-width:899px){.bar.on{display:block}}
+</style></head>
+<body>
+<header class="hero">
+  <div class="art" role="img" aria-label="A giant golden menorah lit by the pool of a mansion under a swirling galaxy"></div>
+  <div class="txt">
+    <p class="k">Grateful Giraffes · Hanukkah &amp; Shabbat</p>
+    <h1 data-t="title"></h1>
+    <p class="sub" data-t="edition"></p>
+    <div class="when"><span data-t="date"></span><span><span data-t="doors"></span> · <span data-t="where"></span></span></div>
+    <div><a class="btn" data-rsvp>RSVP</a></div>
+  </div>
+</header>
+<main>
+  <section class="s alt center"><div class="wrap">
+    <p class="k">The occasion</p><h2 data-t="occasion.title"></h2>
+    <p class="lede" data-t="occasion.body"></p>
+    <p class="quote" data-t="occasion.footer"></p>
+    <div class="photos">
+      <figure><img data-src="footage/pool-menorah-720x1280.jpg" alt="A menorah of oil lamps inside a silver heart sculpture by the pool, last year"></figure>
+      <figure><img data-src="footage/circle-dance-720x1280.jpg" alt="Guests in white dancing in a circle, last year"></figure>
+      <figure class="hide-sm"><img data-src="footage/sound-bath-720x1280.jpg" alt="Crystal singing bowls and candles at a sound bath, last year"></figure>
+    </div>
+  </div></section>
+  <section class="s center"><div class="wrap">
+    <p class="k" data-t="program.eyebrow"></p><h2 data-t="program.title"></h2>
+    <ol class="sched" id="sched"></ol>
+  </div></section>
+  <section class="s alt"><div class="wrap reserve">
+    <div class="img" role="img" aria-label="A long Shabbat table by the pool, challahs and candles"></div>
+    <div><p class="k" data-t="reserve.eyebrow"></p><h2 data-t="reserve.title"></h2><p data-t="reserve.note"></p><a class="btn" data-rsvp>RSVP</a></div>
+  </div></section>
+  <section class="s"><div class="wrap two">
+    <figure class="night"><video muted playsinline preload="metadata"></video>
+      <figcaption class="cap"><b data-cap></b><span data-when></span></figcaption><div class="dots" data-dots></div></figure>
+    <div><p class="k" data-t="thanks.eyebrow"></p><h2 data-t="thanks.title"></h2>
+      <p class="lede" style="margin-left:0" data-t="thanks.body"></p><p class="sign" data-t="thanks.footer"></p></div>
+  </div></section>
+</main>
+<footer>Grateful Giraffes · The Miracle of Light · Friday, December 11</footer>
+<div class="bar" id="bar"><a class="btn" data-rsvp>RSVP</a></div>
+<style>@media (max-width:899px){.photos .hide-sm{display:none}}</style>
+<script src="data.js"></script>
+<script>
+const M = MOL, get = (p) => p.split('.').reduce((o, k) => o[k], M);
+document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = get(e.dataset.t); });
+document.querySelectorAll('[data-rsvp]').forEach((a) => { a.href = M.rsvp; a.target = '_top'; });
+document.querySelectorAll('[data-src]').forEach((i) => { i.src = `${M.media}/${i.dataset.src}`; i.loading = 'lazy'; });
+document.getElementById('sched').innerHTML = M.stops.map(([t, h, p]) => `<li><time>${esc(t)}</time><div><h3>${esc(h)}</h3><p>${esc(p)}</p></div></li>`).join('');
+oneNight(document.querySelector('.night'));
+new IntersectionObserver(([e]) => document.getElementById('bar').classList.toggle('on', !e.isIntersecting)).observe(document.querySelector('.hero .btn'));
+reviewBar('c');
+</script>
+</body></html>

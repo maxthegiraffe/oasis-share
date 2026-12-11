@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Miracle of Light · four designs</title>
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2efe9;color:#1a1714;font:400 16px/1.5 system-ui,-apple-system,sans-serif}
+header{padding:28px 20px 8px;max-width:1500px;margin:0 auto}
+h1{font-size:clamp(24px,4vw,34px);margin:0}
+header p{margin:6px 0 0;color:#5e574e}
+header a{color:#1a1714}
+.grid{display:grid;gap:28px;padding:20px;max-width:1500px;margin:0 auto}
+@media (min-width:760px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media (min-width:1280px){.grid{grid-template-columns:repeat(4,1fr)}}
+.opt{background:#fff;border-radius:22px;padding:16px;box-shadow:0 1px 0 rgba(0,0,0,.06),0 20px 40px -28px rgba(0,0,0,.4)}
+.opt h2{font-size:20px;margin:2px 4px 2px}
+.opt p{margin:0 4px 12px;color:#5e574e;font-size:14px;min-height:42px}
+.phone{position:relative;width:100%;aspect-ratio:390/844;border-radius:26px;overflow:hidden;background:#000;box-shadow:0 0 0 6px #111}
+.phone iframe{position:absolute;top:0;left:0;width:390px;height:844px;border:0;transform-origin:0 0}
+.acts{display:flex;gap:8px;margin-top:14px}
+.acts a{flex:1;display:inline-flex;justify-content:center;align-items:center;min-height:46px;border-radius:12px;text-decoration:none;font-weight:600;font-size:15px;transition:transform .15s,background .15s}
+.acts a:hover{transform:translateY(-1px)}
+.acts .full{background:#1a1714;color:#fff}.acts .full:hover{background:#333}
+.acts .wide{background:#efe9df;color:#1a1714}.acts .wide:hover{background:#e5ddd0}
+.hint{color:#8a8277;font-size:13px;margin:8px 4px 0}
+</style></head>
+<body>
+<header>
+  <h1>The Miracle of Light · four designs</h1>
+  <p>Same words, schedule and videos as the live page. Scroll inside each phone, or open one full screen. Every RSVP goes to the <a href="https://app.grateful.gg/miracleoflight" target="_blank" rel="noopener">live page</a>.</p>
+</header>
+<main class="grid" id="grid"></main>
+<script>
+const OPTS = [
+  ['a', 'A · Gilded Night', 'The flier’s world, refined: words in the sky, a lot more air, a calm schedule, the RSVP stays at the bottom once you scroll.'],
+  ['b', 'B · Editorial', 'Black, ivory and amber. Big upright serif type set left, the scene beside it, numbered sections, a printed schedule.'],
+  ['c', 'C · Candlelight', 'Light and warm: cream paper, wine red, the scene in a soft frame, last year’s real photos, the schedule as cards.'],
+  ['d', 'D · Cinematic', 'One full screen per scene: the estate, the menorah, the table. The schedule beside its title, RSVP always on screen.'],
+];
+const g = document.getElementById('grid');
+g.innerHTML = OPTS.map(([k, name, about]) => `<section class="opt">
+  <h2>${name}</h2><p>${about}</p>
+  <div class="phone"><iframe src="${k}.html?embed=1" title="${name}, phone preview" loading="lazy"></iframe></div>
+  <div class="acts"><a class="full" href="${k}.html">Open full screen</a></div>
+</section>`).join('');
+const fit = () => document.querySelectorAll('.phone').forEach((p) => { p.querySelector('iframe').style.transform = `scale(${p.clientWidth / 390})`; });
+addEventListener('resize', fit); fit();
+</script>
+</body></html>
