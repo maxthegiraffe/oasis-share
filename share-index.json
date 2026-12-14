@@ -1041,6 +1041,17 @@
 {
 "p":"/wallet",
 "s":"on"
+},
+{
+"p":"/watch/honey/v2",
+"s":"honey/v2"
+},
+{
+"p":"/watch/miracles",
+"s":"rice",
+"q":{
+"film":"rice"
+}
 }
 ]
 }
