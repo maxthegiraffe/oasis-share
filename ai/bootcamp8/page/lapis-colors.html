@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lapis Gilded: six golds</title>
+<title>Lapis: Gilded and five new colors</title>
 <meta name="robots" content="noindex">
 <style>
 /* VOICE  a studio's options board: quiet, so the four designs speak.
@@ -39,8 +39,8 @@ h1{font:700 clamp(26px,3.4vw,38px)/1.1 system-ui;margin:0 0 6px;letter-spacing:-
 @media(max-width:640px){.board,.laptop .board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:24px}.opt{flex:0 0 86%;scroll-snap-align:center}}
 </style></head><body>
 <header class="band">
-  <h1>Lapis Gilded, six golds</h1>
-  <p class="lede">3C Gilded, your pick, then five more golds around it. Scroll inside each preview; nothing here charges a card. <a href="lapis-board.html">Back to the four backgrounds</a></p>
+  <h1>Lapis: Gilded and five new colors</h1>
+  <p class="lede">3C Gilded, your pick, beside five new background colors. Scroll inside each preview; nothing here charges a card. <a href="lapis-board.html">Back to the four backgrounds</a></p>
   <div class="view" role="group" aria-label="Preview size"><button type="button" data-v="phone" aria-pressed="true">Phone</button><button type="button" data-v="laptop" aria-pressed="false">Laptop</button></div>
 </header>
 <main class="board" id="board"></main>
@@ -48,11 +48,11 @@ h1{font:700 clamp(26px,3.4vw,38px)/1.1 system-ui;margin:0 0 6px;letter-spacing:-
 <script>{
 const OPTS = [
   ['c', '3C', 'Gilded', 'Your pick', 'The pale gilt ground from the first round, here to compare against.'],
-  ['c1', '3C1', 'Champagne', 'Lighter, almost ivory', 'The gold pulled back to a champagne: the airiest of the six, closest to paper.'],
-  ['c2', '3C2', 'Honey', 'Warmer and sunnier', 'A honey gold with more warmth in it. The coral tiles glow against it.'],
-  ['c3', '3C3', 'Antique gold', 'Deeper, old gilt frame', 'A deeper, duller gold like an old frame, so the lapis navy feels richer still.'],
-  ['c4', '3C4', 'Gold leaf', 'A soft metallic sheen', 'Light and shade sweep across the page on the diagonal, like real gold leaf catching the light.'],
-  ['c5', '3C5', 'Gilt glow', 'Light from the top', 'Bright at the top behind the headline, falling to a deeper gold as you scroll.'],
+  ['e', '3E', 'Jade', 'Soft green', 'A pale jade: fresh and calm, and the coral tiles pop against it.'],
+  ['f', '3F', 'Lavender', 'Soft violet', 'A light lavender between the navy and the periwinkle, dreamy without going dark.'],
+  ['g', '3G', 'Apricot', 'Warm peach', 'A warm apricot, sunnier than blush, that makes the navy feel bold.'],
+  ['h', '3H', 'Aqua', 'Pale sea blue', 'A pale sea blue, like Venice water, cooler and brighter than slate.'],
+  ['i', '3I', 'Rose', 'Soft pink', 'A soft rose pink, playful, with the navy type keeping it grown up.'],
 ];
 const board = document.getElementById('board');
 board.innerHTML = OPTS.map(([k, id, n, t, why]) => `<article class="opt"><div class="hdr"><b>${id} · ${n}</b><span>${t}</span></div>
