@@ -3,7 +3,7 @@
 <script>
 // Lapis (look 3) with a new ground colour: ?bg=a|b|c|d (Max, 2026-12-15: "3 lapis with a better background color, 4 variants")
 (function(){var q=new URLSearchParams(location.search);if(q.get('look')!=='3'){q.set('look','3');history.replaceState(null,'',location.pathname+'?'+q+location.hash);}
-var G={a:'linear-gradient(#e9edff,#d6ddff)',b:'linear-gradient(#fff1ec,#fbdcd2)',c:'linear-gradient(#f7edd2,#ecdbb0)',d:'linear-gradient(#e6e9f1,#d2d8e5)'}[q.get('bg')];
+var G={a:'linear-gradient(#e9edff,#d6ddff)',b:'linear-gradient(#fff1ec,#fbdcd2)',c:'linear-gradient(#f7edd2,#ecdbb0)',d:'linear-gradient(#e6e9f1,#d2d8e5)',c1:'linear-gradient(#fbf4e3,#f1e5c8)',c2:'linear-gradient(#f7e4b3,#edca80)',c3:'linear-gradient(#ecdcac,#d8bd78)',c4:'linear-gradient(135deg,#efdca6 0%,#fbf0d2 38%,#e8d091 64%,#f6e7bf 100%)',c5:'radial-gradient(120% 70% at 50% 0%,#fff7e0 0%,#f0dfae 55%,#dcc082 100%)'}[q.get('bg')];
 if(G)document.write('<style>.ixb-lx-3::before{background:'+G+'!important}</style>');})();
 </script>
 <style>nav[aria-label="Design review"]{display:none!important}</style>
