@@ -1,0 +1,11 @@
+/* Gigi in a Bubbles room looks as she does in the Oasis app. Made by _tools/bubbles-gigi-look/install.py: edit
+   look.json or the installer, never this file. */
+.gigi-look .gigi-third{width:14%!important;height:14%!important;opacity:calc(.6 + .4 * var(--voice))!important;transform:translate(-50%,-50%) scale(calc(.7 + .6 * var(--voice)))!important;background:radial-gradient(closest-side,#fff 0 12%,var(--gigi-eye,#2fd36b) 40%,color-mix(in srgb,var(--gigi-eye,#2fd36b) 40%,transparent) 62%,transparent 82%)!important}
+.gigi-look[data-mood="joyful"]{--gigi-eye:#2f8cff}
+.gigi-look[data-mood="joyful"] .gigi-third{left:53.1%!important;top:23.8%!important}
+.gigi-look[data-mood="grateful"]{--gigi-eye:#2fd36b}
+.gigi-look[data-mood="grateful"] .gigi-third{left:54.2%!important;top:25.8%!important}
+.gigi-look[data-mood="serene"]{--gigi-eye:#b44bff}
+.gigi-look[data-mood="serene"] .gigi-third{left:54.3%!important;top:25.8%!important}
+.gigi-look[data-mood="loving"]{--gigi-eye:#2fd36b}
+.gigi-look[data-mood="loving"] .gigi-third{left:53.3%!important;top:24.3%!important}
