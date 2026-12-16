@@ -1,4 +1,4 @@
-import{c as Na,j as e,n as Xs,r as c,b as Q,M as Ta,P as Ca,g as Ga,l as Aa,u as Ea,o as za,s as Pa}from"./lapis-iz0MDUD-.js";import{S as Qs,F as Fa}from"./fallEventsConfig-MFfvuTaE.js";import{u as ie}from"./useBioSafariCopy-DzG0y8PI.js";import{B as Ia}from"./GigiPageChat-bXJOxdWL.js";/**
+import{c as Na,j as e,n as Xs,r as c,b as Q,M as Ta,P as Ca,g as Ga,l as Aa,u as Ea,o as za,s as Pa}from"./lapis-OSYakt96.js";import{S as Qs,F as Fa}from"./fallEventsConfig-MFfvuTaE.js";import{u as ie}from"./useBioSafariCopy-UTausJ68.js";import{B as Ia}from"./GigiPageChat-B9-yK8Mg.js";/**
  * @license lucide-react v0.475.0 - ISC
  *
  * This source code is licensed under the ISC license.
