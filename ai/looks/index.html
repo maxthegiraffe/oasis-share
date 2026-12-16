@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI School: four looks for /ai</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#efedea;--card:#fff;--ink:#141414;--mute:#5d5a55;--line:#dcd8d1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px) 8px}
+h1{font:700 clamp(26px,3.4vw,40px)/1.1 system-ui;margin:0 0 8px;letter-spacing:-.01em}
+h2{font:700 24px/1.2 system-ui;margin:0 0 12px}
+.lede{color:var(--mute);margin:0;max-width:76ch}
+.view{display:inline-flex;margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
+.view button{min-height:40px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:600 14px system-ui;cursor:pointer}
+.view button[aria-pressed=true]{background:var(--ink);color:#fff}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,330px));justify-content:center;gap:20px;padding:24px max(4vw,16px) 32px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.hdr{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}.hdr b{font-size:19px}.hdr span{color:var(--mute);font-size:14px}
+.sw{display:flex;gap:6px}.sw i{width:22px;height:22px;border-radius:6px;border:1px solid rgba(0,0,0,.15)}
+.phone{position:relative;width:100%;aspect-ratio:390/760;border-radius:26px;overflow:hidden;border:6px solid #141414;background:#141414}
+.phone iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0}
+.laptop .board{grid-template-columns:repeat(2,minmax(0,1fr));justify-content:stretch}
+.laptop .phone{aspect-ratio:1440/900;border-radius:12px;border-width:8px 8px 14px}
+.go{display:flex;gap:8px;flex-wrap:wrap}
+.go a{flex:1 1 120px;text-align:center;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;text-decoration:none;font:600 14px system-ui;border:1.5px solid var(--ink);color:var(--ink)}
+.go a.pri{background:var(--ink);color:#fff}
+.why{font-size:14px;color:var(--mute);margin:0}
+.cmp{padding:8px max(4vw,16px) 56px;max-width:1400px;margin:0 auto}
+.tbl{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:18px}
+table{border-collapse:collapse;width:100%;min-width:860px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:12px 14px;border-top:1px solid var(--line)}
+thead th{border-top:0;font-size:15px}
+tbody th{width:150px;color:var(--mute);font-weight:600}
+.note{color:var(--mute);font-size:14px;max-width:80ch;margin-top:14px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media(max-width:1300px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.board,.laptop .board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:24px}.opt{flex:0 0 86%;scroll-snap-align:center}}
+</style></head><body>
+<header class="band">
+  <h1>Four looks for the AI School landing page</h1>
+  <p class="lede">The live page today (Lapis) beside three complete alternatives: each with its own fonts, colors, logo mark, buttons, ikigai and the film's title slide (it plays when the page opens, and again on Click to Hear). Same words and offers in all four. Scroll inside each one, or open it full screen to see every AI page in that look. Nothing here charges a card.</p>
+  <div class="view" role="group" aria-label="Preview size"><button type="button" data-v="phone" aria-pressed="true">Phone</button><button type="button" data-v="laptop" aria-pressed="false">Laptop</button></div>
+</header>
+<main class="board" id="board"></main>
+<section class="cmp" aria-labelledby="cmp-h">
+  <h2 id="cmp-h">Compare and contrast, for selling the higher-ticket offers</h2>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Lapis (live)</th><th>Atelier</th><th>Boardroom</th><th>Studio</th></tr></thead>
+    <tbody>
+      <tr><th>Feels like</th><td>Friendly stationery: warm, playful, approachable</td><td>Quiet luxury: a private atelier, by invitation</td><td>Executive authority: a firm you trust with your company</td><td>AI-native product launch: bold, fast, technical</td></tr>
+      <tr><th>Type</th><td>Young Serif + DM Sans</td><td>Cormorant Garamond + Jost, small caps on buttons</td><td>Playfair Display + Inter</td><td>Space Grotesk + Inter</td></tr>
+      <tr><th>Color</th><td>Lavender, lapis navy, coral, periwinkle</td><td>Ivory, black, champagne, cool stone</td><td>Evergreen, brass gold, parchment</td><td>Near-black, electric violet, lime</td></tr>
+      <tr><th>Logo mark</th><td>Four ink circles, two colors</td><td>Monogram "AS" in a fine ring</td><td>Brass crest</td><td>Four pixels</td></tr>
+      <tr><th>Title slide</th><td>Lavender disc, coral stamp</td><td>Framed ivory card, italic serif</td><td>Green medallion, brass ring, capitals</td><td>Black panel, lime line drawing in</td></tr>
+      <tr><th>High-ticket strengths</th><td>Most inviting for a first purchase; stands out from other AI courses</td><td>Signals premium and scarcity; makes $1,800 Venice, team seats and Tall Order feel natural</td><td>Builds trust with business owners and companies; best for team training and the six-month Tall Order</td><td>Highest-contrast buttons; speaks to technical founders who want the newest thing</td></tr>
+      <tr><th>Risks</th><td>Playful reads as "course" or "community", which caps the price people expect</td><td>Calm, less energy; needs strong photography to carry it</td><td>Traditional; less "AI-native" than the others</td><td>Dark tech look can read as hype or crypto to older executives; most cleanup on every page</td></tr>
+      <tr><th>Best fit</th><td>The $499 Self-Serve and AI School community</td><td>Venice and premium 1-on-1</td><td>Team training and Tall Order</td><td>A younger, technical audience</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">The film itself still carries the Lapis captions in every version; once a look is picked, its titles, captions and end card are redrawn to match, as was done for Lapis.</p>
+</section>
+<script>{
+const OPTS = [
+  ['3', 'Lapis', 'Live today', ['#131c4a', '#dccff4', '#ff9d8a', '#aab9ff']],
+  ['8', 'Atelier', 'Quiet luxury', ['#141414', '#fbf8f2', '#d8c09a', '#cdd2d6']],
+  ['9', 'Boardroom', 'Executive authority', ['#10261f', '#f6f2e7', '#c9a24b', '#8fb3a0']],
+  ['10', 'Studio', 'Bold, AI-native', ['#0b0b12', '#8b6cff', '#c8ff3d', '#f4f4f8']],
+];
+const board = document.getElementById('board');
+board.innerHTML = OPTS.map(([k, n, t, sw]) => `<article class="opt"><div class="hdr"><b>${n}</b><span>${t}</span></div>
+  <div class="sw" aria-hidden="true">${sw.map((c) => `<i style="background:${c}"></i>`).join('')}</div>
+  <div class="phone"><iframe src="lapis.html?p=ai&look=${k}" title="/ai in ${n}" loading="lazy"></iframe></div>
+  <div class="go"><a class="pri" href="lapis.html?p=ai&look=${k}">Open full screen</a><a href="lapis.html?p=gigi&look=${k}">Other pages</a></div></article>`).join('');
+let W = 390;
+const fit = () => { for (const p of document.querySelectorAll('.phone')) { const s = p.clientWidth / W; const f = p.querySelector('iframe'); f.style.width = W + 'px'; f.style.transform = `scale(${s})`; f.style.height = (p.clientHeight / s) + 'px'; } };
+const ro = new ResizeObserver(fit); for (const p of document.querySelectorAll('.phone')) ro.observe(p);
+const view = (v) => { W = v === 'laptop' ? 1440 : 390; document.body.classList.toggle('laptop', v === 'laptop'); for (const b of document.querySelectorAll('.view button')) b.setAttribute('aria-pressed', String(b.dataset.v === v)); requestAnimationFrame(fit); };
+document.querySelector('.view').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; view(b.dataset.v); try { history.replaceState(null, '', b.dataset.v === 'laptop' ? '#laptop' : '#phone'); } catch {} });
+view(location.hash === '#laptop' ? 'laptop' : 'phone');
+}</script>
+</body></html>
