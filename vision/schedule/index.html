@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pick a time with Gigi · The Oasis</title>
+<!-- grateful.gg/vision/schedule (Max, 2026-12-15: "want to schedule? and then they block off time to do it. also - feel
+     free to call me right now!"). Pick a day and time in your own time zone; it goes on your calendar with Gigi's number
+     and a reminder. Nothing is stored or sent anywhere: the calendar file is made right here on the device. -->
+<meta property="og:title" content="Pick a time with Gigi">
+<meta property="og:description" content="Block off twenty minutes for your 2027 vision call. Or call her right now.">
+<meta property="og:image" content="https://grateful.gg/vision/cover-a870694dc0.jpg">
+<meta property="og:image:width" content="1080"><meta property="og:image:height" content="1080">
+<meta name="gg:image:wide" content="https://grateful.gg/vision/cover-f8d39a6f27.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://grateful.gg/vision/schedule/">
+<style>
+  body{margin:0;font-family:Georgia,'Libre Bodoni',serif;color:#26211b;
+    background:linear-gradient(180deg,#fff7ed 0%,#fef2f8 45%,#eef2ff 100%);
+    min-height:100svh;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+  .card{max-width:440px;width:100%;background:#fff;border:1px solid #ece7f1;border-radius:22px;overflow:hidden;
+    box-shadow:0 8px 30px rgba(38,33,27,.08)}
+  .top{display:flex;gap:14px;align-items:center;padding:18px 20px 6px}
+  .top img{width:64px;height:64px;border-radius:14px;object-fit:cover}
+  h1{font-size:23px;line-height:1.2;margin:0}
+  .b{padding:8px 20px 20px}
+  p{color:#7c7773;font:15px/1.5 -apple-system,system-ui,sans-serif;margin:6px 0 14px}
+  .lbl{font:600 12px -apple-system,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#a3927d;margin:0 0 6px}
+  .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+  .day{flex:0 0 auto;border:1.5px solid #e7dfd3;background:#fff;border-radius:12px;padding:8px 10px;text-align:center;
+    font:600 13px/1.25 -apple-system,system-ui,sans-serif;color:#26211b;cursor:pointer;min-width:54px}
+  .day b{display:block;font-size:17px}
+  .day.on{border-color:#26211b;background:#26211b;color:#fff}
+  select{width:100%;font:600 16px -apple-system,system-ui,sans-serif;padding:12px;border-radius:12px;border:1.5px solid #e7dfd3;
+    background:#fff;color:#26211b;margin-bottom:14px}
+  .btn{display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;font:700 17px/1 -apple-system,system-ui,sans-serif;
+    padding:15px 18px;border-radius:999px;background:#26211b;color:#fff;border:0;cursor:pointer;margin-bottom:10px}
+  .btn.alt{background:#fff;color:#26211b;border:1.5px solid #26211b}
+  .small{display:flex;justify-content:space-between;font:600 14px -apple-system,system-ui,sans-serif;color:#7c7773}
+  .small a{color:#26211b}
+  .done{display:none;background:#f6f1e8;border-radius:14px;padding:12px 14px;margin-bottom:12px;font:15px/1.45 -apple-system,system-ui,sans-serif}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="top"><img src="https://grateful.gg/vision/cover-a870694dc0.jpg" alt="Gigi beside a vision board"><h1>Block off time for your 2027 vision call</h1></div>
+  <div class="b">
+    <p>Pick a time that works. It goes on your calendar with my number, and I'll be ready for you.</p>
+    <div class="lbl">Day</div>
+    <div class="days" id="days"></div>
+    <div class="lbl">Time <span id="tz"></span></div>
+    <select id="time" aria-label="Time"></select>
+    <div class="done" id="done"></div>
+    <button class="btn" id="add">Add to my calendar</button>
+    <a class="btn alt" id="gcal" href="#" target="_blank" rel="noopener">Add to Google Calendar</a>
+    <div class="small"><span>Rather talk now?</span><a href="tel:+15164197249">Call Gigi now: 516 419 7249</a></div>
+  </div>
+</main>
+<script>
+(function () {
+  var NUM = "+15164197249", SHOWN = "516 419 7249", MIN = 20;
+  var TITLE = "My 2027 vision call with Gigi";
+  var DESC = "Call Gigi at " + SHOWN + " (or tap https://grateful.gg/vision on your phone). She knows who you are, so just say hi.";
+  var days = document.getElementById("days"), sel = document.getElementById("time"), picked = 0;
+  var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop().replace(/_/g, " "); } catch (e) {}
+  document.getElementById("tz").textContent = tz ? "(" + tz + " time)" : "";
+  var base = new Date(); base.setHours(0, 0, 0, 0);
+  for (var i = 0; i < 10; i++) {
+    var d = new Date(base); d.setDate(base.getDate() + i);
+    var b = document.createElement("button"); b.className = "day" + (i === 0 ? " on" : ""); b.type = "button";
+    b.innerHTML = (i === 0 ? "Today" : i === 1 ? "Tmrw" : d.toLocaleDateString(undefined, { weekday: "short" })) + "<b>" + d.getDate() + "</b>";
+    b.onclick = (function (k, el) { return function () { picked = k; [].forEach.call(days.children, function (c) { c.classList.remove("on"); }); el.classList.add("on"); fill(); }; })(i, b);
+    days.appendChild(b);
+  }
+  function fill() {
+    var now = new Date(), keep = sel.value; sel.innerHTML = "";
+    for (var m = 7 * 60; m <= 21 * 60; m += 30) {
+      var t = new Date(base); t.setDate(base.getDate() + picked); t.setMinutes(m);
+      if (t < new Date(now.getTime() + 10 * 60000)) continue;
+      var o = document.createElement("option"); o.value = t.toISOString();
+      o.textContent = t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); sel.appendChild(o);
+    }
+    if (!sel.options.length) { var o = document.createElement("option"); o.textContent = "No times left today, pick another day"; o.value = ""; sel.appendChild(o); }
+    for (var j = 0; j < sel.options.length; j++) if (sel.options[j].value === keep) sel.selectedIndex = j;
+    if (!keep && sel.options.length > 1) { for (var k = 0; k < sel.options.length; k++) if (new Date(sel.options[k].value).getHours() >= 10) { sel.selectedIndex = k; break; } }
+    gcal();
+  }
+  var z = function (d) { return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); };
+  function range() { if (!sel.value) return null; var s = new Date(sel.value); return [s, new Date(s.getTime() + MIN * 60000)]; }
+  function gcal() {
+    var r = range(), a = document.getElementById("gcal"); if (!r) { a.removeAttribute("href"); return; }
+    a.href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(TITLE) +
+      "&dates=" + z(r[0]) + "/" + z(r[1]) + "&details=" + encodeURIComponent(DESC) + "&location=" + encodeURIComponent("Call Gigi: " + SHOWN);
+  }
+  sel.onchange = gcal;
+  function done(r) {
+    var el = document.getElementById("done"); el.style.display = "block";
+    el.textContent = "You're set for " + r[0].toLocaleString(undefined, { weekday: "long", hour: "numeric", minute: "2-digit" }) +
+      ". When it's time, call " + SHOWN + ". Can't wait.";
+  }
+  document.getElementById("gcal").addEventListener("click", function () { var r = range(); if (r) done(r); });
+  document.getElementById("add").onclick = function () {
+    var r = range(); if (!r) return;
+    var ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Grateful Giraffes//Gigi vision call//EN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+      "UID:vision-" + z(r[0]) + "-" + Math.random().toString(36).slice(2) + "@grateful.gg", "DTSTAMP:" + z(new Date()),
+      "DTSTART:" + z(r[0]), "DTEND:" + z(r[1]), "SUMMARY:" + TITLE, "DESCRIPTION:" + DESC.replace(/,/g, "\\,"),
+      "LOCATION:Call Gigi: " + SHOWN, "URL:https://grateful.gg/vision", "BEGIN:VALARM", "TRIGGER:-PT10M", "ACTION:DISPLAY",
+      "DESCRIPTION:Your 2027 vision call with Gigi in 10 minutes", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n") + "\r\n";
+    var a = document.createElement("a");
+    a.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics); a.download = "2027-vision-call-with-gigi.ics";
+    document.body.appendChild(a); a.click(); a.remove(); done(r);
+  };
+  fill();
+})();
+</script>
+</body>
+</html>
