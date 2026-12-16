@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pick a time with Gigi · The Oasis</title>
+<title>Pick a time, Gigi calls you · The Oasis</title>
 <!-- grateful.gg/vision/schedule (Max, 2026-12-15: "want to schedule? and then they block off time to do it. also - feel
      free to call me right now!"). Pick a day and time in your own time zone; it goes on your calendar with Gigi's number
      and a reminder. Nothing is stored or sent anywhere: the calendar file is made right here on the device. -->
-<meta property="og:title" content="Pick a time with Gigi">
-<meta property="og:description" content="Block off twenty minutes for your 2027 vision call. Or call her right now.">
+<meta property="og:title" content="Pick a time and Gigi calls you">
+<meta property="og:description" content="Twenty minutes for your 2027 vision call, at a time that suits you. Or call her right now.">
 <meta property="og:image" content="https://grateful.gg/vision/cover-a870694dc0.jpg">
 <meta property="og:image:width" content="1080"><meta property="og:image:height" content="1080">
 <meta name="gg:image:wide" content="https://grateful.gg/vision/cover-f8d39a6f27.jpg">
@@ -43,14 +43,17 @@
 </head>
 <body>
 <main class="card">
-  <div class="top"><img src="https://grateful.gg/vision/cover-a870694dc0.jpg" alt="Gigi beside a vision board"><h1>Block off time for your 2027 vision call</h1></div>
+  <div class="top"><img src="https://grateful.gg/vision/cover-a870694dc0.jpg" alt="Gigi beside a vision board"><h1 id="h1">Pick a time and I'll call you</h1></div>
   <div class="b">
-    <p>Pick a time that works. It goes on your calendar with my number, and I'll be ready for you.</p>
+    <p id="lead">Twenty minutes for your 2027 vision call. Pick a time and I'll call you then.</p>
     <div class="lbl">Day</div>
     <div class="days" id="days"></div>
     <div class="lbl">Time <span id="tz"></span></div>
     <select id="time" aria-label="Time"></select>
+    <div id="phoneBox" style="display:none"><div class="lbl">Your mobile number</div>
+      <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(310) 555 0123" style="width:100%;box-sizing:border-box;font:600 16px -apple-system,system-ui,sans-serif;padding:12px;border-radius:12px;border:1.5px solid #e7dfd3;margin-bottom:14px"></div>
     <div class="done" id="done"></div>
+    <button class="btn" id="book" style="display:none">Book it, call me then</button>
     <button class="btn" id="add">Add to my calendar</button>
     <a class="btn alt" id="gcal" href="#" target="_blank" rel="noopener">Add to Google Calendar</a>
     <div class="small"><span>Rather talk now?</span><a href="tel:+15164197249">Call Gigi now: 516 419 7249</a></div>
@@ -59,7 +62,7 @@
 <script>
 (function () {
   var NUM = "+15164197249", SHOWN = "516 419 7249", MIN = 20;
-  var TITLE = "My 2027 vision call with Gigi";
+  var TITLE = "My 2027 vision call with Gigi";   // a personal link changes these to "Gigi calls me"
   var DESC = "Call Gigi at " + SHOWN + " (or tap https://grateful.gg/vision on your phone). She knows who you are, so just say hi.";
   var days = document.getElementById("days"), sel = document.getElementById("time"), picked = 0;
   var tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop().replace(/_/g, " "); } catch (e) {}
@@ -76,7 +79,7 @@
     var now = new Date(), keep = sel.value; sel.innerHTML = "";
     for (var m = 7 * 60; m <= 21 * 60; m += 30) {
       var t = new Date(base); t.setDate(base.getDate() + picked); t.setMinutes(m);
-      if (t < new Date(now.getTime() + 10 * 60000)) continue;
+      if (t < new Date(now.getTime() + 10 * 60000) || (window.__shabbat && window.__shabbat(t))) continue;
       var o = document.createElement("option"); o.value = t.toISOString();
       o.textContent = t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); sel.appendChild(o);
     }
@@ -110,6 +113,46 @@
     a.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics); a.download = "2027-vision-call-with-gigi.ics";
     document.body.appendChild(a); a.click(); a.remove(); done(r);
   };
+  // Shabbat (Fri 5 PM to Sat 8 PM Pacific): no calls, so no times offered then.
+  window.__shabbat = function (t) {
+    var pt = new Date(t.toLocaleString("en-US", { timeZone: "America/Los_Angeles" })), d = pt.getDay(), h = pt.getHours();
+    return (d === 5 && h >= 17) || (d === 6 && h < 20);
+  };
+  // A personal link (?k=) from the invite email books a real call: Gigi calls them at that time.
+  var API = "https://gigi-cloud.gigi-grateful.workers.dev/vision/", K = new URLSearchParams(location.search).get("k") || "";
+  var post = function (what, body) { return fetch(API + what, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); };
+  var addBtn = document.getElementById("add"), gBtn = document.getElementById("gcal"), bookBtn = document.getElementById("book"), needPhone = false, last4 = "";
+  function personal(who) {
+    TITLE = "Gigi calls me: my 2027 vision call";
+    DESC = "Gigi will call you from (747) 529-9177. Can't make it? Pick a new time from the link in her email, or call her at " + SHOWN + ".";
+    document.getElementById("h1").textContent = "Hi " + (who.name || "there") + ", pick a time and I'll call you";
+    bookBtn.style.display = "block"; addBtn.style.display = "none"; gBtn.style.display = "none";
+    needPhone = !who.has_phone; last4 = who.last4 || "";
+    document.getElementById("phoneBox").style.display = needPhone ? "block" : "none";
+    if (who.booked) done2(new Date(who.booked.at), last4, true);
+  }
+  function done2(at, l4, already) {
+    var el = document.getElementById("done"); el.style.display = "block";
+    el.textContent = (already ? "You're booked for " : "Booked! I'll call you ") + at.toLocaleString(undefined, { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) +
+      (l4 ? " on your number ending " + l4 : "") + ". Pick another time to move it.";
+    addBtn.style.display = "block"; gBtn.style.display = "block"; addBtn.textContent = "Add it to my calendar";
+  }
+  bookBtn.onclick = function () {
+    var r = range(); if (!r) return;
+    var body = { k: K, at: r[0].toISOString() };
+    if (needPhone) { body.phone = document.getElementById("phone").value; if (body.phone.replace(/\D/g, "").length < 10) { alert("Add your mobile number so I can call you."); return; } }
+    bookBtn.disabled = true; bookBtn.textContent = "Booking...";
+    post("book", body).then(function (j) {
+      bookBtn.disabled = false; bookBtn.textContent = "Book it, call me then";
+      if (j.ok) { done2(new Date(j.at), j.last4); return; }
+      var msg = { time: "That time just passed. Pick a later one.", shabbat: "I'm off for Shabbat then. Pick another time.",
+        need_phone: "Add your mobile number so I can call you.", phone: "That number doesn't look right." }[j.error] ||
+        "Something went wrong on my side. Call me now at " + SHOWN + ".";
+      if (j.error === "need_phone") { needPhone = true; document.getElementById("phoneBox").style.display = "block"; }
+      alert(msg);
+    }).catch(function () { bookBtn.disabled = false; bookBtn.textContent = "Book it, call me then"; alert("Couldn't reach me just now. Call me at " + SHOWN + "."); });
+  };
+  if (K) post("who", { k: K }).then(function (j) { if (j && j.ok) personal(j); }).catch(function () {});
   fill();
 })();
 </script>
