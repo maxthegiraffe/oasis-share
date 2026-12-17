@@ -26,7 +26,9 @@
      below only shows if the redirect is blocked (in-app browsers, JS off). -->
 <!-- Keep the query string (utm_*, fbclid) and hash so ad and campaign links
      still attribute; the no-JS refresh can't carry them. -->
-<script>location.replace("https://app.grateful.gg/ai" + location.search + location.hash);</script>
+<!-- Max, 2026-12-17: "have grateful.gg/ai redirect to that zoom link" (the last Unblocked of 2026, on Zoom).
+     Today only: to the Unblocked Zoom (88376138906) until midnight PT Dec 17, then back to the AI page on its own. -->
+<script>(function(){var zoom="https://us06web.zoom.us/j/88376138906?pwd=DR9CXXTrEMaJ2gJQ69aSbhSPbXoBFu.1";var until=Date.parse("2026-12-18T08:00:00Z");location.replace(Date.now()<until?zoom:"https://app.grateful.gg/ai"+location.search+location.hash);})();</script>
 <noscript><meta http-equiv="refresh" content="0; url=https://app.grateful.gg/ai"></noscript>
 <style>html{visibility:hidden}</style>
 <noscript><style>html{visibility:visible}</style></noscript>

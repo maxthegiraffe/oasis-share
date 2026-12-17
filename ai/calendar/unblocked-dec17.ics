@@ -1,0 +1,23 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Grateful Giraffes//Unblocked with Benza//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:unblocked-with-benza-2026-12-17@grateful.gg
+DTSTAMP:20261217T170000Z
+DTSTART:20261217T190000Z
+DTEND:20261217T200000Z
+SUMMARY:Unblocked with Benza
+DESCRIPTION:The last Unblocked of 2026\, with announcements for what to expect in AI School in Q1 2027. It's also our last call on Zoom: from January\, every AI School call is in the Oasis.\n\nJoin on Zoom: https://grateful.gg/ai
+LOCATION:https://us06web.zoom.us/j/88376138906?pwd=DR9CXXTrEMaJ2gJQ69aSbhSPbXoBFu.1
+URL:https://us06web.zoom.us/j/88376138906?pwd=DR9CXXTrEMaJ2gJQ69aSbhSPbXoBFu.1
+STATUS:CONFIRMED
+TRANSP:OPAQUE
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:Unblocked with Benza starts in 15 minutes
+END:VALARM
+END:VEVENT
+END:VCALENDAR
