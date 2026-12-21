@@ -114,7 +114,7 @@ async function go(i, t = 0, autoplay = playing) {
   }
   await new Promise(r => { if (audio.readyState >= 1) r(); else audio.addEventListener('loadedmetadata', r, {once: true}); });
   audio.currentTime = t;
-  if (autoplay) { await audio.play().catch(() => {}); }
+  if (autoplay) { await audio.play().catch(() => setPlaying(false)); }
   post(fr, t);
 }
 function setPlaying(p) { playing = p; $('pp').textContent = p ? '❚❚' : '▶'; $('pp').setAttribute('aria-label', p ? 'Pause' : 'Play'); }
@@ -134,7 +134,7 @@ function tick() {
 }
 requestAnimationFrame(tick);
 $('start').onclick = async () => { $('cover').style.display = 'none'; setPlaying(true); await go(0, 0, true); };
-$('pp').onclick = async () => { if (cur < 0) return $('start').onclick(); if (audio.paused) { await audio.play().catch(() => {}); } else audio.pause(); };
+$('pp').onclick = async () => { if (cur < 0) return $('start').onclick(); if (audio.paused) { await audio.play().catch(() => setPlaying(false)); } else audio.pause(); };
 $('prev').onclick = () => { if (cur < 0) return; audio.currentTime > 4 ? go(cur, 0) : go(cur - 1, 0); };
 $('next').onclick = () => { if (cur < 0) return $('start').onclick(); go(cur + 1, 0); };
 $('scenesBtn').onclick = () => list.classList.toggle('open');
