@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cast: Once Upon a Thank You</title>
+<style>
+  :root { --bg: #0b0812; --ink: #f6eedd; --dim: #a99db8; --gold: #f5c46b; --tile: #140f1e; --line: #2a2138; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: ui-sans-serif, -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  header { padding: 28px 32px 8px; }
+  h1 { font: 600 34px/1.1 ui-serif, Georgia, serif; margin: 0 0 6px; letter-spacing: .01em; }
+  header p { margin: 0; color: var(--dim); font-size: 15px; }
+  .grid { display: grid; gap: 18px; padding: 18px 32px 40px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile { background: var(--tile); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; position: relative; }
+  .tile.wide { grid-column: 1 / -1; }
+  .tile canvas { display: block; width: 100%; height: auto; }
+  .tile .cap { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 16px 12px; }
+  .tile .name { font-variant: small-caps; letter-spacing: .1em; font-size: 17px; color: var(--gold); text-transform: lowercase; }
+  .tile .note { color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .pending { color: var(--dim); font-size: 13px; padding: 0 32px 40px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; padding: 16px; } header { padding: 20px 16px 4px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>The cast</h1>
+  <p>Every character drawn in code, animated. Add <code>?t=SECONDS</code> to jump the clock.</p>
+</header>
+<main class="grid" id="grid"></main>
+<p class="pending" id="pending"></p>
+<script type="module">
+import { drawGigi } from '../shared/gigi.js';
+import { drawMore } from '../shared/more.js';
+
+const FAMILIES = ['us', 'brazil', 'oman', 'japan', 'peru', 'korea', 'france', 'israel'];
+const FAMILY_NAMES = { us: 'United States', brazil: 'Brazil', oman: 'Oman', japan: 'Japan', peru: 'Peru', korea: 'Korea', france: 'France', israel: 'Israel' };
+const POSES = ['stand', 'sit', 'walk', 'point', 'hug', 'lookUp', 'sad', 'happy', 'sing', 'kneel'];
+const POSE_SECS = 2.6;
+
+const params = new URLSearchParams(location.search);
+const t0 = parseFloat(params.get('t')) || 0;
+const wall0 = performance.now();
+const clock = () => t0 + (performance.now() - wall0) / 1000;
+const grid = document.getElementById('grid');
+const tiles = [];
+
+function makeTile(name, w, h, draw, wide) {
+  const el = document.createElement('section'); el.className = 'tile' + (wide ? ' wide' : '');
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const cap = document.createElement('div'); cap.className = 'cap';
+  const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = name;
+  const note = document.createElement('span'); note.className = 'note';
+  cap.append(nm, note); el.append(c, cap); grid.appendChild(el);
+  const tile = { el, c, ctx: c.getContext('2d'), w, h, draw, note, failed: false };
+  tiles.push(tile);
+  return tile;
+}
+
+function stageBg(ctx, w, h, warm) {
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, warm ? '#170d14' : '#0a0a1c'); g.addColorStop(0.82, warm ? '#1d1018' : '#111030'); g.addColorStop(0.83, '#22160f'); g.addColorStop(1, '#0c0805');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+}
+
+// a syllable-like mouth for the gallery (stage.amp does this in scenes)
+const talkAmp = (t, on) => on ? Math.max(0, Math.abs(Math.sin(t * 9.5)) * (0.55 + 0.45 * Math.sin(t * 2.3 + 1))) : 0;
+
+// Gigi: singing on and off, lowering her neck and lifting it again
+makeTile('Gigi', 1600, 900, (ctx, t, tile) => {
+  stageBg(ctx, tile.w, tile.h, true);
+  const neck = 0.5 - 0.5 * Math.cos(t * 0.45);
+  const singing = (t % 8) < 5;
+  const sing = singing ? 0.55 + 0.45 * Math.abs(Math.sin(t * 4.2)) : 0;
+  drawGigi(ctx, { x: 560, y: 745, scale: 0.68, t, neck, sing, lookX: Math.sin(t * 0.6) });
+  drawGigi(ctx, { x: 1330, y: 745, scale: 0.36, t: t + 3, neck: 1 - neck, sing: singing ? 0 : 0.55 + 0.45 * Math.abs(Math.sin(t * 3.7)), lookX: -0.5, facing: -1 });
+  tile.note.textContent = `${singing ? 'singing (the gem glows)' : 'listening'}, neck ${neck.toFixed(2)}`;
+}, true);
+
+// MORE: talking, glitching, and the plain-clothes man at the end
+makeTile('MORE', 1600, 900, (ctx, t, tile) => {
+  stageBg(ctx, tile.w, tile.h, false);
+  const talking = (t % 6) < 3.6;
+  const glitch = Math.max(0, Math.sin(t * 0.7)) ** 3;
+  drawMore(ctx, { x: 520, y: 745, scale: 1.2, t, talk: talkAmp(t, talking), glitch });
+  drawMore(ctx, { x: 1060, y: 745, scale: 0.9, t: t + 1.7, talk: talkAmp(t + 1.7, !talking), glitch: 0.15 + 0.85 * ((t % 5) < 1.2 ? 1 : 0), facing: -1 });
+  drawMore(ctx, { x: 1440, y: 745, scale: 0.8, t: t + 0.9, talk: talkAmp(t + 0.9, (t % 4) < 2), suitOn: false, facing: -1 });
+  tile.note.textContent = `${talking ? 'talking' : 'mouth closed'}, glitch ${glitch.toFixed(2)}; right: suit off`;
+}, true);
+
+// One tile per family module that exists. Two other jobs are writing these right now.
+const pending = [];
+await Promise.all(FAMILIES.map(async (fam) => {
+  try {
+    const mod = await import(`../shared/people/${fam}.js`);
+    return { fam, mod };
+  } catch (e) { pending.push(fam); return null; }
+})).then((list) => {
+  for (const item of list) {
+    if (!item) continue;
+    const { fam, mod } = item;
+    if (typeof mod.drawPerson !== 'function' || !mod.people) { pending.push(fam); continue; }
+    const who = Object.keys(mod.people);
+    makeTile(FAMILY_NAMES[fam] || fam, 1600, 620, (ctx, t, tile) => {
+      const pal = mod.palette || {};
+      stageBg(ctx, tile.w, tile.h, true);
+      if (pal.bg || pal.background) { ctx.globalAlpha = 0.35; ctx.fillStyle = pal.bg || pal.background; ctx.fillRect(0, 0, tile.w, tile.h * 0.82); ctx.globalAlpha = 1; }
+      const floor = tile.h * 0.88, n = who.length;
+      const scale = Math.min(1.1, (tile.h * 0.72) / 420, (tile.w / (n + 0.5)) / 210);
+      const k = Math.floor(t / POSE_SECS);
+      const pose = POSES[k % POSES.length];
+      const talkOn = k % 2 === 0;
+      who.forEach((id, i) => {
+        const x = (tile.w * (i + 0.75)) / (n + 0.5);
+        try {
+          drawPerson_(mod, ctx, id, { x, y: floor, scale, t, talk: talkAmp(t + i * 0.37, talkOn), pose, facing: i < n / 2 ? 1 : -1 });
+        } catch (e) { if (!tile.warned) { console.warn(`cast: ${fam}.${id} pose ${pose}:`, e); tile.warned = true; } }
+        ctx.fillStyle = 'rgba(246,238,221,0.7)'; ctx.font = '600 20px -apple-system, Helvetica, Arial, sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText((mod.people[id] && mod.people[id].name) || id, x, tile.h - 18);
+      });
+      tile.note.textContent = `pose: ${pose}, talk ${talkOn ? 'on' : 'off'}`;
+    });
+  }
+});
+function drawPerson_(mod, ctx, id, o) { ctx.save(); mod.drawPerson(ctx, id, o); ctx.restore(); }
+
+document.getElementById('pending').textContent = pending.length
+  ? `Not drawn yet: ${pending.sort((a, b) => FAMILIES.indexOf(a) - FAMILIES.indexOf(b)).map((f) => FAMILY_NAMES[f]).join(', ')}.`
+  : '';
+
+function frame() {
+  const t = clock();
+  for (const tile of tiles) {
+    if (tile.failed) continue;
+    const r = tile.el.getBoundingClientRect();
+    if (r.bottom < -50 || r.top > innerHeight + 50) continue;   // only draw tiles on screen
+    try { tile.ctx.setTransform(1, 0, 0, 1, 0, 0); tile.ctx.globalAlpha = 1; tile.ctx.globalCompositeOperation = 'source-over'; tile.draw(tile.ctx, t, tile); }
+    catch (e) { console.warn('cast tile failed:', e); tile.failed = true; }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__castReady = true;
+</script>
+</body>
+</html>
