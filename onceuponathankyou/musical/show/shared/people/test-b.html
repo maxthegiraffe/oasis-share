@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>People test B: Peru, Korea, France, Israel</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0b10; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { width: 100vw; height: 56.25vw; max-height: 100vh; max-width: 177.78vh; display: block; }
+  #err { position: fixed; left: 8px; top: 8px; color: #ff8080; font: 14px system-ui, sans-serif; white-space: pre; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div id="err"></div>
+<script>
+  window.__errors = [];
+  const report = m => { window.__errors.push(m); document.getElementById('err').textContent = window.__errors.join('\n'); document.title = 'ERROR ' + m; };
+  window.addEventListener('error', e => report(e.message + ' @ ' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+  window.addEventListener('unhandledrejection', e => report('promise: ' + (e.reason && e.reason.message || e.reason)));
+</script>
+<script type="module">
+  // Draws the four families side by side (one quadrant each), cycling every pose every 3 s with a short
+  // blend, mouths talking on and off in turn. URL: ?t=SECONDS start time, ?pose=NAME hold one pose,
+  // ?freeze=1 hold the clock (for screenshots).
+  import * as peru from './peru.js';
+  import * as korea from './korea.js';
+  import * as france from './france.js';
+  import * as israel from './israel.js';
+
+  const POSES = ['stand', 'sit', 'walk', 'point', 'hug', 'lookUp', 'sad', 'happy', 'sing', 'kneel'];
+  const q = new URLSearchParams(location.search);
+  const t0 = parseFloat(q.get('t') || '0'), hold = q.get('pose'), freeze = q.get('freeze') === '1';
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+
+  const FAM = [
+    { mod: peru, name: 'Peru', style: 'Andean textile: woven grid', who: ['rosa', 'killa', 'inti'], x: 0, y: 0, scale: 1.05 },
+    { mod: korea, name: 'Korea', style: 'hanji paper layers, minhwa', who: ['minho', 'jun', 'seoyeon', 'dohyun'], x: 960, y: 0, scale: 1.02 },
+    { mod: france, name: 'France', style: 'impressionist brush dabs', who: ['lea', 'theo', 'odette'], x: 0, y: 540, scale: 1.05 },
+    { mod: israel, name: 'Israel', style: 'Jewish papercut', who: ['avi', 'tamar', 'eitan', 'ima', 'abba'], x: 960, y: 540, scale: 0.98 },
+  ];
+
+  // quick backgrounds in each family's palette (the real sets are built elsewhere)
+  function backdrop(f) {
+    const { x, y } = f, P = f.mod.palette;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, 960, 540); ctx.clip();
+    if (f.name === 'Peru') {
+      ctx.fillStyle = '#e9c49a'; ctx.fillRect(x, y, 960, 540);
+      for (let i = 0; i < 24; i++) { ctx.fillStyle = [P.red, P.gold, P.green, P.orange][i % 4]; ctx.globalAlpha = 0.18; ctx.fillRect(x, y + 470 + i * 3, 960, 2); }
+      ctx.globalAlpha = 1; ctx.fillStyle = '#7a4a2a'; ctx.fillRect(x, y + 490, 960, 50);
+    } else if (f.name === 'Korea') {
+      ctx.fillStyle = P.hanji; ctx.fillRect(x, y, 960, 540);
+      ctx.fillStyle = '#e7dcc2'; for (let i = 0; i < 6; i++) ctx.fillRect(x + 60 + i * 150, y + 120 - (i % 3) * 30, 90, 400);
+      ctx.fillStyle = '#d9cdb0'; ctx.fillRect(x, y + 490, 960, 50);
+    } else if (f.name === 'France') {
+      const gr = ctx.createLinearGradient(0, y, 0, y + 540); gr.addColorStop(0, P.night); gr.addColorStop(1, P.blue);
+      ctx.fillStyle = gr; ctx.fillRect(x, y, 960, 540);
+      ctx.fillStyle = 'rgba(247,217,139,0.85)'; ctx.beginPath(); ctx.arc(x + 840, y + 120, 40, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#26324f'; ctx.fillRect(x, y + 490, 960, 50);
+    } else {
+      ctx.fillStyle = P.ground; ctx.fillRect(x, y, 960, 540);
+      ctx.fillStyle = 'rgba(255,215,122,0.10)'; ctx.beginPath(); ctx.arc(x + 480, y + 200, 300, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = P.deep; ctx.fillRect(x, y + 490, 960, 50);
+    }
+    ctx.restore();
+  }
+
+  if (q.get('bench') === '1') {           // ?bench=1: time 60 full frames (all 15 people)
+    const a = performance.now(); for (let i = 0; i < 60; i++) draw(t0 + i / 30);
+    document.body.dataset.ms = ((performance.now() - a) / 60).toFixed(2);
+  }
+  let frames = 0, start = performance.now();
+  function frame(now) {
+    draw(freeze ? t0 : t0 + (now - start) / 1000);
+    frames++; document.body.dataset.frames = frames;
+    requestAnimationFrame(frame);
+  }
+  function draw(t) {
+    const idx = Math.floor(t / 3), within = t - idx * 3;
+    const cur = hold || POSES[idx % POSES.length], prev = hold || POSES[(idx + POSES.length - 1) % POSES.length];
+    const pose = within < 0.4 && !hold ? { from: prev, to: cur, k: within / 0.4 } : cur;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    for (const f of FAM) {
+      backdrop(f);
+      const n = f.who.length, gap = 900 / n;
+      f.who.forEach((who, i) => {
+        const on = Math.floor(t + i * 0.5) % 2 === 0 && (i % 2 === Math.floor(t / 2) % 2);
+        const talk = on ? 0.35 + 0.65 * Math.abs(Math.sin(t * 11 + i * 2)) : 0;
+        const facing = i < n / 2 ? 1 : -1;
+        f.mod.drawPerson(ctx, who, { x: f.x + 30 + gap * (i + 0.5), y: f.y + 505, scale: f.scale, t: t + i * 0.37, talk, pose, facing });
+      });
+      ctx.fillStyle = f.name === 'France' || f.name === 'Israel' ? '#f6ecd4' : '#3a2418';
+      ctx.font = '600 26px system-ui, sans-serif'; ctx.fillText(f.name, f.x + 24, f.y + 40);
+      ctx.font = '18px system-ui, sans-serif'; ctx.fillText(f.style + '  ·  pose: ' + cur, f.x + 24, f.y + 66);
+    }
+    ctx.strokeStyle = '#0b0b10'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(960, 0); ctx.lineTo(960, 1080); ctx.moveTo(0, 540); ctx.lineTo(1920, 540); ctx.stroke();
+    document.body.dataset.pose = cur;
+  }
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>
