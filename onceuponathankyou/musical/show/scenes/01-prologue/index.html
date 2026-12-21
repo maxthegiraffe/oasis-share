@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 1. The beginning of everything</title>
+</head>
+<body>
+<script type="module">
+import { createStage } from '../../shared/stage.js';
+import { drawGigi, gigiHeadPos } from '../../shared/gigi.js';
+import { drawWall, windows, FAMILIES } from '../../shared/wall.js';
+import { W, H, TAU, clamp, lerp, ease, ramp, bump, hash, noise, track, sortKeys, wordTime, wallXform, wallToScreen,
+  windowFolk, glow, sparks, FAMILY, CHORUS_ORDER } from '../../shared/scenekit.js';
+
+const stage = await createStage({ scene: 1, canvas: true });
+const { ctx } = stage;
+const D = stage.duration;
+const L = (q, who) => stage.findLine(q, who);
+const at = (line, def) => (line ? line.t0 : def);
+const end = (line, def) => (line ? line.t1 : def);
+
+// ---- story moments, found by their words ----
+const lAct = L('Act One');
+const lDark = L('Total darkness');
+const tPoint = wordTime(lDark, 'A point of light') ?? 10;
+const lRise = L("Gigi's head rises");
+const S = {
+  once: L('Once upon a time', 'gigi'), notime: L('There was no time', 'gigi'), nospace: L('There was no space', 'gigi'),
+  bang: L('big bang', 'gigi'), god: L("God's face", 'gigi'), energy: L('Energy expanded', 'gigi'), motion: L('universe in motion', 'gigi'),
+  hydro: L('Hydrogen and oxygen', 'gigi'), potion: L('universal potion', 'gigi'), gravity: L('Gravity pulled', 'gigi'),
+  gal: L('Galaxies swirled', 'gigi'), stars: L('Billions of stars', 'gigi'), nova: L('Supernova', 'gigi'),
+  blocks: L('building blocks', 'gigi'), story: L('story to be told', 'gigi'),
+};
+const WORD_Q = { us: 'thank you', brazil: 'Obrigado', oman: 'Shukran', japan: 'Arigato', peru: 'Muchas gracias', korea: 'Kamsahamnida', france: 'Merci beaucoup', israel: 'Toda raba' };
+const WORD = {}; for (const f of CHORUS_ORDER) WORD[f] = L(WORD_Q[f], 'company');
+const n1 = L('eight glowing blocks drop'), n2 = L('different heights'), n3 = L('As each word is sung'), n4 = L('Eight warm windows');
+const tBang = at(S.bang, 52), tStory = at(S.story, 97.6), tBlocks = at(S.blocks, 94.7);
+const tIsrael = at(WORD.israel, 126), tToda1 = end(WORD.israel, 144);
+const tDips = wordTime(n4, 'Gigi dips') ?? D - 7, tWalk = wordTime(n4, 'walks off') ?? D - 4;
+const ws = (f) => at(WORD[f], 104 + CHORUS_ORDER.indexOf(f) * 3);
+
+// ---- the two spaces: the wall (below) and the cosmos (above); the camera cranes between them ----
+const pan = (t) => ease(ramp(t, at(lDark, 7) + 0.3, 3.8)) * (1 - ease(ramp(t, tStory - 0.4, 4.4)));
+
+// ---- cosmos camera ----
+const P = { x: 760, y: 430 };                           // the point of light
+const GIGI = { x: 1360, scale: 1.15, facing: -1 };       // Gigi in the cosmos
+const headOff = gigiHeadPos({ x: 0, y: 0, scale: GIGI.scale, neck: 0, facing: -1, t: 0 });
+const cosKeys = sortKeys([
+  { t: 0, x: 960, y: 540, z: 1, r: 0 },
+  { t: tPoint, x: P.x + 60, y: P.y + 40, z: 1.5, d: 3 },
+  { t: at(lRise, 13) + 4, x: 1150, y: 420, z: 1.25, d: 6 },
+  { t: at(lRise, 13) + 9, x: 1240, y: 360, z: 1.7, d: 3.5 },          // close on her face as it arrives
+  { t: at(stage.cues.song && { t0: stage.cues.song.t0 }, 24) + 5, x: 1050, y: 420, z: 1.2, d: 5 },
+  { t: 34, x: 960, y: 470, z: 1.05, d: 4 },
+  { t: at(S.once, 40), x: P.x + 80, y: P.y + 10, z: 1.45, d: 2 },
+  { t: at(S.nospace, 47.6), x: P.x, y: P.y, z: 1.25, d: 2 },
+  { t: tBang, x: 900, y: 480, z: 0.9, d: 1.2 },
+  { t: at(S.god, 57), x: P.x + 40, y: P.y, z: 1.15, d: 3 },
+  { t: at(S.energy, 63), x: 930, y: 480, z: 0.85, d: 2 },
+  { t: at(S.motion, 66), x: 900, y: 470, z: 1.0, d: 2 },
+  { t: at(S.hydro, 69.6), x: P.x, y: P.y + 20, z: 1.6, d: 1.8 },
+  { t: at(S.potion, 72.2), x: P.x, y: P.y + 10, z: 1.85, d: 2 },
+  { t: at(S.gravity, 76.3), x: 920, y: 470, z: 1.0, d: 1.8 },
+  { t: at(S.gal, 79.1), x: 900, y: 460, z: 1.15, r: 0.25, d: 2.4 },
+  { t: at(S.stars, 82.4), x: 960, y: 480, z: 0.85, r: 0, d: 3 },
+  { t: at(S.nova, 88.7), x: 1080, y: 360, z: 1.35, d: 1.6 },
+  { t: at(S.nova, 88.7) + 3, x: 1000, y: 420, z: 1.0, d: 2.5 },
+  { t: tBlocks, x: 960, y: 520, z: 1.0, d: 1.6 },
+]);
+
+// ---- wall camera (stage units) ----
+const WIDE = { x: 960, y: 540, zoom: 1 };
+const wn = windows;
+const wallKeys = sortKeys([
+  { t: 0, ...WIDE },
+  { t: 4, x: 960, y: 470, zoom: 1.12, d: 6 },
+  { t: tStory + 2, ...WIDE, d: 3 },
+  ...CHORUS_ORDER.map((f) => ({ t: ws(f) - 0.2, x: wn[f].x, y: wn[f].y - 12, zoom: 2.1, d: f === 'us' ? 1.8 : 1.5 })),
+  { t: tIsrael + 3.5, ...WIDE, d: 3.5 },
+  { t: tIsrael + 10, x: 1100, y: 560, zoom: 1.15, d: 5 },
+  { t: at(n1, 145.5) + 1, ...WIDE, d: 2.5 },
+  n2 && { t: wordTime(n2, 'Paris'), x: wn.france.x, y: wn.france.y + 30, zoom: 2.2, d: 2 },
+  n2 && { t: wordTime(n2, 'Rio'), x: wn.brazil.x + 60, y: wn.brazil.y - 10, zoom: 2.2, d: 2 },
+  n2 && { t: wordTime(n2, 'Peru'), x: wn.peru.x, y: wn.peru.y - 30, zoom: 2.2, d: 1.8 },
+  { t: at(n3, 164.7), x: 960, y: 520, zoom: 1.2, d: 2 },
+  { t: at(n4, 169.3), ...WIDE, d: 2 },
+  { t: tDips, x: 1400, y: 600, zoom: 1.45, d: 2.2 },
+  { t: tWalk + 0.6, ...WIDE, d: 3.4 },
+]);
+const atEdges = (t) => (1 - ramp(t, D - 3.5, 3)) * ramp(t, 0.2, 3);
+function wallCam(t) {
+  const c = track(wallKeys, t);
+  const k = atEdges(t);
+  return { x: c.x + 8 * Math.sin(t * 0.23) * k, y: c.y + 5 * Math.sin(t * 0.17 + 1) * k, zoom: c.zoom * (1 + 0.012 * Math.sin(t * 0.31) * k) };
+}
+
+// ---- wall state ----
+function wallState(t) {
+  const warm = {}, dark = {};
+  for (const f of FAMILIES) {
+    const s = ws(f);
+    warm[f] = t >= s ? 1 : 0;                              // a step: the wall blooms it in gold itself
+    dark[f] = 1 - ease(ramp(t, s - 0.05, 0.5));
+  }
+  return { t, warm, dark, glow: 0, billboard: 0 };
+}
+
+// ---- seeded particles ----
+const R = (i, k = 0) => hash(i * 12.9898 + k * 78.233);
+const DUST = Array.from({ length: 520 }, (_, i) => ({ a: R(i, 1) * TAU, sp: 180 + R(i, 2) * 900, s: 1 + R(i, 3) * 2.4, c: R(i, 4), cl: Math.floor(R(i, 5) * 3) }));
+const CLUMPS = [{ x: 560, y: 300 }, { x: 1180, y: 330 }, { x: 900, y: 640 }];
+const GAL = Array.from({ length: 720 }, (_, i) => ({ arm: i % 2, r: Math.pow(R(i, 6), 0.7) * 420, j: (R(i, 7) - 0.5) * 0.5, s: 0.8 + R(i, 8) * 2, c: R(i, 9) }));
+const LANTERNS = Array.from({ length: 40 }, (_, i) => ({ x: 120 + R(i, 10) * 1680, y: 90 + R(i, 11) * 700, s: 0.6 + R(i, 12) * 0.7 }));
+const FIELD = Array.from({ length: 320 }, (_, i) => ({ x: R(i, 13) * 2400 - 240, y: R(i, 14) * 1400 - 160, s: 0.6 + R(i, 15) * 1.6, ph: R(i, 16) * TAU }));
+const BLOCK_COL = { us: '#c8463a', brazil: '#21a35a', oman: '#3d4fae', japan: '#e9dcc0', peru: '#e0862c', korea: '#b6a2dc', france: '#6a86d8', israel: '#e8c36a' };
+
+function dancer(c, x, y, s, t, seed, orbCol) {
+  const sw = Math.sin(t * 3 + seed * 5);
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#08060c';
+  c.beginPath(); c.arc(0, -62, 9, 0, TAU); c.fill();
+  c.beginPath(); c.moveTo(-6, -52); c.lineTo(6, -52); c.lineTo(20 + sw * 6, 0); c.lineTo(-20 - sw * 6, 0); c.closePath(); c.fill();
+  c.lineWidth = 5; c.strokeStyle = '#08060c'; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-4, -48); c.lineTo(-10, -78); c.moveTo(4, -48); c.lineTo(10, -78); c.stroke();
+  c.restore();
+  glow(c, x, y - 88 * s, 44 * s, orbCol, 0.9);
+  c.fillStyle = '#fff3d6'; c.beginPath(); c.arc(x, y - 88 * s, 8 * s, 0, TAU); c.fill();
+}
+
+function drawCosmos(c, t) {
+  // black, then the gold flood after the big bang
+  c.fillStyle = '#020107'; c.fillRect(0, 0, W, H);
+  const flood = ramp(t, tBang, 0.9) * (1 - 0.7 * ramp(t, at(S.energy, 63), 8)) * (1 - 0.6 * ramp(t, tBlocks, 6));
+  if (flood > 0) {
+    const g = c.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 1300);
+    g.addColorStop(0, `rgba(120,70,20,${0.9 * flood})`); g.addColorStop(1, `rgba(30,12,30,${0.8 * flood})`);
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+  }
+  const cam = track(cosKeys, t);
+  c.save();
+  c.translate(W / 2, H / 2); c.rotate(Math.sin(t * 0.1) * 0.01 + (cam.r || 0) * Math.sin((t - at(S.gal, 79)) * 0.5) * 0.2);
+  c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y);
+
+  // background stars: a few after the bang, billions after "billions of stars"
+  const starsK = ramp(t, tBang + 2, 6) * 0.35 + ramp(t, at(S.stars, 82.4), 5) * 0.65;
+  if (starsK > 0) for (let i = 0; i < FIELD.length; i++) {
+    const f = FIELD[i]; if (i / FIELD.length > starsK) continue;
+    c.fillStyle = `rgba(255,240,220,${0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 2 + f.ph))})`; c.fillRect(f.x, f.y, f.s, f.s);
+  }
+
+  // the point of light, breathing with one note, a ring every 3 s until the bang
+  const pt = ramp(t, tPoint, 0.7) * (1 - ramp(t, tBang, 0.3));
+  if (pt > 0) {
+    const br = 1 + 0.25 * Math.sin(t * 2.2);
+    glow(c, P.x, P.y, 140 * br, 'rgba(255,230,170,0.9)', pt);
+    c.fillStyle = `rgba(255,252,240,${pt})`; c.beginPath(); c.arc(P.x, P.y, 5 * br, 0, TAU); c.fill();
+    const u = ((t - tPoint) % 3) / 3;
+    if (t > tPoint + 0.5) { c.strokeStyle = `rgba(255,220,150,${0.35 * (1 - u) * pt})`; c.lineWidth = 2; c.beginPath(); c.arc(P.x, P.y, 20 + u * 260, 0, TAU); c.stroke(); }
+    // motes drifting toward the light
+    for (let i = 0; i < 30; i++) {
+      const ph = ((t * 0.12 + R(i, 20)) % 1), a = R(i, 21) * TAU, rr = (1 - ph) * (300 + R(i, 22) * 400);
+      c.fillStyle = `rgba(255,220,160,${0.5 * ph * pt})`; c.fillRect(P.x + Math.cos(a) * rr, P.y + Math.sin(a) * rr, 2, 2);
+    }
+  }
+
+  // "Once upon a time": a clock of light; "there was no time": its hands stop and it scatters
+  const tOnce = at(S.once, 40), tNo = at(S.notime, 44);
+  const clockA = ramp(t, tOnce - 0.3, 0.8) * (1 - ramp(t, tNo + 2.4, 0.8));
+  if (clockA > 0) {
+    const scatter = ease(ramp(t, tNo, 2.6));
+    c.save(); c.strokeStyle = `rgba(255,220,150,${0.8 * clockA})`; c.lineWidth = 3;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU, dx = Math.cos(a), dy = Math.sin(a), out = scatter * (200 + R(i, 30) * 300);
+      const x = P.x + dx * (150 + out), y = P.y + dy * (150 + out) + scatter * 80 * R(i, 31);
+      c.beginPath(); c.moveTo(x - dx * 18, y - dy * 18); c.lineTo(x, y); c.stroke();
+    }
+    c.globalAlpha = clockA * (1 - scatter);
+    c.beginPath(); c.arc(P.x, P.y, 168, 0, TAU); c.stroke();
+    const spin = Math.min(t, tNo) - tOnce;
+    const hA = spin * 1.6 - 1.2, mA = spin * 6.5;
+    c.lineWidth = 5; c.beginPath(); c.moveTo(P.x, P.y); c.lineTo(P.x + Math.sin(hA) * 80, P.y - Math.cos(hA) * 80);
+    c.moveTo(P.x, P.y); c.lineTo(P.x + Math.sin(mA) * 125, P.y - Math.cos(mA) * 125); c.stroke();
+    c.restore();
+  }
+  // "There was no space": a grid of space folding into the point
+  const tSp = at(S.nospace, 47.7);
+  const gridA = ramp(t, tSp - 0.4, 0.6) * (1 - ramp(t, tBang - 0.2, 0.3));
+  if (gridA > 0) {
+    const k = 1 - ease(ramp(t, tSp + 0.6, tBang - tSp - 0.8));
+    c.save(); c.translate(P.x, P.y); c.scale(k, k); c.rotate((1 - k) * 0.8);
+    c.strokeStyle = `rgba(150,170,255,${0.45 * gridA})`; c.lineWidth = 2 / Math.max(0.2, k);
+    for (let i = -8; i <= 8; i++) { c.beginPath(); c.moveTo(i * 70, -560); c.lineTo(i * 70, 560); c.moveTo(-560, i * 70); c.lineTo(560, i * 70); c.stroke(); }
+    c.restore();
+  }
+
+  // the big bang: a ring and a burst of matter
+  const ab = t - tBang;
+  if (ab > 0) {
+    const ring = ease(clamp(ab / 1.6));
+    if (ab < 3) {
+      c.strokeStyle = `rgba(255,230,170,${0.8 * (1 - ab / 3)})`; c.lineWidth = 30 * (1 - ring) + 3;
+      c.beginPath(); c.arc(P.x, P.y, 30 + ring * 1500, 0, TAU); c.stroke();
+      glow(c, P.x, P.y, 300 + ring * 900, 'rgba(255,210,120,0.9)', 1 - ab / 3);
+    }
+    const pull = ease(ramp(t, at(S.gravity, 76.3), 3.2)) * (1 - ramp(t, at(S.gal, 79.1) + 1, 2));
+    const fade = 1 - ramp(t, at(S.gal, 79.1), 2.5) * 0.85;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < DUST.length; i++) {
+      const d = DUST[i], rr = d.sp * (1 - Math.exp(-ab * 0.9)) + ab * 6;
+      let x = P.x + Math.cos(d.a + ab * 0.02) * rr, y = P.y + Math.sin(d.a + ab * 0.02) * rr * 0.8;
+      const cl = CLUMPS[d.cl]; x = lerp(x, cl.x + Math.cos(d.a * 3) * 40, pull * 0.88); y = lerp(y, cl.y + Math.sin(d.a * 3) * 30, pull * 0.88);
+      const col = d.c < 0.5 ? '255,214,140' : d.c < 0.8 ? '255,160,90' : '200,210,255';
+      c.fillStyle = `rgba(${col},${0.7 * fade * (0.6 + 0.4 * Math.sin(t * 3 + i))})`; c.fillRect(x, y, d.s, d.s);
+    }
+    c.restore();
+    for (const cl of CLUMPS) glow(c, cl.x, cl.y, 120, 'rgba(255,200,130,0.6)', pull);
+  }
+
+  // "a glimpse of God's face": a vast gentle radiance with slow rays
+  const god = bump(t, at(S.god, 57.2), end(S.god, 60.4), 1.2);
+  if (god > 0) {
+    c.save(); c.globalCompositeOperation = 'lighter'; c.translate(P.x, P.y); c.rotate(t * 0.05);
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * TAU, len = 900 + 200 * Math.sin(t + i), wdt = 0.05 + 0.03 * Math.sin(t * 0.7 + i * 2);
+      const g = c.createLinearGradient(0, 0, Math.cos(a) * len, Math.sin(a) * len);
+      g.addColorStop(0, `rgba(255,225,160,${0.22 * god})`); g.addColorStop(1, 'rgba(255,225,160,0)');
+      c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, len, a - wdt, a + wdt); c.closePath(); c.fill();
+    }
+    c.restore();
+    glow(c, P.x, P.y, 420, 'rgba(255,240,200,0.8)', god);
+  }
+
+  // "Energy expanded": shock rings
+  const tE = at(S.energy, 63.2);
+  for (let k = 0; k < 4; k++) {
+    const a = t - tE - k * 0.7;
+    if (a > 0 && a < 3) { c.strokeStyle = `rgba(255,200,120,${0.6 * (1 - a / 3)})`; c.lineWidth = 6; c.beginPath(); c.arc(P.x, P.y, a * 520, 0, TAU); c.stroke(); }
+  }
+
+  // "The universe in motion": dancers carry orbs of light outward
+  const tM = at(S.motion, 66), dA = ramp(t, tM - 0.6, 0.6) * (1 - ramp(t, at(S.hydro, 69.6) + 0.5, 1));
+  if (dA > 0) {
+    c.save(); c.globalAlpha = dA;
+    for (let i = 0; i < 10; i++) {
+      const age = Math.max(0, t - tM + 0.6), a = (i / 10) * TAU + age * 0.35, rr = 120 + age * 110;
+      dancer(c, P.x + Math.cos(a) * rr, P.y + 40 + Math.sin(a) * rr * 0.55, 1.1, t, i, ['rgba(255,220,140,1)', 'rgba(140,200,255,1)', 'rgba(255,140,120,1)'][i % 3]);
+    }
+    c.restore();
+  }
+
+  // "Hydrogen and oxygen": a blue dancer's orb and a white one swirl a silk water drop between them
+  const tH = at(S.hydro, 69.6), tPo = at(S.potion, 72.2), tG = at(S.gravity, 76.3);
+  const hA = ramp(t, tH - 0.4, 0.6) * (1 - ramp(t, tG + 0.6, 1.2));
+  if (hA > 0) {
+    const merge = ease(ramp(t, tPo - 0.3, 1.6));
+    c.save(); c.globalAlpha = hA;
+    for (const [k, col] of [[0, '90,150,255'], [1, '245,248,255']]) {
+      // silk ribbon trail
+      c.beginPath();
+      for (let s = 0; s <= 24; s++) {
+        const tt = t - s * 0.035, a = tt * 3.2 + k * Math.PI, rr = 140 * (1 - ease(ramp(tt, tPo - 0.3, 1.6)) * 0.95);
+        const x = P.x + Math.cos(a) * rr, y = P.y + 20 + Math.sin(a) * rr * 0.5;
+        s ? c.lineTo(x, y) : c.moveTo(x, y);
+      }
+      c.strokeStyle = `rgba(${col},0.55)`; c.lineWidth = 16; c.lineCap = 'round'; c.stroke();
+      const a = t * 3.2 + k * Math.PI, rr = 140 * (1 - merge * 0.95);
+      const x = P.x + Math.cos(a) * rr, y = P.y + 20 + Math.sin(a) * rr * 0.5;
+      glow(c, x, y, 70, `rgba(${col},0.9)`, 1 - merge * 0.6);
+      c.fillStyle = `rgba(${col},1)`; c.beginPath(); c.arc(x, y, 16, 0, TAU); c.fill();
+    }
+    // the water drop (a universal potion)
+    if (merge > 0) {
+      const s = merge * (1 + 0.05 * Math.sin(t * 4)), x = P.x, y = P.y + 10;
+      c.save(); c.translate(x, y); c.scale(s, s);
+      const g = c.createLinearGradient(-60, -120, 60, 70); g.addColorStop(0, 'rgba(200,230,255,0.95)'); g.addColorStop(1, 'rgba(40,110,230,0.9)');
+      c.fillStyle = g; c.beginPath(); c.moveTo(0, -120); c.bezierCurveTo(30, -60, 70, -10, 70, 20); c.arc(0, 20, 70, 0, Math.PI); c.bezierCurveTo(-70, -10, -30, -60, 0, -120); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 4;
+      c.beginPath(); c.arc(0, 20, 40, -0.4 + t, 1.4 + t); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,0.8)'; c.beginPath(); c.ellipse(-28, -10, 10, 22, -0.5, 0, TAU); c.fill();
+      c.restore();
+      glow(c, x, y, 220, 'rgba(120,180,255,0.6)', merge);
+    }
+    c.restore();
+  }
+
+  // "Galaxies swirled": the ensemble wheels into a spiral galaxy
+  const tGa = at(S.gal, 79.1), gA = ramp(t, tGa - 1.2, 1.8) * (1 - 0.65 * ramp(t, at(S.stars, 82.4) + 2, 3)) * (1 - ramp(t, tBlocks, 2));
+  if (gA > 0) {
+    const G = { x: 900, y: 460 }, rot = (t - tGa) * 0.45;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < GAL.length; i++) {
+      const p = GAL[i], a = p.arm * Math.PI + p.r * 0.012 + p.j + rot * (1.4 - p.r / 600);
+      const x = G.x + Math.cos(a) * p.r, y = G.y + Math.sin(a) * p.r * 0.45;
+      const col = p.r < 90 ? '255,230,170' : p.c < 0.6 ? '170,190,255' : '255,200,230';
+      c.fillStyle = `rgba(${col},${gA * (0.7 + 0.3 * Math.sin(t * 2 + i))})`; c.fillRect(x - p.s, y - p.s, p.s * 2.2, p.s * 2.2);
+    }
+    c.restore();
+    glow(c, G.x, G.y, 260, 'rgba(255,220,160,0.9)', gA);
+    c.save(); c.translate(G.x, G.y); c.scale(1, 0.45); glow(c, 0, 0, 480, 'rgba(170,180,255,0.35)', gA); c.restore();
+  }
+
+  // "Billions of stars ignited the world": forty lanterns light one after another
+  const tS = at(S.stars, 82.4), sDur = Math.max(2, end(S.stars, 87.8) - tS);
+  for (let i = 0; i < LANTERNS.length; i++) {
+    const ln = LANTERNS[i], ti = tS + (i / LANTERNS.length) * sDur;
+    const a = ramp(t, ti, 0.35) * (1 - 0.55 * ramp(t, tBlocks, 3));
+    if (a <= 0) continue;
+    const fl = 0.85 + 0.15 * Math.sin(t * 5 + i), pop = 1 + 0.8 * Math.max(0, 1 - (t - ti) / 0.5);
+    glow(c, ln.x, ln.y, 60 * ln.s * pop, 'rgba(255,200,110,0.9)', a * fl);
+    c.fillStyle = `rgba(255,236,190,${a})`; c.beginPath(); c.ellipse(ln.x, ln.y, 7 * ln.s, 10 * ln.s, 0, 0, TAU); c.fill();
+  }
+
+  // "Supernova bursts forging iron and gold": a star swells and bursts in red and gold silk
+  const tN = at(S.nova, 88.7), N = { x: 1080, y: 340 };
+  const swell = ramp(t, tN - 0.4, 1.4), burst = t - (tN + 1.0);
+  const nA = 1 - ramp(t, tBlocks + 0.5, 1.5);
+  if (swell > 0 && nA > 0) {
+    if (burst < 0) glow(c, N.x, N.y, 60 + swell * 160, 'rgba(255,240,200,1)', swell * nA);
+    else {
+      const u = clamp(burst / 4);
+      glow(c, N.x, N.y, 200 + u * 500, 'rgba(255,150,80,0.8)', (1 - u) * nA);
+      c.save(); c.lineCap = 'round';
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * TAU + R(i, 40) * 0.3, len = ease(clamp(burst / 1.4)) * (260 + R(i, 41) * 260);
+        c.strokeStyle = i % 2 ? `rgba(220,40,50,${0.75 * (1 - u * 0.7) * nA})` : `rgba(245,190,60,${0.8 * (1 - u * 0.7) * nA})`;
+        c.lineWidth = 14 * (1 - u * 0.6);
+        c.beginPath(); c.moveTo(N.x, N.y);
+        for (let s = 1; s <= 10; s++) { const k = s / 10, w = Math.sin(k * 6 + t * 4 + i) * 30 * k; c.lineTo(N.x + Math.cos(a) * len * k - Math.sin(a) * w, N.y + Math.sin(a) * len * k + Math.cos(a) * w); }
+        c.stroke();
+      }
+      for (let i = 0; i < 70; i++) {
+        const a = R(i, 42) * TAU, rr = ease(clamp(burst / 2.5)) * (150 + R(i, 43) * 520);
+        c.fillStyle = R(i, 44) < 0.5 ? `rgba(255,205,80,${(1 - u) * nA})` : `rgba(150,150,160,${(1 - u) * nA})`;
+        c.fillRect(N.x + Math.cos(a) * rr, N.y + Math.sin(a) * rr + burst * 20, 4, 4);
+      }
+      c.restore();
+    }
+  }
+
+  // Gigi: her head rises out of the black and stays, watching the universe being made
+  const rise = ease(ramp(t, at(lRise, 12.8), 8));
+  if (rise > 0) {
+    const headY = lerp(1500, 330, rise) + 10 * Math.sin(t * 0.6);
+    const lookX = t < tBang ? -0.6 : -0.3 + 0.5 * Math.sin(t * 0.3);
+    const ga = rise * (1 - ramp(t, tStory + 2.5, 1.5));
+    c.save(); c.globalAlpha = ga;
+    drawGigi(c, { x: GIGI.x + 20 * Math.sin(t * 0.25), y: headY - headOff.y, scale: GIGI.scale, t, neck: 0.08 + 0.06 * Math.sin(t * 0.4), sing: Math.max(stage.amp('gigi', t), 0.35 * pt + 0.25 * Math.max(0, Math.sin(t * 2.1)) * (1 - ramp(t, tBang, 1))), lookX, facing: GIGI.facing });
+    c.restore();
+  }
+  c.restore();
+  return cam;
+}
+
+// "The building blocks of life": eight glowing blocks drop, then fly down onto the wall and open into homes
+function blockAt(f, i, t, cosCam, wcam, p) {
+  // in the cosmos: a cluster that drops in
+  const cx = 960 + (i % 4 - 1.5) * 150, cy = 470 + Math.floor(i / 4) * 150;
+  const drop = ease(ramp(t, tBlocks + i * 0.12, 1.2));
+  const cy2 = lerp(-300, cy, drop) + (drop >= 1 ? 6 * Math.sin(t * 2 + i) : 0);
+  const cs = { x: (cx - cosCam.x) * cosCam.z + W / 2, y: (cy2 - cosCam.y) * cosCam.z + H / 2 + (p - 1) * H };
+  const ws = wallToScreen(wcam, wn[f].x, wn[f].y - 6);
+  ws.y += p * H;
+  const fly = ease(ramp(t, tStory + 0.3 + i * 0.25, 3.6));
+  return { x: lerp(cs.x, ws.x, fly), y: lerp(cs.y, ws.y, fly), s: lerp(95 * cosCam.z, 70 * wcam.zoom, fly), fly };
+}
+function cube(c, x, y, s, col, a, open) {
+  c.save(); c.globalAlpha = a; c.translate(x, y);
+  const h = s / 2, d = s * 0.28;
+  c.fillStyle = col; c.fillRect(-h, -h, s, s);
+  c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.moveTo(-h, -h); c.lineTo(-h + d, -h - d * (1 - open)); c.lineTo(h + d, -h - d * (1 - open)); c.lineTo(h, -h); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.moveTo(h, -h); c.lineTo(h + d, -h - d); c.lineTo(h + d, h - d); c.lineTo(h, h); c.closePath(); c.fill();
+  c.strokeStyle = '#ffe3a0'; c.lineWidth = 3; c.strokeRect(-h, -h, s, s);
+  c.restore();
+  glow(c, x, y, s * 1.4, 'rgba(255,210,130,0.9)', a * 0.7);
+}
+
+// the curve of the Earth traced in light over the hill
+function earthArc(c, k, t) {
+  if (k <= 0) return;
+  c.save(); c.globalCompositeOperation = 'lighter';
+  c.strokeStyle = `rgba(255,214,140,${0.6 * k})`; c.lineWidth = 5; c.setLineDash([2400 * k, 3000]);
+  c.beginPath(); c.moveTo(160, 900); c.quadraticCurveTo(960, -200, 1760, 900); c.stroke();
+  c.restore();
+}
+
+stage.onFrame((t) => {
+  const p = pan(t);
+  const cam = wallCam(t);
+  const ws0 = wallState(t);
+  let cosCam = track(cosKeys, t);
+  ctx.save();
+  // ---------- the wall ----------
+  if (p < 0.999) {
+    ctx.save(); ctx.translate(0, p * H);
+    drawWall(ctx, { ...ws0, camera: cam });
+    ctx.save(); wallXform(ctx, cam);
+    // families step into their windows as their word lights
+    const sleep = ramp(t, tDips, 3);
+    for (const [i, f] of CHORUS_ORDER.entries()) {
+      const s = ws(f), a = ramp(t, s, 0.5) * (1 - sleep);
+      if (a <= 0) continue;
+      const fam = FAMILY[f].slice(0, 3), pulse = n3 ? bump(t, wordTime(n3, 'a window lights') + i * 0.4, wordTime(n3, 'a window lights') + i * 0.4 + 0.8, 0.3) : 0;
+      const sing = t < tToda1 + 0.5;
+      windowFolk(ctx, f, t, fam.map((who, k) => ({ who, scale: 0.15, dx: (k - (fam.length - 1) / 2) * 0.9,
+        pose: pulse > 0.3 ? 'happy' : sing ? 'sing' : 'stand', talk: stage.amp('company', t), enter: ease(ramp(t, s + k * 0.15, 1.1)) })), { alpha: a });
+      sparks(ctx, wn[f].x, wn[f].y - 20, t - s, { n: 22, spread: 50, rise: 90, seed: i + 1 });
+      if (pulse > 0) { ctx.strokeStyle = `rgba(255,220,150,${0.8 * pulse})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(wn[f].x, wn[f].y, 40 + 30 * pulse, 0, TAU); ctx.stroke(); }
+    }
+    // toda raba, the long last note: light pours up out of every window
+    const crest = bump(t, tIsrael + 1.5, tToda1, 1.5);
+    if (crest > 0) for (const [i, f] of CHORUS_ORDER.entries()) {
+      const w = wn[f], h = 260 + 80 * Math.sin(t * 1.5 + i);
+      const g = ctx.createLinearGradient(0, w.y - h, 0, w.y);
+      g.addColorStop(0, 'rgba(255,210,130,0)'); g.addColorStop(1, `rgba(255,210,130,${0.28 * crest})`);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(w.x - 26, w.y - h, 52, h); ctx.restore();
+      sparks(ctx, w.x, w.y - 30, (t - tIsrael - i * 0.37) % 2.2, { n: 14, spread: 40, rise: 160, life: 2, seed: i * 7 + Math.floor((t - tIsrael - i * 0.37) / 2.2) });
+    }
+    // narration: eight glowing blocks drop into place over the homes, and the great curved wall is traced
+    if (n1) {
+      const tb = wordTime(n1, 'eight glowing blocks'), to = wordTime(n1, 'open into'), tc = wordTime(n1, 'curved wall');
+      for (const [i, f] of CHORUS_ORDER.entries()) {
+        const d = ease(ramp(t, tb + i * 0.3, 0.8)), op = ramp(t, to + i * 0.12, 0.9);
+        const a = d * (1 - op);
+        if (a <= 0) continue;
+        cube(ctx, wn[f].x, lerp(wn[f].y - 400, wn[f].y - 6, d), 70, BLOCK_COL[f], a, op);
+        if (op > 0) sparks(ctx, wn[f].x, wn[f].y, t - to - i * 0.12, { n: 16, spread: 60, rise: 60, seed: 50 + i });
+      }
+      earthArc(ctx, ease(ramp(t, tc, 3)) * (1 - ramp(t, end(n1, 154.7) + 1, 1.5)), t);
+    }
+    // Gigi comes to the wall on the long last note, dips her head to the windows, and walks off into the dark
+    const gIn = ease(ramp(t, tIsrael + 4, 6)), gOut = ease(ramp(t, tWalk, Math.max(2, D - tWalk - 1.2)));
+    if (gIn > 0 && gOut < 1) {
+      const x = lerp(2300, 1770, gIn) + gOut * 900, walking = (gIn > 0 && gIn < 1) || gOut > 0;
+      const neck = 0.1 + 0.58 * bump(t, tDips + 0.3, tWalk - 0.2, 1.4) + 0.1 * Math.sin(t * 0.5) * (1 - bump(t, tDips, tWalk, 1));
+      drawGigi(ctx, { x, y: 968 + (walking ? 4 * Math.abs(Math.sin(t * 3)) : 0), scale: 0.6, t, neck, sing: stage.amp('gigi', t) + 0.15, lookX: -0.4, facing: gOut > 0 ? 1 : -1 });
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+  // ---------- the cosmos above ----------
+  if (p > 0.001) {
+    ctx.save(); ctx.translate(0, (p - 1) * H);
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    cosCam = drawCosmos(ctx, t);
+    ctx.restore();
+  }
+  // ---------- the blocks, between the spaces ----------
+  if (t > tBlocks - 0.2 && t < tStory + 7) {
+    for (const [i, f] of CHORUS_ORDER.entries()) {
+      const b = blockAt(f, i, t, cosCam, cam, p);
+      const land = tStory + 0.3 + i * 0.25 + 3.6;
+      const open = ease(ramp(t, land, 1.0));
+      const a = 1 - open;
+      if (a > 0) cube(ctx, b.x, b.y, b.s, BLOCK_COL[f], a, open);
+      if (open > 0 && open < 1) sparks(ctx, b.x, b.y, t - land, { n: 18, spread: 50, rise: 50, seed: 90 + i });
+    }
+  }
+  ctx.restore();
+});
+</script>
+</body>
+</html>
