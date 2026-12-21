@@ -1,0 +1,16 @@
+<!doctype html><html><body style="margin:0;background:#000"><canvas id=c width=1920 height=1080></canvas>
+<script>window.__errors=[];addEventListener('error',e=>{window.__errors.push(e.message);document.title='ERR '+e.message});addEventListener('unhandledrejection',e=>{document.title='ERR '+e.reason});</script>
+<script type=module>
+import {drawRoom,drawFront,ROOM,coldWash} from './shared/interiors.js';
+import {person,FAMILY} from './shared/scenekit.js';
+const ctx=document.getElementById('c').getContext('2d');
+const fams=['us','brazil','oman','japan','peru','korea','france','israel'];
+const t=parseFloat(new URLSearchParams(location.search).get('t')||'3');
+fams.forEach((f,i)=>{ctx.save();ctx.translate((i%4)*480,Math.floor(i/4)*540);ctx.scale(.25,.5);ctx.scale(1,.5);
+ ctx.beginPath();ctx.rect(0,0,1920,1080);ctx.clip();
+ drawRoom(ctx,f,t,{dry:.5,dust:.5});
+ for(const w of Object.keys(ROOM[f].spots)){ if(w==='more'||w==='chair'||w==='laptop'||w==='june')continue; const [x,y]=ROOM[f].spots[w]; person(ctx,w,{x,y,scale:1.4,t,pose:f==='israel'?'sit':'stand'});}
+ drawFront(ctx,f,t,{}); if(i%2)coldWash(ctx,.6);
+ ctx.restore();});
+document.title='OK';
+</script></body></html>
