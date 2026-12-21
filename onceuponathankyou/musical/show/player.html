@@ -20,7 +20,7 @@ body{display:flex;flex-direction:column;min-height:100svh}
 .play{margin-top:10px;display:inline-flex;align-items:center;gap:10px;padding:14px 26px;border-radius:999px;border:0;background:var(--gold);color:#1b1530;font:700 17px var(--sans);cursor:pointer}
 .fallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;font-family:var(--serif);font-style:italic;font-size:clamp(22px,3.4vw,44px);color:var(--ink);background:radial-gradient(ellipse at 50% 45%,#202452,#07081a 75%);z-index:2;padding:40px}
 .fallback.on{display:flex}
-.bar{height:64px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--panel);border-top:1px solid var(--line)}
+.bar{min-height:64px;flex:none;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-top:1px solid var(--line)}
 .bar button{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center;font-size:15px}
 .bar button.main{width:44px;height:44px;background:var(--gold);color:#1b1530;border:0}
 .now{flex:none;width:min(30vw,320px);min-width:0}
@@ -48,7 +48,6 @@ body{display:flex;flex-direction:column;min-height:100svh}
     <iframe id="fB" title="scene" allow="autoplay"></iframe>
     <div class="fallback" id="fallback"></div>
     <div class="cover" id="cover">
-      <p style="letter-spacing:.16em;text-transform:uppercase;font-size:12px;color:var(--gold)">The full musical · pilot</p>
       <h1>Once Upon a Thank You <em>The Musical</em></h1>
       <p id="meta"></p>
       <button class="play" id="start">▶ Play the musical</button>
@@ -81,7 +80,7 @@ for (let n = 1; n <= 20; n++) {
 let start = 0; scenes.forEach(s => { s.start = start; start += s.dur; });
 const TOTAL = start;
 const fmt = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
-$('meta').textContent = `20 scenes · 20 songs · ${Math.round(TOTAL / 60)} minutes`;
+$('meta').textContent = `The full show, a pilot · 20 scenes · 20 songs · ${Math.round(TOTAL / 60)} minutes`;
 // scene list + ticks
 const list = $('list');
 scenes.forEach(s => {
