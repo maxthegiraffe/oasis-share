@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 19. Say it out loud</title>
+</head>
+<body>
+<script type="module">
+// Scene 19. Say it out loud. Opens on the whole wall at the end of the long night: eight warm windows with the
+// power still out. A line of gold rolls across the wall and the power comes back window by window (a lamp in
+// Paris, a fridge in Peru, a television mid-sentence in Seoul, the farmhouse porch light). Every phone lights up
+// and buzzes; MORE's billboard blazes and he bursts out of it. The families look down at their phones, then dial.
+// The song: the company sings from all eight windows, every thank-you flies out as a glowing letter, MORE fights
+// back in blue neon and loses; Gigi walks in. After the song: the calls, then inside the Korea window Jun types
+// to Do-hyun in the one tower that never went dark, and waves. MORE flares one last time, Gigi lowers her long
+// neck to him, he sees the whole turning Earth from above, says "Enough", switches his suit off and sits on the
+// billboard steps. Closes on the whole wall: eight warm windows in full morning light.
+import { createStage } from '../../shared/stage.js';
+import { drawWall, windowShot, windowCamera, windows, WORDS } from '../../shared/wall.js';
+import { drawGigi, gigiHeadPos } from '../../shared/gigi.js';
+import { drawMore } from '../../shared/more.js';
+import * as KO from '../../shared/people/korea.js';
+import { W, H, TAU, clamp, lerp, smooth, easeIO, ramp, win, hash, noise1, pulse, cueKit, or, camAt, boundCam, wallCam,
+  applyCam, glow, rrect, drawPhone, drawLetter, heart, windowPortrait, drawWho } from '../../shared/kit-s7.js';
+
+const stage = await createStage({ scene: 19, canvas: true });
+const { ctx } = stage;
+const D = stage.duration;
+const K = cueKit(stage);
+const song = stage.cues.song || { t0: D * 0.2, t1: D * 0.58 };
+const F = (re, who, fb) => K.find(re, who, fb);
+const wt = (l, w, fb) => or(K.wordT(l, w), fb);
+const at = (l, fb) => or(l.t0, fb), end = (l, fb) => or(l.t1, fb);
+
+// ------------------------------------------------------------------ story times (all from the cue text)
+const titleL = F('Scene nineteen', null, { t0: 0.4, t1: 3.1 });
+const dawnL = F('A line of gold rolls', null, { t0: 3.7, t1: 17.6, text: '' });
+const tGold = wt(dawnL, 'line of gold', 4.4), tLamps = wt(dawnL, 'lamps', 11), tFridge = wt(dawnL, 'fridges', 12),
+  tTV = wt(dawnL, 'television', 13), tPorch = wt(dawnL, 'porch light', 15.5);
+const phonesL = F('Every phone in the world', null, { t0: 18.2, t1: 27.9 });
+const tPhone = wt(phonesL, 'phone', 18.5), tBuzz = wt(phonesL, 'buzzing', 20.5), tBlaze = wt(phonesL, 'billboard blazes', 24),
+  tBurst = wt(phonesL, 'bursts out', 26);
+const moreHi = F('Good morning, Earth', 'more', { t0: 28.5, t1: 37.3 });
+const tMiss = wt(moreHi, 'Did you miss', 30), tSoMuch = wt(moreHi, 'SO much', 31.5), t3000 = wt(moreHi, 'Three thousand', 33),
+  tLook = wt(moreHi, 'Look what', 35);
+const looksL = F('looks down at the phones', null, { t0: 37.9, t1: 46 });
+const tPause = wt(looksL, 'long pause', 40.5), tDial = wt(looksL, 'one by one', 43);
+const sWorld = F('whole world back', 'company', { t0: 60.3, t1: 63.8 });
+const sVoice = F('Every voice', 'company', { t0: 64.8, t1: 68.5 });
+const sFirst = F("first thing we'll do", 'company', { t0: 70.7, t1: 72.7 });
+const sVery = F('very first thing', 'company', { t0: 74.6, t1: 75.7 });
+const loud = K.all(/^Say it out loud/i, 'company'), face = K.all('to their face', 'company'), hearts = K.all("Don't keep it", 'company'),
+  gift = K.all('gift in its case', 'company'), pick = K.all('Pick up the phone', 'company'), meant = K.all('thing you meant', 'company'),
+  never = K.all('never said', 'company'), sent = K.all('letter never sent', 'company');
+const cMerci = F('Merci', 'company'), cShukran = F('Shukran', 'company'), cFour = F('four hundred', 'company'),
+  cToda = F('Toda', 'company'), cGracias = F('Gracias', 'company');
+const mDeserve = F('You deserve more', 'more', { t0: 106.6, t1: 109.8 }), mMore = F(/^More, more/, 'more', { t0: 110.2, t1: 114.7 });
+const ohs = K.all(/^Oh\b/, 'more'), enoughs = K.all(/Enough/, 'more');
+const ohSung = ohs.find((l) => l.kind === 'sung') || { t0: song.t1 - 3.7, t1: song.t1 - 2.8 };
+const enSung = enoughs.find((l) => l.kind === 'sung') || { t0: song.t1 - 2.7, t1: song.t1 - 1.8 };
+const callsL = F('Over the vamp', null, { t0: 144, t1: 159.4 });
+const tLea = wt(callsL, 'Léa', 145), tHamad = wt(callsL, 'Hamad', 150), tHana = wt(callsL, 'Hana thanks', 152), tTamar = wt(callsL, 'Tamar', 157);
+const killaL = F('Killa thanks', null, { t0: 160, t1: 161.9 });
+const junTypes = F('Jun types to Do-hyun', null, { t0: 162.5, t1: 165 });
+const jun1 = F('generator', 'jun', { t0: 165.6, t1: 169.5 }), delL = F('deletes it', null, { t0: 170.1, t1: 172.2 });
+const jun2 = F('Hope your family', 'jun', { t0: 172.8, t1: 174.1 }), sendsL = F('He sends it', null, { t0: 174.7, t1: 188.2 });
+const tHigh = wt(sendsL, 'High above', 176), tAlone = wt(sendsL, 'sits alone', 181), tBack = wt(sendsL, 'types back', 184.5), tReads = wt(sendsL, 'reads it aloud', 186.5);
+const jun3 = F('We had lights', 'jun', { t0: 188.8, t1: 194.8 });
+const junLooks = F('Jun looks at his grandfather', null, { t0: 195.4, t1: 202.2 });
+const tGrand = wt(junLooks, 'grandfather', 196.5), tLitWin = wt(junLooks, 'lit window', 198), tGloat = wt(junLooks, 'gloat', 199.5), tWaves = wt(junLooks, 'waves', 201.5);
+const notFor = F("not what I'm for", 'more', { t0: 202.8, t1: 204.5 });
+const louderL = F('sings louder and louder', null, { t0: 205.1, t1: 217.7 });
+const tLouder = wt(louderL, 'company sings louder', 207), tGigiWalks = wt(louderL, 'Gigi walks', 209.5), tLowers = wt(louderL, 'lowers her long neck', 212),
+  tStops = wt(louderL, 'More stops', 215.5), tLooksUp = wt(louderL, 'He looks up', 216.8);
+const aboveL = F('from above', null, { t0: 218.3, t1: 228.5 });
+const tHomes = wt(aboveL, 'eight homes', 222.5), tFams = wt(aboveL, 'eight families', 223.8), tEarth = wt(aboveL, 'turning Earth', 225.5), tAlready = wt(aboveL, 'everything already', 227);
+const ohSp = ohs.find((l) => l.kind !== 'sung') || { t0: 229.1, t1: 230 };
+const handsL = F('glittering hands', null, { t0: 230.6, t1: 234.8 });
+const enSp = enoughs.find((l) => l.kind !== 'sung') || { t0: 235.4, t1: 236 };
+const suitL = F('switches off his own suit', null, { t0: 236.6, t1: 244.8 });
+const tSuitOff = wt(suitL, 'switches off', 237), tSits = wt(suitL, 'sits down', 240), tWatches = wt(suitL, 'watches', 244);
+
+// ------------------------------------------------------------------ the wall state
+const ALL = ['france', 'korea', 'israel', 'japan', 'oman', 'us', 'brazil', 'peru'];
+const WARM = Object.fromEntries(ALL.map((f) => [f, 1]));    // every word was won back by the end of scene 18
+// the gold line of dawn rolls left to right, timed so it reaches Paris on "lamps", Peru on "fridges",
+// Seoul on "television" and the farmhouse on "porch light"
+const SWEEP = [[tGold, 180], [tLamps - 0.15, windows.france.x], [tFridge - 0.15, windows.peru.x + 2], [tTV - 0.15, windows.korea.x],
+  [tPorch - 0.15, windows.us.x], [tPorch + 2.2, 1900]];
+function sweepX(t) {
+  if (t <= SWEEP[0][0]) return -200;
+  for (let i = 0; i < SWEEP.length - 1; i++) {
+    const [ta, xa] = SWEEP[i], [tb, xb] = SWEEP[i + 1];
+    if (t < tb) return lerp(xa, xb, (t - ta) / Math.max(0.01, tb - ta));
+  }
+  return 2200;
+}
+const POWER = {}; // when each window's power comes back
+for (const f of ALL) {
+  const x = windows[f].x;
+  let tt = SWEEP[SWEEP.length - 1][0];
+  for (let i = 0; i < SWEEP.length - 1; i++) { const [ta, xa] = SWEEP[i], [tb, xb] = SWEEP[i + 1]; if (x >= xa && x < xb) { tt = ta + (tb - ta) * (x - xa) / (xb - xa); break; } }
+  POWER[f] = tt;
+}
+// the order the families dial in, one by one
+const DIAL_ORDER = ['brazil', 'oman', 'israel', 'france', 'korea', 'japan', 'us', 'peru'];
+const DIAL = Object.fromEntries(DIAL_ORDER.map((f, i) => [f, tDial + i * Math.min(0.75, (looksL.t1 - tDial + 2) / 8)]));
+const glowAt = (t) => 0.06 + 0.94 * smooth(tGold - 0.5, tPorch + 2, t);
+function darkAt(t) { const d = {}; for (const f of ALL) d[f] = 0.62 * (1 - ramp(t, POWER[f], 0.35)); return d; }
+const blueWave = (t) => Math.max(win(t, mDeserve.t0, mMore.t1, 0.4, 0.8), win(t, notFor.t0, tStops, 0.3, 1.2));
+function billboardAt(t) {
+  let b = 0.6 * ramp(t, tPhone, 0.6) + 0.4 * ramp(t, tBlaze, 0.5);
+  b += 0.35 * pulse(t, tBlaze, 0.7);
+  b *= 1 - 0.45 * ramp(t, enSung.t0, 1.5) * (1 - ramp(t, notFor.t0 - 0.2, 0.4));
+  b *= 1 - ramp(t, tSuitOff, 1.2);
+  return clamp(b, 0, 1);
+}
+
+// ------------------------------------------------------------------ MORE and Gigi on the wall
+const MORE = { x: 1272, y: 230, s: 0.3 };                         // on the tower roof, in front of his billboard
+const MORE_H = 560 * MORE.s;
+const MORE_HEAD = { x: MORE.x, y: MORE.y - MORE_H * 0.86 };
+const moreOn = (t) => t >= tBurst;
+function moreGlitch(t) {
+  if (!moreOn(t)) return 0;
+  if (t >= tSuitOff + 0.8) return 0;
+  let g = 0.85 * (1 - ramp(t, tBurst + 0.4, 1.4)) + 0.08;
+  g += 0.25 * (noise1(t * 1.3) > 0.78 ? 1 : 0);                   // a hiccup now and then
+  g = Math.max(g, 0.55 * win(t, mMore.t0, mMore.t1, 0.4, 0.5));    // "more, more, more"
+  g = Math.max(g, 0.6 * win(t, loud[1] ? loud[1].t0 : 115, enSung.t0, 0.3, 0.8) * 0.8);
+  g *= 1 - 0.8 * win(t, enSung.t0, notFor.t0 - 0.3, 0.3, 0.3);
+  g = Math.max(g, 0.6 * win(t, notFor.t0, tStops, 0.2, 0.8));
+  g *= 1 - ramp(t, tStops, 1.2) * 0.9;
+  g = Math.max(g, 0.9 * pulse(t, tSuitOff, 0.9));                // the suit powering down
+  return clamp(g, 0, 1);
+}
+// Gigi: walks in for the last chorus, reaches toward MORE on "Oh.", backs off; then walks in again and lowers
+// her long neck to him after the song.
+const GIGI = { s: 1.05, y: 1078 };
+function neckFor(targetY) { // neck value that brings her muzzle to targetY
+  let a = 0, b = 1;
+  for (let i = 0; i < 24; i++) { const m = (a + b) / 2; const p = gigiHeadPos({ x: 0, y: GIGI.y, scale: GIGI.s, neck: m, t: 0, facing: -1 }); if (p.y < targetY) a = m; else b = m; }
+  return (a + b) / 2;
+}
+const NECK_TO_MORE = neckFor(MORE_HEAD.y + 20);
+const GIGI_X_MORE = (() => { const p = gigiHeadPos({ x: 0, y: GIGI.y, scale: GIGI.s, neck: NECK_TO_MORE, t: 0, facing: -1 }); return MORE_HEAD.x + 230 - p.x; })();
+const tFinal = loud[2] ? loud[2].t0 : 121.9;
+function gigiAt(t) {
+  // first visit: during the last chorus of the song
+  const in1 = ramp(t, tFinal, 6), out1 = ramp(t, song.t1 + 0.4, 4);
+  const in2 = ramp(t, tGigiWalks - 0.6, 3.2), out2 = ramp(t, Math.min(tSits + 0.6, D - 4.6), 3.6);
+  let x = 2500, neck = 0, on = false;
+  if (t < tGigiWalks - 0.6 && in1 > 0 && out1 < 1) {
+    on = true;
+    x = lerp(2500, GIGI_X_MORE + 40, in1);
+    x = lerp(x, 2500, out1);
+    neck = NECK_TO_MORE * 0.75 * ramp(t, ohSung.t0 - 2.2, 2.2) * (1 - ramp(t, song.t1 - 0.6, 2.5));
+  } else if (t >= tGigiWalks - 0.6 && out2 < 1) {
+    on = true;
+    x = lerp(2500, GIGI_X_MORE, in2);
+    x = lerp(x, 2550, out2);
+    neck = NECK_TO_MORE * ramp(t, tLowers - 0.3, 3.6) * (1 - ramp(t, tSuitOff + 0.6, 2.4));
+  }
+  const step = on ? Math.sin(t * 3.2) * 6 * (1 - Math.abs(2 * (in1 * (1 - out1)) - 1) * 0) : 0;
+  return { on, x, neck, step };
+}
+
+// ------------------------------------------------------------------ the families in their windows
+const CAST = {
+  france: [{ who: 'odette', dx: 0.55, back: true, facing: -1 }, { who: 'theo', dx: 0.65, facing: -1 }, { who: 'lea', dx: -0.2, phone: 1 }],
+  korea: [{ who: 'minho', dx: -0.6, back: true }, { who: 'jun', dx: 0.15, phone: 1, facing: -1 }],
+  israel: [{ who: 'avi', dx: 0.6, back: true, facing: -1 }, { who: 'eitan', dx: 0.6, facing: -1 }, { who: 'tamar', dx: -0.25, phone: 1 }],
+  japan: [{ who: 'fumiko', dx: 0.55, back: true, facing: -1 }, { who: 'hana', dx: -0.15, phone: 1 }],
+  oman: [{ who: 'salim', dx: -0.6, back: true }, { who: 'mariam', dx: 0.62, facing: -1 }, { who: 'hamad', dx: -0.15, phone: 1 }],
+  us: [{ who: 'walt', dx: 0.6, back: true, facing: -1 }, { who: 'maisie', dx: -0.2, phone: 1 }],
+  brazil: [{ who: 'mae', dx: 0.6, back: true, facing: -1 }, { who: 'davi', dx: 0.6, facing: -1 }, { who: 'bia', dx: -0.25, phone: 1 }],
+  peru: [{ who: 'rosa', dx: 0.6, back: true, facing: -1 }, { who: 'inti', dx: 0.62, facing: -1 }, { who: 'killa', dx: -0.2, phone: 1 }],
+};
+const CALL = { // the moments a window's caller says thank you out loud
+  france: [cMerci.t0, tLea], oman: [cShukran.t0, tHamad], japan: [cFour.t0, tHana], israel: [cToda.t0, tTamar], peru: [cGracias.t0, killaL.t0],
+};
+function famPose(f, who, t, isCaller) {
+  const sing = stage.speaking('company', t);
+  const callHit = (CALL[f] || []).some((c) => Number.isFinite(c) && t >= c - 0.2 && t < c + 2.6);
+  if (isCaller && callHit) return 'happy';
+  if (t >= enSung.t0 && t < notFor.t0) return sing ? 'sing' : 'happy';
+  if (t >= tStops) return t > tSits ? 'happy' : 'lookUp';
+  if (sing) return 'sing';
+  if (t >= looksL.t0 && t < DIAL[f]) return 'sad';           // looking down at the phone
+  if (t >= tPhone && t < tPhone + 3) return 'lookUp';
+  if (t < POWER[f]) return 'sit';
+  return 'stand';
+}
+function castFor(f, t) {
+  const blue = blueWave(t);
+  const talk = stage.amp('company', t);
+  return CAST[f].map((c) => {
+    const o = { ...c, pose: famPose(f, c.who, t, !!c.phone), talk: c.back ? talk * 0.8 : talk };
+    if (c.phone) {
+      o.phone = ramp(t, tPhone + hash(f.length) * 0.4, 0.3);
+      o.buzz = win(t, tPhone, tBuzz + 2.5, 0.1, 0.6) * (0.6 + 0.4 * Math.sin(t * 9 + f.length));
+      o.warm = ramp(t, DIAL[f], 0.5) * (1 - blue);
+      o.facing = c.facing || 1;
+      if (o.pose === 'sit') o.pose = 'stand';
+    }
+    return o;
+  });
+}
+
+// ------------------------------------------------------------------ letters: every thank-you flies out as a glowing letter
+const LETTERS = [];
+for (const f in CALL) for (const c of CALL[f]) if (Number.isFinite(c)) LETTERS.push({ t: c + 0.3, f, n: 3 });
+for (const l of sent) ALL.forEach((f, i) => LETTERS.push({ t: l.t0 + i * 0.12, f, n: 7 }));
+for (const l of loud) ALL.forEach((f, i) => LETTERS.push({ t: l.t0 + 0.1 + i * 0.05, f, n: 2 }));
+ALL.forEach((f, i) => LETTERS.push({ t: DIAL[f] + 0.2, f, n: 1 }));
+function drawLetters(g, t) {
+  g.save();
+  for (const L of LETTERS) {
+    const age = t - L.t; if (age < 0 || age > 4) continue;
+    const wn = windows[L.f];
+    for (let k = 0; k < L.n; k++) {
+      const s = hash(L.t * 7.1 + k * 3.3), u = age / 4;
+      const dir = (s - 0.5) * 2;
+      const x = wn.x + dir * 260 * u + Math.sin(age * 3 + k) * 12;
+      const y = wn.y - 10 - (380 + 200 * s) * (1 - Math.pow(1 - u, 2));
+      drawLetter(g, x, y, 24 + 12 * s, Math.sin(age * 2 + k) * 0.4 + dir * 0.3, Math.min(1, age * 4) * (1 - smooth(0.7, 1, u)));
+    }
+  }
+  g.restore();
+}
+
+// ------------------------------------------------------------------ icons for the dawn: the power returns
+function icon(g, kind, x, y, s, a, t) {
+  if (a <= 0.01) return;
+  g.save(); g.translate(x, y); g.globalAlpha = a; const k = 0.8 + 0.2 * easeIO(a); g.scale(k * s / 40, k * s / 40);
+  g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 0, 0, 60, '255,210,130', 0.5); g.restore();
+  rrect(g, -26, -26, 52, 52, 10); g.fillStyle = 'rgba(30,22,30,0.85)'; g.fill(); g.strokeStyle = '#ffd78a'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#ffe2a0'; g.strokeStyle = '#ffe2a0'; g.lineWidth = 2.5;
+  if (kind === 'lamp') { g.beginPath(); g.moveTo(-12, -4); g.lineTo(12, -4); g.lineTo(7, -18); g.lineTo(-7, -18); g.closePath(); g.fill(); g.fillRect(-1.5, -4, 3, 18); g.fillRect(-9, 14, 18, 3);
+    g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 0, 2, 26, '255,220,140', 0.8); g.restore(); }
+  if (kind === 'fridge') { rrect(g, -11, -19, 22, 38, 3); g.stroke(); g.beginPath(); g.moveTo(-11, -5); g.lineTo(11, -5); g.stroke(); g.fillRect(6, -15, 2, 7); g.fillRect(6, 0, 2, 9);
+    g.fillStyle = `rgba(160,220,255,${0.6 + 0.4 * Math.sin(t * 8)})`; g.fillRect(-8, -16, 4, 3); }
+  if (kind === 'tv') { rrect(g, -18, -14, 36, 25, 3); g.stroke(); g.fillStyle = 'rgba(140,190,255,0.85)'; g.fillRect(-15, -11, 30, 19);
+    g.fillStyle = '#2a2236'; g.beginPath(); g.arc(-3, -2, 4, 0, TAU); g.fill(); g.fillRect(-8, 2, 10, 6); // a newsreader
+    g.fillStyle = '#ffe2a0'; g.fillRect(-6, 13, 12, 3);
+    // mid-sentence: a speech line that keeps going
+    g.fillStyle = '#fff'; const n = Math.floor(t * 6) % 4; for (let i = 0; i <= n; i++) g.fillRect(4 + i * 4, -9, 2.5, 2.5); }
+  if (kind === 'porch') { g.fillRect(-2, -20, 4, 8); g.beginPath(); g.moveTo(-9, -12); g.lineTo(9, -12); g.lineTo(6, 6); g.lineTo(-6, 6); g.closePath(); g.stroke();
+    g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 0, -3, 30, '255,200,110', 0.95); g.restore(); }
+  if (kind === 'bell') { g.beginPath(); g.moveTo(-10, 8); g.quadraticCurveTo(-10, -16, 0, -16); g.quadraticCurveTo(10, -16, 10, 8); g.closePath(); g.fill(); g.beginPath(); g.arc(0, 12, 3, 0, TAU); g.fill(); }
+  g.restore();
+}
+const ICONS = [
+  { kind: 'lamp', f: 'france', t: tLamps, dx: 52, dy: -20 }, { kind: 'fridge', f: 'peru', t: tFridge, dx: -56, dy: -10 },
+  { kind: 'tv', f: 'korea', t: tTV, dx: -56, dy: 0 }, { kind: 'porch', f: 'us', t: tPorch, dx: 118, dy: 4 },
+];
+
+// ------------------------------------------------------------------ Do-hyun's tower: the one window that never went dark
+const DH = { x: 1398, top: 128, w: 34, bot: 434, win: { x: 1398, y: 150 } };
+function drawDohyunTower(g, t, glowK) {
+  g.save();
+  g.fillStyle = `rgb(${lerp(70, 200, glowK) | 0},${lerp(72, 190, glowK) | 0},${lerp(110, 210, glowK) | 0})`;
+  g.beginPath(); g.moveTo(DH.x - DH.w / 2, DH.bot); g.lineTo(DH.x - DH.w / 2, DH.top + 6); g.lineTo(DH.x - DH.w / 2 + 4, DH.top); g.lineTo(DH.x + DH.w / 2 - 4, DH.top); g.lineTo(DH.x + DH.w / 2, DH.top + 6); g.lineTo(DH.x + DH.w / 2, DH.bot); g.fill();
+  g.fillStyle = 'rgba(30,24,60,0.35)'; for (let y = DH.top + 40; y < DH.bot; y += 16) for (let i = -1; i <= 1; i++) g.fillRect(DH.x + i * 9 - 3, y, 6, 8);
+  // the one lit window, generator-bright all night, with Do-hyun in it
+  g.fillStyle = '#ffe9b0'; g.fillRect(DH.win.x - 9, DH.win.y - 9, 18, 16);
+  g.save(); g.globalCompositeOperation = 'lighter'; glow(g, DH.win.x, DH.win.y, 40, '255,220,150', 0.45 * (1 - glowK * 0.5)); g.restore();
+  g.fillStyle = '#3a3050'; g.beginPath(); g.arc(DH.win.x + 2, DH.win.y - 2, 3, 0, TAU); g.fill(); g.fillRect(DH.win.x - 1, DH.win.y + 1, 7, 6);
+  g.fillStyle = '#7fb0ff'; g.fillRect(DH.win.x - 3, DH.win.y + 1, 3, 4);
+  g.restore();
+}
+
+// ------------------------------------------------------------------ the overlay drawn on the wall (stage coords)
+function sweepLight(g, t) {
+  const x = sweepX(t); if (x < -150 || x > 2100) return;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const gr = g.createLinearGradient(x - 160, 0, x + 60, 0);
+  gr.addColorStop(0, 'rgba(255,170,80,0)'); gr.addColorStop(0.7, 'rgba(255,200,110,0.28)'); gr.addColorStop(0.92, 'rgba(255,236,170,0.75)'); gr.addColorStop(1, 'rgba(255,236,170,0)');
+  g.fillStyle = gr; g.fillRect(x - 160, 0, 220, 905);
+  for (let i = 0; i < 18; i++) { const y = 60 + i * 48 + Math.sin(t * 3 + i) * 10; glow(g, x - 6 + Math.sin(t * 5 + i * 2) * 8, y, 26, '255,230,160', 0.4); }
+  g.restore();
+}
+function windowFlashes(g, t) {
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const f of ALL) {
+    const wn = windows[f];
+    const p = pulse(t, POWER[f] - 0.05, 0.9);
+    if (p > 0) glow(g, wn.x, wn.y, 120, '255,225,160', 0.7 * p);
+    // phones lighting up at once, buzzing
+    const ph = pulse(t, tPhone, 1.2) + 0.5 * win(t, tPhone, tBuzz + 2, 0.1, 0.8);
+    if (ph > 0) glow(g, wn.x, wn.y + 10, 70, '130,180,255', 0.45 * ph);
+    // the call going out: a gold ring
+    for (const c of [DIAL[f], ...(CALL[f] || [])]) { const a = t - c; if (Number.isFinite(c) && a > 0 && a < 1.6) { g.strokeStyle = `rgba(255,214,140,${0.8 * (1 - a / 1.6)})`; g.lineWidth = 3; g.beginPath(); g.arc(wn.x, wn.y, 30 + a * 90, 0, TAU); g.stroke(); } }
+  }
+  g.restore();
+}
+function notifications(g, t) { // a night's worth of pings bursting out of every window
+  const a0 = tPhone, a1 = tBlaze + 2;
+  if (t < a0 || t > a1 + 2) return;
+  for (const f of ALL) {
+    const wn = windows[f];
+    for (let i = 0; i < 9; i++) {
+      const born = a0 + hash(i * 7 + f.length * 13) * (a1 - a0), age = t - born; if (age < 0 || age > 1.6) continue;
+      const ang = -Math.PI / 2 + (hash(i * 3 + f.length) - 0.5) * 2.4, d = 20 + age * 70;
+      const x = wn.x + Math.cos(ang) * d, y = wn.y + Math.sin(ang) * d;
+      const col = ['#ff3b5c', '#37f29a', '#3ad1ff', '#ff5cf0', '#ffd23a'][i % 5];
+      g.globalAlpha = 1 - age / 1.6; g.fillStyle = col; rrect(g, x - 7, y - 5, 14, 10, 3); g.fill();
+      g.fillStyle = '#fff'; g.fillRect(x - 4, y - 1.5, 8, 1.6);
+    }
+  }
+  g.globalAlpha = 1;
+}
+function billboardShow(g, t, b) { // what MORE puts on his billboard
+  if (b < 0.05) return;
+  g.save(); g.beginPath(); g.rect(1202, 140, 140, 62); g.clip();
+  const feed = win(t, tLook - 0.3, looksL.t1, 0.3, 1) + win(t, mDeserve.t0, mMore.t1, 0.3, 0.6);
+  if (feed > 0.01) { // everyone else's night: a scrolling feed of shiny pictures
+    g.globalAlpha = feed * b;
+    for (let i = 0; i < 12; i++) {
+      const y = 140 + ((i * 26 - t * 40) % 312 + 312) % 312 - 30, x = 1206 + (i % 3) * 46;
+      g.fillStyle = ['#ff5cf0', '#3ad1ff', '#ffd23a', '#37f29a'][i % 4]; rrect(g, x, y, 40, 22, 4); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.arc(x + 9, y + 9, 4, 0, TAU); g.fill();
+    }
+  }
+  const more = win(t, mMore.t0, mMore.t1, 0.1, 0.4);
+  if (more > 0.01) { // MORE, MORE, MORE flashing on the screen
+    g.globalAlpha = more * b * (Math.sin(t * 14) > -0.3 ? 1 : 0.3);
+    g.fillStyle = '#fff'; g.font = '800 34px ui-sans-serif, -apple-system, "Helvetica Neue", Arial, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MORE', 1272, 172 + Math.sin(t * 9) * 3);
+  }
+  g.restore();
+  // "three thousand notifications": a big red badge rising from the billboard
+  const badge = win(t, t3000 - 0.1, tLook + 1.2, 0.25, 0.6);
+  if (badge > 0.01) {
+    const n = Math.floor(3000 * smooth(t3000 - 0.1, t3000 + 1.1, t));
+    g.save(); g.globalAlpha = badge; g.translate(1342, 136 - 8 * badge); g.scale(0.8 + 0.25 * badge + 0.08 * pulse(t % 0.5, 0, 0.5), 0.8 + 0.25 * badge);
+    g.fillStyle = '#ff2f55'; rrect(g, -34, -16, 68, 32, 16); g.fill();
+    g.fillStyle = '#fff'; g.font = '800 22px ui-sans-serif, -apple-system, "Helvetica Neue", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(n.toLocaleString('en-US'), 0, 1); g.restore();
+  }
+}
+function moreRings(g, t) { // "More, more, more": blue neon rings from the billboard; the company's gold pushes back
+  const blue = blueWave(t);
+  g.save(); g.globalCompositeOperation = 'lighter';
+  if (blue > 0.01) for (let i = 0; i < 4; i++) {
+    const ph = ((t * 0.9 + i / 4) % 1); g.strokeStyle = `rgba(90,130,255,${0.55 * blue * (1 - ph)})`; g.lineWidth = 4;
+    g.beginPath(); g.arc(1272, 172, 40 + ph * 900, 0, TAU); g.stroke();
+  }
+  const gold = Math.max(win(t, loud[1] ? loud[1].t0 : 114.8, sent[1] ? sent[1].t1 : 138.6, 0.2, 1), 0.6 * win(t, tLouder - 0.5, tStops, 0.4, 1));
+  if (gold > 0.01) for (const f of ALL) {
+    const wn = windows[f];
+    for (let i = 0; i < 2; i++) { const ph = ((t * 0.7 + i / 2 + f.length * 0.13) % 1); g.strokeStyle = `rgba(255,205,120,${0.5 * gold * (1 - ph)})`; g.lineWidth = 3; g.beginPath(); g.arc(wn.x, wn.y, 20 + ph * 260, 0, TAU); g.stroke(); }
+  }
+  g.restore();
+}
+function wordFlares(g, t) { // the eight words blaze on every chorus
+  let a = 0;
+  for (const l of loud) a = Math.max(a, pulse(t, l.t0 - 0.05, 1.6));
+  for (const l of sent) a = Math.max(a, 0.8 * pulse(t, l.t0, 2.6));
+  a = Math.max(a, 0.6 * pulse(t, tHomes - 0.2, 1.5));
+  if (a <= 0.01) return;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const f of ALL) {
+    const wn = windows[f]; glow(g, wn.x, wn.y - wn.h / 2 - 20, 150, '255,215,140', 0.7 * a); glow(g, wn.x, wn.y, 120, '255,200,120', 0.5 * a);
+    g.save(); g.translate(wn.x, wn.y); g.rotate(t * 0.4 + f.length);
+    for (let i = 0; i < 12; i++) { g.rotate(TAU / 12); const L = 140 + 120 * a; const gr = g.createLinearGradient(0, 0, L, 0); gr.addColorStop(0, `rgba(255,220,150,${0.45 * a})`); gr.addColorStop(1, 'rgba(255,220,150,0)');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(0, -5); g.lineTo(L, -14); g.lineTo(L, 14); g.lineTo(0, 5); g.fill(); }
+    g.restore();
+  }
+  g.restore();
+}
+function heartsAndGift(g, t) {
+  for (const l of hearts) { // "don't keep it in your heart": hearts rise from every window
+    const age = t - l.t0; if (age < 0 || age > 3) continue;
+    for (const f of ALL) { const wn = windows[f], u = age / 3; g.save(); g.globalAlpha = Math.min(1, age * 3) * (1 - u); g.fillStyle = '#ff8fa8';
+      heart(g, wn.x + Math.sin(age * 4 + f.length) * 14, wn.y - 30 - u * 120, 16); g.fill(); g.restore(); }
+  }
+  for (const l of gift) { // "like a gift in its case": a box over every window opens and light pours out
+    const age = t - l.t0; if (age < -0.1 || age > 2.6) continue;
+    const open = smooth(0.3, 1.1, age), fade = 1 - smooth(1.8, 2.6, age);
+    for (const f of ALL) {
+      const wn = windows[f]; const x = wn.x, y = wn.y - wn.h * 0.9;
+      g.save(); g.globalAlpha = fade * Math.min(1, (age + 0.1) * 4);
+      if (open > 0) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y - 10, 70 * open, '255,220,150', 0.8 * open); g.restore(); }
+      g.fillStyle = '#c8402e'; g.fillRect(x - 14, y - 10, 28, 22); g.fillStyle = '#ffd23a'; g.fillRect(x - 2.5, y - 10, 5, 22);
+      g.save(); g.translate(x - 16, y - 10); g.rotate(-1.3 * open); g.fillStyle = '#d9533e'; g.fillRect(0, -7, 32, 7); g.restore();
+      g.restore();
+    }
+  }
+}
+function moreFigure(g, t) {
+  if (!moreOn(t)) return;
+  const age = t - tBurst;
+  const burst = smooth(0, 0.9, age);
+  const suitOn = t < tSuitOff + 0.45;
+  // bursting out: he flies from the middle of the screen to the roof
+  let x = lerp(1272, MORE.x, burst), y = lerp(196, MORE.y, burst), s = MORE.s * lerp(0.35, 1, burst);
+  const sit = ramp(t, tSits, 1.6);
+  const talk = stage.amp('more', t);
+  if (age < 1.2) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 1272, 172, 260 * (1 - age / 1.2) + 40, '120,150,255', 0.9 * (1 - age / 1.2)); g.restore(); }
+  g.save();
+  y += sit * MORE_H * 0.27; x += sit * 26;
+  drawMore(g, { x, y, scale: s, t, talk, glitch: moreGlitch(t), suitOn, facing: t > tLowers ? 1 : -1 });
+  // his glittering hands, which he looks down at
+  const hands = win(t, handsL.t0, tSuitOff + 0.4, 0.5, 0.4);
+  if (hands > 0.01) { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 10; i++) { const sx = x + (i % 2 ? 1 : -1) * MORE_H * 0.17 + (hash(i) - 0.5) * 14, sy = y - MORE_H * 0.46 + (hash(i * 3) - 0.5) * 16; glow(g, sx, sy, 5 + 4 * Math.abs(Math.sin(t * 6 + i)), '220,230,255', 0.9 * hands); } g.restore(); }
+  g.restore();
+  // the billboard steps he sits on
+  const steps = ramp(t, tSuitOff + 0.5, 1.2);
+  if (steps > 0.01) {
+    g.save(); g.globalAlpha = steps;
+    g.fillStyle = '#2c2f3c'; g.fillRect(MORE.x + 2, MORE.y - MORE_H * 0.24, 58, MORE_H * 0.26);
+    g.fillStyle = '#3e4252'; for (let i = 0; i < 3; i++) g.fillRect(MORE.x + 2 + i * 8, MORE.y - MORE_H * 0.24 + i * 13, 58 - i * 8, 4);
+    g.restore();
+  }
+}
+function gigiFigure(g, t) {
+  const G = gigiAt(t); if (!G.on) return;
+  const sing = 0.35 * stage.amp('company', t) + 0.3 * win(t, tLowers, tSits, 0.5, 1);
+  drawGigi(g, { x: G.x, y: GIGI.y, scale: GIGI.s, t, neck: G.neck, sing, lookX: -0.6, facing: -1 });
+}
+function earthArcs(g, t, a) { // "the whole turning Earth": meridians turning behind everything
+  if (a <= 0.01) return;
+  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a;
+  const cx = 960, cy = 1580, R = 1450;
+  g.strokeStyle = 'rgba(255,215,150,0.35)'; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.stroke();
+  g.lineWidth = 2;
+  for (let i = 0; i < 9; i++) { const ph = ((i / 9 + t * 0.04) % 1) * Math.PI; const rx = Math.abs(Math.cos(ph)) * R; g.strokeStyle = `rgba(255,215,150,${0.12 + 0.12 * Math.sin(ph)})`; g.beginPath(); g.ellipse(cx, cy, rx, R, 0, 0, TAU); g.stroke(); }
+  for (let j = 1; j < 4; j++) { g.strokeStyle = 'rgba(255,215,150,0.12)'; g.beginPath(); g.ellipse(cx, cy - R * j * 0.22, R * Math.sqrt(1 - Math.pow(j * 0.22, 2)), 60, 0, 0, TAU); g.stroke(); }
+  g.restore();
+}
+
+function overlay(g, t, cam) {
+  const glowK = glowAt(t);
+  drawDohyunTower(g, t, glowK);
+  sweepLight(g, t);
+  windowFlashes(g, t);
+  const showPortraits = cam.z > 1.3;
+  const inView = (f) => { const wn = windows[f], hw = W / 2 / cam.z + 60, hh = H / 2 / cam.z + 80; return Math.abs(wn.x - (cam.x ?? 960)) < hw && Math.abs(wn.y - (cam.y ?? 540)) < hh; };
+  if (showPortraits) for (const f of ALL) { if (inView(f)) windowPortrait(g, f, t, castFor(f, t), { dawn: glowK, light: 1 - darkAt(t)[f] }); }
+  else for (const f of ALL) { // phones as small lights in every window
+    const wn = windows[f], on = ramp(t, tPhone, 0.4); if (on <= 0) continue;
+    const warm = ramp(t, DIAL[f], 0.5) * (1 - blueWave(t));
+    drawPhone(g, wn.x + 8, wn.y + 14, 13, t, on, win(t, tPhone, tBuzz + 2.5, 0.1, 0.6), warm);
+  }
+  for (const I of ICONS) { const wn = windows[I.f]; icon(g, I.kind, wn.x + I.dx, wn.y + I.dy, 40, win(t, I.t, I.t + 2.8, 0.25, 0.8), t); }
+  notifications(g, t);
+  billboardShow(g, t, billboardAt(t));
+  moreRings(g, t);
+  wordFlares(g, t);
+  heartsAndGift(g, t);
+  drawLetters(g, t);
+  gigiFigure(g, t);
+  moreFigure(g, t);
+}
+
+// ------------------------------------------------------------------ the camera on the wall
+const k = (t, x, y, z) => ({ t, x, y, z });
+const WN = windows;
+const KEYS = [
+  k(0, 960, 540, 1), k(at(titleL, 0.4) + 3, 960, 520, 1.05), k(tGold, 900, 540, 1.0),
+  k(tLamps - 0.4, WN.france.x, 330, 1.9), k(tFridge + 0.1, 990, 650, 1.7), k(tTV + 0.2, 1210, 420, 2.0), k(tPorch + 0.3, 1480, 610, 2.6),
+  k(tPhone + 0.4, 1430, 600, 2.1), k(tBuzz + 1.2, 960, 540, 1.0), k(tBlaze + 0.2, 1120, 420, 1.3), k(tBurst + 1.0, 1290, 240, 2.3),
+  k(tMiss, 1280, 220, 2.8), k(t3000, 1300, 215, 3.1), k(tLook + 0.3, 1250, 300, 2.2), k(moreHi.t1, 1080, 430, 1.35),
+  k(looksL.t0 + 1.4, 760, 500, 2.0), k(tPause + 1, 700, 520, 2.4), k(tDial, 960, 560, 1.3), k(looksL.t1, 960, 540, 1.05),
+  // the song: the vamp tours four windows dialling
+  k(song.t0 + 1.4, WN.france.x, 300, 3.3), k(song.t0 + 4.6, WN.oman.x, 580, 3.4), k(song.t0 + 7.8, WN.japan.x, 520, 3.4),
+  k(song.t0 + 11, WN.peru.x, 740, 3.0), k(at(sWorld, 60.3) + 0.4, 960, 540, 1.0), k(end(sWorld, 63.8), 960, 520, 1.15),
+  k(wt(sVoice, 'voice', 65.5), 560, 600, 1.8), k(wt(sVoice, 'face', 66.5), 960, 380, 1.9), k(wt(sVoice, 'place', 67.8), 1350, 560, 1.7),
+  k(at(sFirst, 70.7) + 1, 960, 560, 1.25), k(end(sVery, 75.7), 960, 500, 1.5),
+];
+const c1 = (arr, i, fb) => (arr[i] ? arr[i].t0 : fb);
+KEYS.push(
+  k(c1(loud, 0, 78.6) + 0.3, 960, 540, 1.0), k(c1(face, 0, 80.4) + 0.8, WN.brazil.x, 660, 3.2), k(c1(hearts, 0, 82) + 1.2, 720, 520, 1.8),
+  k(c1(gift, 0, 83.6) + 1.3, WN.japan.x, 500, 2.5), k(c1(pick, 0, 85.9) + 0.7, WN.us.x, 640, 2.6), k(c1(meant, 0, 87.5) + 1, WN.korea.x, 360, 2.6),
+  k(c1(never, 0, 89.2) + 1.2, 960, 500, 1.4), k(c1(sent, 0, 90.9) + 2.5, 960, 540, 1.0),
+  k(or(cMerci.t0, 97.3) - 0.6, WN.france.x, 290, 2.6), k(or(cShukran.t0, 99.5) + 0.4, WN.oman.x, 590, 2.6), k(or(cFour.t0, 101.2) + 0.4, WN.japan.x, 520, 2.6),
+  k(or(cToda.t0, 103) + 0.4, WN.israel.x, 430, 2.6), k(or(cGracias.t0, 104.4) + 0.6, WN.peru.x, 740, 2.4),
+  k(mDeserve.t0 + 1, 1300, 250, 2.6), k(mMore.t0 + 1, 1290, 300, 1.8), k(mMore.t1, 1200, 420, 1.3),
+  k(c1(loud, 1, 114.8) + 1.2, 960, 540, 1.0), k(c1(face, 1, 118.3) + 1.2, 1150, 450, 1.25),
+  k(tFinal + 0.7, 1000, 540, 1.0), k(tFinal + 5, 1250, 500, 1.15), k(c1(pick, 1, 129.1), 960, 540, 1.0), k(c1(sent, 1, 136) + 0.5, 1330, 330, 1.5),
+  k(ohSung.t0 + 0.4, 1360, 230, 2.3), k(enSung.t1, 1340, 240, 2.6), k(song.t1 + 1.2, 1200, 380, 1.5),
+  // after the song: the calls, again, window by window
+  k(tLea + 0.4, WN.france.x, 290, 3.0), k(tHamad + 0.4, WN.oman.x, 580, 3.0), k(tHana + 0.4, WN.japan.x, 510, 3.0), k(tTamar + 0.4, WN.israel.x, 420, 3.0),
+  k(killaL.t0 + 0.6, WN.peru.x, 740, 2.6), k(junTypes.t0 - 0.1, 960, 540, 1.0),
+);
+// inside the Korea window (handled by windowShot) from IN0 to OUT1
+const IN0 = junTypes.t0 - 0.1, IN1 = IN0 + 2.6, OUT1 = notFor.t0 - 0.1, OUT0 = Math.min(tWaves + 0.5, OUT1 - 1.8);
+KEYS.push(
+  k(OUT1, 960, 540, 1.0), k(notFor.t0 + 1.3, 1300, 250, 2.4), k(tLouder + 0.5, 1150, 420, 1.3), k(tGigiWalks + 1.5, 1400, 420, 1.2),
+  k(tLowers + 2.5, 1390, 250, 2.0), k(tStops + 0.4, 1330, 200, 2.9), k(tLooksUp + 0.6, 1310, 170, 3.3),
+  k(aboveL.t0 + 1, 1250, 280, 2.0), k(tHomes, 960, 540, 1.0), k(tEarth + 0.5, 960, 540, 0.86), k(tAlready + 1, 960, 540, 0.95), k(aboveL.t1, 1100, 420, 1.4),
+  k(ohSp.t0 + 0.5, 1290, 145, 4.0), k(handsL.t0 + 1.4, 1290, 175, 3.6), k(handsL.t1, 1280, 190, 3.3), k(enSp.t0 + 0.3, 1290, 140, 4.1),
+  k(tSuitOff + 0.8, 1300, 200, 3.0), k(tSits + 1.5, 1250, 320, 1.9), k(D, 960, 540, 1.0),
+);
+KEYS.sort((a, b) => a.t - b.t);
+for (let i = 1; i < KEYS.length; i++) if (KEYS[i].t <= KEYS[i - 1].t) KEYS[i].t = KEYS[i - 1].t + 0.05;
+
+// ------------------------------------------------------------------ inside the Korea window: Jun, Do-hyun
+const KF = 930; // floor line inside
+const INWIN = { x0: 1060, x1: 1860, y0: 110, y1: 700 };
+const IDH = { x: 1560, top: 150, w: 120, win: { x: 1590, y: 214 } };
+const PH = { x: 880, y: 520 };                        // Jun's phone (held up in front of him)
+const roomCache = document.createElement('canvas'); roomCache.width = W; roomCache.height = H;
+{
+  const g = roomCache.getContext('2d');
+  const paper = (x, y, w, h, col, sh = 6) => { g.save(); g.shadowColor = 'rgba(20,10,40,0.4)'; g.shadowBlur = sh; g.shadowOffsetX = 3; g.shadowOffsetY = 4; g.fillStyle = col; g.beginPath();
+    const n = Math.max(4, Math.floor(w / 18)); g.moveTo(x, y); for (let i = 1; i <= n; i++) g.lineTo(x + (w * i) / n, y + (hash(x + i) - 0.5) * 3); for (let i = n; i >= 0; i--) g.lineTo(x + (w * i) / n, y + h + (hash(y + i) - 0.5) * 3); g.closePath(); g.fill(); g.restore(); };
+  g.fillStyle = '#e7d9c4'; g.fillRect(0, 0, W, H);
+  // hanji wall layers
+  paper(0, 0, W, KF, '#e9dcc8', 0); paper(40, 30, 960, 860, '#efe3d1', 10);
+  for (let i = 0; i < 300; i++) { g.strokeStyle = `rgba(160,130,100,${0.06 + hash(i) * 0.06})`; g.lineWidth = 1; const x = hash(i * 3) * W, y = hash(i * 5) * KF; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 10, y - 4, x + 26 * hash(i), y + 6); g.stroke(); }
+  // a minhwa scroll: peonies
+  paper(150, 140, 170, 380, '#f6eedd', 8);
+  for (let i = 0; i < 3; i++) { g.fillStyle = ['#e58fa0', '#f2b5c0', '#d0637a'][i]; g.beginPath(); g.arc(235 + (i - 1) * 34, 270 + i * 60, 30, 0, TAU); g.fill(); g.fillStyle = '#7fa37f'; g.beginPath(); g.ellipse(215 + i * 18, 310 + i * 60, 30, 9, 0.6, 0, TAU); g.fill(); }
+  // the family book shelf (the jokbo)
+  paper(420, 300, 220, 320, '#8a6a4c', 8);
+  for (let i = 0; i < 10; i++) { g.fillStyle = ['#a24a4a', '#3f5f80', '#7a8a4a', '#d0aa70', '#5a4a7a'][i % 5]; g.fillRect(432 + i * 20, 320, 15, 110); g.fillRect(432 + i * 20, 460, 15, 120); }
+  // floor
+  paper(0, KF - 10, W, H - KF + 10, '#c9a76e', 0);
+  g.strokeStyle = 'rgba(90,60,30,0.18)'; for (let x = -200; x < W; x += 110) { g.beginPath(); g.moveTo(x, KF - 10); g.lineTo(x - 60, H); g.stroke(); }
+  // the window frame (changhoji lattice) left as a hole: drawn later over the live view
+}
+function windowView(g, t) { // dawn sky, paper towers, the river, and Do-hyun's tower
+  const { x0, x1, y0, y1 } = INWIN;
+  g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
+  const sky = g.createLinearGradient(0, y0, 0, y1); sky.addColorStop(0, '#8fb0dc'); sky.addColorStop(0.55, '#f2c7a8'); sky.addColorStop(1, '#ffd99a');
+  g.fillStyle = sky; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 1250, y1 - 40, 260, '255,220,150', 0.5 + 0.08 * Math.sin(t * 0.7)); g.restore();
+  // paper towers, two layers with parallax drift
+  for (let L = 0; L < 2; L++) for (let i = 0; i < 9; i++) {
+    const x = x0 - 40 + i * 100 + hash(i + L * 9) * 40 + Math.sin(t * 0.3 + L) * (6 + L * 4), w = 60 + hash(i * 3 + L) * 40, top = 330 + L * 90 + hash(i * 7 + L) * 160;
+    if (L === 0 && Math.abs(x - IDH.x) < 90) continue;
+    g.fillStyle = L ? ['#c9b6d6', '#e3c3cf', '#bcd3c6', '#d8cbb6'][i % 4] : ['#d9cbe6', '#efd5df', '#d2e3d8', '#eadfcc'][i % 4];
+    g.fillRect(x, top, w, y1 - top);
+    g.fillStyle = 'rgba(90,80,120,0.18)'; for (let yy = top + 14; yy < y1; yy += 22) for (let xx = x + 8; xx < x + w - 8; xx += 16) g.fillRect(xx, yy, 8, 10);
+  }
+  // Do-hyun's tower: high above every other home
+  g.fillStyle = '#d8d2e6'; g.fillRect(IDH.x - IDH.w / 2, IDH.top, IDH.w, y1 - IDH.top);
+  g.fillStyle = 'rgba(80,70,110,0.22)'; for (let yy = IDH.top + 40; yy < y1; yy += 24) for (let xx = IDH.x - IDH.w / 2 + 10; xx < IDH.x + IDH.w / 2 - 10; xx += 22) g.fillRect(xx, yy, 12, 14);
+  // the one window that never went dark
+  const wx = IDH.win.x, wy = IDH.win.y;
+  g.fillStyle = '#fff0c0'; g.fillRect(wx - 26, wy - 24, 52, 44);
+  g.save(); g.globalCompositeOperation = 'lighter'; glow(g, wx, wy, 70, '255,225,150', 0.5); g.restore();
+  // Do-hyun, alone, with his phone; he types back, and lifts a hand at the end
+  const pose = t > tWaves + 0.3 ? 'wave' : 'stand';
+  KO.drawPerson(g, 'dohyun', { x: wx - 4, y: wy + 46, scale: 0.2, t, pose, facing: -1 });
+  const typing = win(t, tBack - 0.2, tReads + 0.4, 0.2, 0.3);
+  drawPhone(g, wx - 14, wy + 2, 11, t, 1, 0, 0);
+  if (typing > 0.01) { g.fillStyle = `rgba(255,255,255,${typing})`; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(wx - 22 + i * 6, wy - 16 - Math.abs(Math.sin(t * 6 + i)) * 3, 2, 0, TAU); g.fill(); } }
+  g.restore();
+  // the lattice frame
+  g.strokeStyle = '#5a4030'; g.lineWidth = 18; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  g.lineWidth = 6; g.beginPath(); for (let x = x0 + 200; x < x1; x += 200) { g.moveTo(x, y0); g.lineTo(x, y1); } g.moveTo(x0, 300); g.lineTo(x1, 300); g.stroke();
+}
+function typed(line, t, text) { // characters revealed as the line is spoken
+  if (!line || line.missing) return '';
+  const u = clamp((t - line.t0) / Math.max(0.3, line.t1 - line.t0 - 0.2));
+  return text.slice(0, Math.round(text.length * u));
+}
+function wrap(g, text, maxW) {
+  const words = text.split(' '), out = []; let cur = '';
+  for (const w of words) { const n = cur ? cur + ' ' + w : w; if (g.measureText(n).width > maxW && cur) { out.push(cur); cur = w; } else cur = n; }
+  if (cur) out.push(cur); return out;
+}
+const FONT = (px, wgt = 500) => `${wgt} ${px}px ui-sans-serif, -apple-system, "Helvetica Neue", Arial, sans-serif`;
+function bubble(g, x, y, w, text, mine, a, col) {
+  if (a <= 0.01 || !text) return 0;
+  g.font = FONT(7.2); const lines = wrap(g, text, w - 10); const h = lines.length * 9 + 7;
+  g.save(); g.globalAlpha = a;
+  g.fillStyle = col || (mine ? '#f2b54a' : '#e4e6ee'); rrect(g, mine ? x + 60 - w : x, y, w, h, 5); g.fill();
+  g.fillStyle = '#1b1b22'; lines.forEach((l, i) => g.fillText(l, (mine ? x + 60 - w : x) + 5, y + 10 + i * 9));
+  g.restore(); return h;
+}
+const D1 = 'Do-hyun. Your generator kept me up all night.', D2 = "Hope your family's OK.", R1 = 'We had lights all night. Everyone stayed on their phones. Sounds like yours was better.';
+function phoneScreen(g, t) { // Jun's phone, big enough to read when the camera is close
+  const x = PH.x, y = PH.y, w = 86, h = 160;
+  g.save(); g.translate(x, y); g.rotate(-0.06);
+  g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 0, 0, 160, '200,190,255', 0.25); g.restore();
+  rrect(g, -w / 2, -h / 2, w, h, 12); g.fillStyle = '#17161d'; g.fill();
+  rrect(g, -w / 2 + 4, -h / 2 + 6, w - 8, h - 12, 8); g.fillStyle = '#fbf6ee'; g.fill();
+  g.fillStyle = '#2b2b36'; g.font = FONT(7.5, 700); g.fillText('Do-hyun', -w / 2 + 10, -h / 2 + 18);
+  g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(-w / 2 + 4, -h / 2 + 23, w - 8, 1);
+  // draft box at the bottom
+  let draft = '';
+  if (t >= jun1.t0 && t < delL.t0) draft = typed(jun1, t, D1);
+  else if (t >= delL.t0 && t < jun2.t0) { const u = clamp((t - delL.t0) / Math.max(0.5, (delL.t1 - delL.t0) * 0.55)); draft = D1.slice(0, Math.round(D1.length * (1 - u))); }
+  else if (t >= jun2.t0 && t < sendsL.t0 + 0.2) draft = typed(jun2, t, D2);
+  const deleting = t >= delL.t0 && t < delL.t0 + (delL.t1 - delL.t0) * 0.6;
+  g.fillStyle = deleting ? '#ffe1e1' : '#ffffff'; rrect(g, -w / 2 + 7, h / 2 - 36, w - 14, 26, 5); g.fill(); g.strokeStyle = '#ccc'; g.lineWidth = 0.6; g.stroke();
+  g.fillStyle = '#222'; g.font = FONT(6.4); const dl = wrap(g, draft + (Math.sin(t * 8) > 0 ? '|' : ''), w - 22); dl.slice(-2).forEach((l, i) => g.fillText(l, -w / 2 + 10, h / 2 - 26 + i * 8));
+  // sent message, then the typing dots, then the reply
+  const sent = ramp(t, sendsL.t0, 0.4);
+  const yy = -h / 2 + 30;
+  let used = 0;
+  if (sent > 0) { const fly = 1 - sent; used = bubble(g, -w / 2 + 16, yy + fly * 90, w - 26, D2, true, sent); }
+  const dots = win(t, tBack - 0.2, jun3.t0, 0.2, 0.2);
+  if (dots > 0.01) { g.save(); g.globalAlpha = dots; g.fillStyle = '#e4e6ee'; rrect(g, -w / 2 + 8, yy + used + 6, 28, 12, 6); g.fill(); g.fillStyle = '#777'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(-w / 2 + 15 + i * 7, yy + used + 12 - Math.abs(Math.sin(t * 6 + i)) * 2, 1.8, 0, TAU); g.fill(); } g.restore(); }
+  if (t >= jun3.t0) bubble(g, -w / 2 + 8, yy + used + 6, w - 22, typed(jun3, t + 0.6, R1) || R1.slice(0, 1), false, ramp(t, jun3.t0, 0.3));
+  // the send swoosh
+  const sw = pulse(t, sendsL.t0, 0.7);
+  if (sw > 0) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 0, -h * 0.2, 80, '255,210,130', 0.8 * sw); g.restore(); }
+  g.restore();
+}
+const IKEYS = [
+  k(IN0, 960, 540, 1.0), k(IN1, 900, 520, 1.15), k(jun1.t0 + 0.5, PH.x, PH.y, 2.9), k(jun1.t1, PH.x - 20, PH.y - 10, 3.3),
+  k(delL.t0 + 0.6, PH.x + 10, PH.y, 3.0), k(jun2.t1, PH.x, PH.y - 10, 3.2), k(sendsL.t0 + 0.8, 1000, 460, 1.6),
+  k(tHigh + 0.8, 1450, 330, 1.7), k(tAlone + 0.5, IDH.win.x, IDH.win.y + 30, 3.6), k(tBack + 0.6, IDH.win.x - 10, IDH.win.y + 40, 3.2),
+  k(tReads + 0.8, PH.x, PH.y, 2.6), k(jun3.t0 + 1.5, PH.x, PH.y - 10, 3.0), k(jun3.t1 - 1.2, 820, 460, 1.8),
+  k(tGrand + 0.6, 640, 500, 1.45), k(tLitWin + 0.6, 1260, 400, 1.35), k(tWaves + 0.2, 1100, 470, 1.2), k(OUT1, 960, 540, 1.0),
+];
+for (let i = 1; i < IKEYS.length; i++) if (IKEYS[i].t <= IKEYS[i - 1].t) IKEYS[i].t = IKEYS[i - 1].t + 0.05;
+function koreaInside(g, t) {
+  const cam = boundCam(camAt(IKEYS, t));
+  g.save(); applyCam(g, cam);
+  g.drawImage(roomCache, 0, 0);
+  windowView(g, t);
+  // dawn light pouring in across the room
+  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 + 0.1 * Math.sin(t * 0.6);
+  const sun = g.createLinearGradient(INWIN.x0, 0, 200, KF); sun.addColorStop(0, 'rgba(255,210,150,0.35)'); sun.addColorStop(1, 'rgba(255,210,150,0)');
+  g.fillStyle = sun; g.beginPath(); g.moveTo(INWIN.x0, INWIN.y0); g.lineTo(INWIN.x0, INWIN.y1); g.lineTo(300, KF + 120); g.lineTo(100, KF); g.closePath(); g.fill(); g.restore();
+  // Harabeoji Min-ho on his cushion, Seo-yeon in her giraffe hat, Jun with his phone
+  const toGrand = t >= tGrand && t < tLitWin, toWin = t >= tLitWin;
+  g.fillStyle = '#7a5236'; g.fillRect(330, KF - 120, 190, 22); g.fillStyle = '#5e3e28'; g.fillRect(345, KF - 100, 16, 110); g.fillRect(490, KF - 100, 16, 110);
+  g.fillStyle = '#b05a6a'; g.fillRect(340, KF - 134, 170, 16);
+  KO.drawPerson(g, 'minho', { x: 420, y: KF + 20, scale: 1.25, t, pose: t > tGrand ? 'happy' : 'sit', facing: 1, talk: 0 });
+  KO.drawPerson(g, 'seoyeon', { x: 1180, y: KF + 40, scale: 1.5, t, pose: t > tWaves ? 'wave' : 'sit', facing: -1 });
+  const junPose = t >= tWaves ? 'wave' : toWin ? 'lookUp' : toGrand ? 'stand' : 'point';
+  KO.drawPerson(g, 'jun', { x: 760, y: KF + 30, scale: 1.75, t, pose: junPose, facing: toGrand ? -1 : 1, talk: stage.amp('jun', t) });
+  if (t < tGrand) phoneScreen(g, t);
+  else { g.save(); g.globalAlpha = 1 - ramp(t, tGrand, 0.6); phoneScreen(g, t); g.restore(); }
+  g.restore();
+}
+
+// ------------------------------------------------------------------ frame
+stage.onFrame((t) => {
+  const wallOpts = { t, warm: WARM, glow: glowAt(t), dark: darkAt(t), billboard: billboardAt(t) };
+  ctx.save();
+  if (t >= IN0 && t < OUT1) {
+    // into the Korea window and back out
+    const kIn = easeIO((t - IN0) / (IN1 - IN0)), kOut = easeIO((OUT1 - t) / (OUT1 - OUT0));
+    const kk = clamp(Math.min(kIn, kOut));
+    windowShot(ctx, 'korea', kk, (g) => koreaInside(g, t), wallOpts);
+    if (kk < 0.35) { // keep MORE, the phones and the letters alive on the way through
+      const C = windowCamera('korea', kk), cam = { x: C.x, y: C.y, z: C.zoom };
+      ctx.save(); ctx.globalAlpha = 1 - kk / 0.35; applyCam(ctx, cam, 1); overlay(ctx, t, { z: 1 }); ctx.restore();
+    }
+  } else {
+    const cam = boundCam(camAt(KEYS, t));
+    drawWall(ctx, { ...wallOpts, camera: wallCam(cam) });
+    ctx.save(); applyCam(ctx, cam, 1); overlay(ctx, t, cam); ctx.restore();
+    earthArcs(ctx, t, win(t, tEarth - 1, tAlready + 1.5, 1, 1.5));
+  }
+  ctx.restore();
+});
+</script>
+</body>
+</html>

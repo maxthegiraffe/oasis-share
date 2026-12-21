@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 20. Finale: Once Upon a Thank You</title>
+</head>
+<body>
+<script type="module">
+// Scene 20. Finale: Once Upon a Thank You. Opens on the whole wall: eight warm windows in full morning light
+// (MORE sitting on his billboard steps in plain clothes, where scene 19 left him). The families step out of their
+// homes and walk down to one shared light at the front of the stage, each family below its own home, Gigi among
+// them, her head above the world. One by one each family steps forward as the narrator names them (the porch light
+// behind the Americans, the wave pavement under Brazil, the gold-veined bowl between Fumiko and Hana, the first
+// drops of rain on Peru). The chorus: each word rises over its family in its own script; the second time each word
+// flies home to its window. The outro, Gigi walks down and lowers her neck toward the audience, all the light
+// gathers on Maisie and Grandpa Walt, the porch light stays on a moment after everything else. Curtain call:
+// bows, MORE in plain clothes, Gigi and her operators, the conductor and the orchestra. Closes on the whole wall.
+import { createStage } from '../../shared/stage.js';
+import { drawWall, windows, WORDS } from '../../shared/wall.js';
+import { drawGigi } from '../../shared/gigi.js';
+import { drawMore } from '../../shared/more.js';
+import { W, H, TAU, clamp, lerp, smooth, easeIO, ramp, win, hash, noise1, pulse, cueKit, or, camAt, boundCam, wallCam,
+  applyCam, toScreen, glow, drawWho, heightOf, isKid } from '../../shared/kit-s7.js';
+
+const stage = await createStage({ scene: 20, canvas: true });
+const { ctx } = stage;
+const D = stage.duration;
+const K = cueKit(stage);
+const song = stage.cues.song || { t0: D * 0.33, t1: D * 0.83 };
+const F = (re, who, fb) => K.find(re, who, fb);
+const wt = (l, w, fb) => or(K.wordT(l, w), fb);
+
+// ------------------------------------------------------------------ story times (from the cue text)
+const titleL = F('Scene twenty', null, { t0: 0.4, t1: 4.4 });
+const openL = F('Eight warm windows', null, { t0: 5, t1: 15.9 });
+const tEight = wt(openL, 'Eight warm', 5.2), tStep = wt(openL, 'step out', 7.5), tShared = wt(openL, 'one shared light', 10),
+  tGigiAmong = wt(openL, 'Gigi stands', 12.5), tAbove = wt(openL, 'head above', 14.5);
+const roll1 = F('a family steps forward', null, { t0: 16.5, t1: 32.1 });
+const roll2 = F('Jaddi Salim, Hamad', null, { t0: 32.7, t1: 35.2 });
+const roll3 = F('Obaachan Fumiko and Hana', null, { t0: 35.8, t1: 51.8 });
+const roll4 = F('Saba Avi', null, { t0: 52.4, t1: 65.2 });
+const FOCUS = { // when each family steps forward (the narrator names them)
+  us: wt(roll1, 'Grandpa Walt', 19), brazil: wt(roll1, 'Bia', 26.5), oman: or(roll2.t0, 32.7), japan: or(roll3.t0, 35.8),
+  peru: wt(roll3, 'Abuela Rosa', 42), korea: wt(roll3, 'Harabeoji', 48), france: or(roll4.t0, 52.4), israel: wt(roll4, 'Saba Avi', 55),
+};
+const tRain = wt(roll3, 'drops of rain', 45), tBowl = wt(roll3, 'gold-veined bowl', 38), tPorchSay = wt(roll1, 'porch light', 22),
+  tHill = wt(roll1, 'with the hill', 31), tFull = wt(roll4, 'full chorus', 59), tEvery = wt(roll4, 'every voice', 62.5);
+const wallL = F('The wall of the Earth glows', null, { t0: 166.4, t1: 173.7 });
+const tWalks = wt(wallL, 'Gigi walks', 168), tLowerA = wt(wallL, 'lowers her neck', 171);
+const gatherL = F('All the light gathers', null, { t0: 174.3, t1: 184.1 });
+const tPorchOn = wt(gatherL, 'porch light stays', 179), tBlack = wt(gatherL, 'Blackout', 183.4);
+const callL = F('Curtain call', null, { t0: 184.7, t1: 197 });
+const tDress = wt(callL, 'celebration dress', 186.5), tElders = wt(callL, 'the elders', 188.6), tMoreCall = wt(callL, 'More in his plain', 189.8),
+  tGigiCall = wt(callL, 'Gigi and her operators', 191.6), tPit = wt(callL, 'the conductor', 193.8);
+const endL = F('The end', null, { t0: D - 2, t1: D - 0.5 });
+
+// the chorus: who each word belongs to
+const WORDLINES = { us: /^We say thank you/i, brazil: /Obrigado/i, oman: /Shukran/i, japan: /Arigato/i, peru: /Muchas gracias/i, korea: /Kamsahamnida/i, france: /Merci beaucoup/i, israel: /Toda raba/i };
+const sungAll = K.lines.filter((l) => l.kind === 'sung');
+const CH = {}; for (const f in WORDLINES) CH[f] = sungAll.filter((l) => WORDLINES[f].test(l.text));
+const ch1 = (f) => CH[f][0], ch2 = (f) => CH[f][1];
+const outro = sungAll.filter((l) => l.t0 > or(ch2('israel')?.t1, 132) - 0.01);     // "We say thank you / Ooh / ... / Thank you"
+const lastThanks = outro.length ? outro[outro.length - 1] : { t0: song.t1 - 8, t1: song.t1 - 7 };
+const oohs = outro.filter((l) => /Ooh/i.test(l.text));
+
+// ------------------------------------------------------------------ the families at the front of the stage
+// Each family stands below its own home (slots ordered by where the homes are on the wall).
+const ORDER = ['brazil', 'oman', 'israel', 'france', 'peru', 'korea', 'japan', 'us'];
+const CHORUS = ['us', 'brazil', 'oman', 'japan', 'peru', 'korea', 'france', 'israel'];
+const SLOT = Object.fromEntries(ORDER.map((f, i) => [f, 150 + i * 232]));
+const BACK_Y = 952, FRONT_Y = 998, PS = 0.6, P = 1.12;   // floor rows (stage-floor parallax layer) and scale
+const GROUP = {
+  brazil: [['mae', -50, 0], ['seujorge', 48, 0], ['bia', -28, 1], ['davi', 36, 1]],
+  oman: [['salim', 0, 0], ['hamad', -42, 1], ['mariam', 42, 1]],
+  israel: [['ima', -62, 0], ['avi', 4, 0], ['abba', 66, 0], ['tamar', -34, 1], ['eitan', 36, 1]],
+  france: [['odette', 0, 0], ['lea', -42, 1], ['theo', 40, 1]],
+  peru: [['rosa', 0, 0], ['killa', -42, 1], ['inti', 40, 1]],
+  korea: [['minho', 0, 0], ['jun', -44, 1], ['seoyeon', 40, 1]],
+  japan: [['fumiko', -40, 1], ['hana', 40, 1]],
+  us: [['walt', -36, 0], ['mom', 44, 0], ['maisie', -40, 1], ['luke', 14, 1], ['biscuit', 66, 1]],
+};
+const PEOPLE = [];
+ORDER.forEach((f, fi) => GROUP[f].forEach(([who, dx, row], j) => PEOPLE.push({ f, fi, who, dx, row, j, ci: CHORUS.indexOf(f) })));
+const FOCUS_ORDER = CHORUS.map((f) => [f, FOCUS[f]]);
+function focusAmt(f, t) { // stepping forward while named, until the next family is named
+  const i = CHORUS.indexOf(f), a = FOCUS[f], b = i < 7 ? FOCUS[CHORUS[i + 1]] : tFull;
+  return win(t, a, b, 0.5, 0.7);
+}
+function wordAmt(f, t) { let a = 0; for (const l of CH[f]) a = Math.max(a, win(t, l.t0 - 0.15, l.t1 + 1.2, 0.2, 0.7)); return a; }
+const curtain = (t) => ramp(t, callL.t0, 1.6);
+function poseOf(p, t, walking) {
+  if (walking) return 'walk';
+  if (t >= callL.t0) {
+    const bowAt = p.row === 0 ? tElders : tDress;
+    if (t > bowAt && t < bowAt + 1.8) return 'bow';
+    return (Math.floor((t - p.j * 0.3) / 2.2 + p.fi) % 2) ? 'wave' : 'happy';
+  }
+  if (t >= tBlack - 0.3 && t < callL.t0) return 'stand';
+  if (p.who === 'maisie' && t >= gatherL.t0) return 'hug';
+  if (wordAmt(p.f, t) > 0.5 && t < ch2('us')?.t0) return 'sing';
+  if (stage.speaking('company', t)) return t > (ch2('us')?.t0 ?? 1e9) && wordAmt(p.f, t) > 0.5 ? 'happy' : 'sing';
+  if (p.f === 'japan' && t >= tBowl - 0.5 && !stage.speaking('company', t)) return 'point';   // holding the bowl between them
+  if (focusAmt(p.f, t) > 0.4) return (p.j % 2) ? 'wave' : 'happy';
+  if (p.who === 'biscuit') return 'sit';
+  return 'stand';
+}
+// where each person is: walking out of the home's window, then standing in the slot
+function personAt(p, t, cam) {
+  const start = tStep + p.ci * 0.5 + p.j * 0.12, dur = 3.0;
+  const u = clamp((t - start) / dur);
+  const wn = windows[p.f];
+  const H0 = heightOf(p.who), kid = isKid(p.who) || p.who === 'biscuit';
+  const fwd = focusAmt(p.f, t) + 0.6 * curtain(t) * (p.row === 0 ? win(t, tElders, tElders + 2.2, 0.4, 0.6) : 0);
+  // Gigi walks down through them: everyone makes way
+  const part = gigiFront(t) * (1 - ramp(t, gatherL.t0 + 2, 2));
+  const side = Math.sign(SLOT[p.f] + p.dx - 960) || 1;
+  let x = SLOT[p.f] + p.dx + side * 110 * part * Math.max(0, 1 - Math.abs(SLOT[p.f] - 960) / 700);
+  let y = (p.row ? FRONT_Y : BACK_Y) + 22 * fwd;
+  let s = PS * (1 + 0.06 * fwd);
+  const dst = toScreen(cam, x, y, P), dstS = s * Math.pow(cam.z, P);
+  if (u >= 1) return { x: dst.x, y: dst.y, s: dstS, walking: false, a: 1, facing: x < 960 ? 1 : -1 };
+  if (u <= 0) return null;
+  const src = toScreen(cam, wn.x + p.dx * 0.12, wn.y + wn.h * 0.42, 1), srcS = 0.16 * cam.z * (kid ? 1.1 : 0.9);
+  const e = easeIO(u);
+  return { x: lerp(src.x, dst.x, e), y: lerp(src.y, dst.y, e) - Math.sin(Math.PI * e) * 30 * cam.z, s: lerp(srcS, dstS, e), walking: u < 0.97, a: clamp(u * 6), facing: dst.x >= src.x ? 1 : -1 };
+}
+
+// ------------------------------------------------------------------ Gigi among them
+const gigiFront = (t) => ramp(t, tWalks - 0.3, 2.8) * (1 - ramp(t, gatherL.t0 + 3, 3));
+function gigiAt(t) {
+  const f = gigiFront(t);
+  const enter = ramp(t, tStep + 1.5, 5); // she rises up from behind the families as they arrive
+  let y = lerp(1180, 948, enter), x = 960, s = 0.86;
+  y = lerp(y, 1072, f); s = lerp(s, 1.0, f); x = lerp(x, 600, f);
+  let neck = 0.95 * ramp(t, tLowerA - 0.4, 2.6) * (1 - ramp(t, gatherL.t0 + 1.5, 2.5));
+  neck = Math.max(neck, 0.35 * win(t, tGigiCall, tGigiCall + 2.4, 0.6, 0.8));                 // her bow
+  neck = Math.max(neck, 0.18 * win(t, FOCUS.japan - 0.2, FOCUS.japan + 3, 0.6, 0.8));          // a nod to the bowl
+  const look = Math.sin(t * 0.3) * 0.6;
+  return { x, y, s, neck, look, on: enter > 0.001 };
+}
+
+// ------------------------------------------------------------------ props and light at the front
+function spotlight(g, x, yFloor, r, a, rgb = '255,214,150') {
+  if (a <= 0.01) return;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const gr = g.createLinearGradient(0, 0, 0, yFloor);
+  gr.addColorStop(0, `rgba(${rgb},${0.02 * a})`); gr.addColorStop(1, `rgba(${rgb},${0.22 * a})`);
+  g.fillStyle = gr; g.beginPath(); g.moveTo(x - r * 0.2, 0); g.lineTo(x + r * 0.2, 0); g.lineTo(x + r, yFloor); g.lineTo(x - r, yFloor); g.fill();
+  g.save(); g.translate(x, yFloor); g.scale(1, 0.18); glow(g, 0, 0, r * 1.2, rgb, 0.5 * a); g.restore();
+  g.restore();
+}
+function wavePavement(g, cx, cy, w, a) { // Copacabana: the black-and-white wave under Brazil
+  if (a <= 0.01) return;
+  g.save(); g.globalAlpha = a; g.beginPath(); g.ellipse(cx, cy, w, w * 0.13, 0, 0, TAU); g.clip();
+  g.fillStyle = '#f6f1e6'; g.fillRect(cx - w, cy - w * 0.2, w * 2, w * 0.4);
+  g.fillStyle = '#1b1b1b';
+  for (let k = -3; k <= 3; k++) { g.beginPath(); const y0 = cy + k * w * 0.05;
+    for (let x = -w; x <= w; x += 6) g.lineTo(cx + x, y0 + Math.sin(x / w * 9 + k) * w * 0.018);
+    for (let x = w; x >= -w; x -= 6) g.lineTo(cx + x, y0 + w * 0.022 + Math.sin(x / w * 9 + k) * w * 0.018);
+    g.closePath(); if (k % 2 === 0) g.fill(); }
+  g.restore();
+}
+function bowl(g, x, y, s, t) { // the gold-veined bowl, kintsugi
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 0, -4, 46, '255,210,120', 0.35 + 0.1 * Math.sin(t * 2)); g.restore();
+  g.fillStyle = '#2f4a6d'; g.beginPath(); g.moveTo(-26, -10); g.quadraticCurveTo(-24, 16, 0, 16); g.quadraticCurveTo(24, 16, 26, -10); g.closePath(); g.fill();
+  g.fillStyle = '#e9e1cf'; g.beginPath(); g.ellipse(0, -10, 26, 6, 0, 0, TAU); g.fill();
+  g.strokeStyle = '#f1c45a'; g.lineWidth = 2.2; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-18, -6); g.lineTo(-8, 2); g.lineTo(-11, 12); g.moveTo(-8, 2); g.lineTo(6, 6); g.lineTo(14, -6); g.moveTo(6, 6); g.lineTo(9, 14); g.stroke();
+  g.restore();
+}
+function rain(g, x0, x1, y0, y1, t, a) { // the first few drops of rain on Peru
+  if (a <= 0.01) return;
+  g.save(); g.strokeStyle = `rgba(190,215,255,${0.75 * a})`; g.lineWidth = 2; g.lineCap = 'round';
+  for (let i = 0; i < 26; i++) {
+    const sp = 0.9 + hash(i) * 0.5, ph = (t * sp + hash(i * 7)) % 1, x = lerp(x0, x1, hash(i * 3.1)), y = lerp(y0, y1, ph);
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2, y + 14); g.stroke();
+    if (ph > 0.93) { g.beginPath(); g.ellipse(x, y1 + 4, 6 * (ph - 0.93) * 14, 2, 0, 0, TAU); g.stroke(); }
+  }
+  g.restore();
+}
+function drawWord(g, f, x, y, size, a, t) {
+  if (a <= 0.01) return;
+  const Wd = WORDS[f];
+  g.save(); g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = Wd.font.replace('SIZE', String(Math.round(size)));
+  g.shadowColor = 'rgba(255,190,90,0.95)'; g.shadowBlur = size * 0.5;
+  g.fillStyle = 'rgba(255,214,130,0.95)'; g.fillText(Wd.text, x, y);
+  g.shadowBlur = size * 0.12; g.fillStyle = '#fff6dc'; g.fillText(Wd.text, x, y);
+  g.restore();
+}
+function confetti(g, t, a) { // celebration: gold and coloured paper falling over the whole stage
+  if (a <= 0.01) return;
+  g.save(); g.globalAlpha = a;
+  for (let i = 0; i < 90; i++) {
+    const sp = 0.08 + hash(i) * 0.08, ph = (t * sp + hash(i * 5)) % 1, x = hash(i * 9.7) * W + Math.sin(t * 1.5 + i) * 30, y = ph * (H * 0.86);
+    g.save(); g.translate(x, y); g.rotate(t * 3 * (hash(i) - 0.5) + i); g.scale(1, Math.abs(Math.sin(t * 4 + i)) + 0.15);
+    g.fillStyle = ['#f6c833', '#ff8fa8', '#6fc3ea', '#f2c14e', '#37f29a', '#ffffff'][i % 6]; g.fillRect(-5, -3, 10, 6); g.restore();
+  }
+  g.restore();
+}
+function orchestra(g, cam, t, a) { // the conductor and the orchestra standing in the pit
+  if (a <= 0.01) return;
+  const rise = easeIO(a);
+  g.save();
+  for (let i = 0; i < 24; i++) {
+    const wx = 220 + i * 64 + (i % 2) * 12, p = toScreen(cam, wx, 1102 - 44 * rise, P), sc = Math.pow(cam.z, P);
+    g.fillStyle = '#0b0809'; g.beginPath(); g.arc(p.x, p.y - 26 * sc, 8 * sc, 0, TAU); g.fill(); g.fillRect(p.x - 9 * sc, p.y - 18 * sc, 18 * sc, 40 * sc);
+    g.save(); g.globalCompositeOperation = 'lighter'; glow(g, p.x + 10 * sc, p.y - 6 * sc, 16 * sc, '255,200,120', 0.35 * a); g.restore();
+    if (i % 3 === 0) { g.strokeStyle = '#c99a4a'; g.lineWidth = 2 * sc; g.beginPath(); g.moveTo(p.x - 14 * sc, p.y - 30 * sc); g.lineTo(p.x + 16 * sc, p.y - 8 * sc + Math.sin(t * 5 + i) * 3); g.stroke(); }
+  }
+  const c = toScreen(cam, 960, 1090 - 62 * rise, P), sc = Math.pow(cam.z, P);
+  g.fillStyle = '#0b0809'; g.beginPath(); g.arc(c.x, c.y - 40 * sc, 10 * sc, 0, TAU); g.fill(); g.fillRect(c.x - 11 * sc, c.y - 30 * sc, 22 * sc, 50 * sc);
+  g.strokeStyle = '#fff'; g.lineWidth = 2 * sc; g.beginPath(); g.moveTo(c.x + 10 * sc, c.y - 26 * sc); g.lineTo(c.x + 34 * sc, c.y - 58 * sc - Math.sin(t * 3) * 8 * sc); g.stroke();
+  g.restore();
+}
+
+// ------------------------------------------------------------------ MORE (plain clothes, as scene 19 left him)
+const MORE_SIT = { x: 1298, y: 230 + 560 * 0.3 * 0.27, s: 0.3 };
+function moreOnBillboard(g, t, cam) {
+  const a = 1 - ramp(t, tMoreCall - 1.2, 0.8);
+  if (a <= 0.01) return;
+  g.save(); applyCam(g, cam, 1); g.globalAlpha = a;
+  drawMore(g, { x: MORE_SIT.x, y: MORE_SIT.y, scale: MORE_SIT.s, t, talk: 0, glitch: 0, suitOn: false, facing: 1 });
+  const mh = 560 * MORE_SIT.s;
+  g.fillStyle = '#2c2f3c'; g.fillRect(1274, 230 - mh * 0.24, 58, mh * 0.26);
+  g.fillStyle = '#3e4252'; for (let i = 0; i < 3; i++) g.fillRect(1274 + i * 8, 230 - mh * 0.24 + i * 13, 58 - i * 8, 4);
+  g.restore();
+}
+function moreAtCall(g, t, cam) {
+  const u = ramp(t, tMoreCall - 0.6, 2.4); if (u <= 0.001) return;
+  const wx = lerp(2150, 1665, u), p = toScreen(cam, wx, FRONT_Y + 16, P), sc = 0.5 * Math.pow(cam.z, P);
+  const bowk = win(t, tMoreCall + 2.2, tMoreCall + 3.6, 0.3, 0.4);
+  g.save(); g.translate(p.x, p.y); g.rotate(-0.0); g.translate(-p.x, -p.y);
+  drawMore(g, { x: p.x, y: p.y + bowk * 6, scale: sc * (1 - 0.04 * bowk), t, talk: 0, glitch: 0, suitOn: false, facing: -1 });
+  g.restore();
+}
+
+// ------------------------------------------------------------------ the camera
+const k = (t, x, y, z) => ({ t, x, y, z });
+const KEYS = [k(0, 960, 540, 1), k(or(titleL.t1, 4.4), 960, 530, 1.04), k(tEight + 1.5, 960, 520, 1.12), k(tStep + 1, 960, 560, 1.0),
+  k(tShared + 0.8, 960, 680, 1.3), k(tGigiAmong + 0.6, 960, 400, 1.45), k(tAbove + 0.8, 960, 340, 1.6)];
+for (const [f, tf] of FOCUS_ORDER) KEYS.push(k(tf + 0.7, SLOT[f], 790, f === 'us' || f === 'brazil' ? 2.1 : 2.0));
+KEYS.push(k(tRain + 0.4, SLOT.peru, 760, 1.8), k(tFull + 0.6, 960, 560, 1.05), k(tEvery + 0.8, 960, 600, 1.15),
+  k(song.t0 + 2, 960, 420, 1.35), k(song.t0 + 6, 640, 700, 1.4), k(song.t0 + 10, 1280, 700, 1.4));
+for (const f of CHORUS) { const l = ch1(f); if (l) KEYS.push(k(l.t0 + 0.4, lerp(960, SLOT[f], 0.6), 740, 1.45)); }
+const c2a = ch2('us'), c2z = ch2('israel');
+KEYS.push(k(or(ch1('israel')?.t1, 103) + 2.5, 960, 540, 1.0));
+if (c2a && c2z) KEYS.push(k(c2a.t0 + 1, 700, 560, 1.12), k((c2a.t0 + c2z.t1) / 2, 1260, 560, 1.14), k(c2z.t1, 960, 540, 1.0));
+if (outro.length) {
+  KEYS.push(k(outro[0].t0 + 1, 960, 620, 1.18), k(outro[0].t1, 960, 520, 1.0));
+  if (oohs[0]) KEYS.push(k(oohs[0].t1, 1300, 650, 1.3));
+  KEYS.push(k(lastThanks.t0 + 0.4, SLOT.us - 80, 790, 2.2), k(song.t1, 1350, 650, 1.3));
+}
+KEYS.push(k(wallL.t0 + 1.4, 960, 540, 1.0), k(tWalks + 1.8, 860, 680, 1.4), k(wallL.t1, 1000, 740, 1.6),
+  k(gatherL.t0 + 2.2, SLOT.us - 60, 780, 2.2), k(tPorchOn + 0.6, 1560, 700, 1.7), k(tBlack, 1500, 680, 1.45),
+  k(callL.t0 + 1.4, 960, 560, 1.0), k(tElders + 0.8, 900, 700, 1.3), k(tMoreCall + 1.5, 1560, 760, 1.6), k(tGigiCall + 1, 960, 420, 1.3),
+  k(tPit + 1, 960, 630, 1.2), k(or(endL.t0, D - 1.5), 960, 560, 1.05), k(D, 960, 540, 1.0));
+KEYS.sort((a, b) => a.t - b.t);
+for (let i = 1; i < KEYS.length; i++) if (KEYS[i].t <= KEYS[i - 1].t) KEYS[i].t = KEYS[i - 1].t + 0.05;
+
+// ------------------------------------------------------------------ the darkness at the end of the song (never full black)
+const dark = document.createElement('canvas'); dark.width = W; dark.height = H;
+const dctx = dark.getContext('2d');
+function darkness(g, t, cam, maisieWalt, porch) {
+  const d = 0.8 * ramp(t, gatherL.t0, 2.2) + 0.12 * ramp(t, tBlack - 0.2, 0.8);
+  const lift = curtain(t);
+  const a = d * (1 - lift);
+  if (a <= 0.01) return;
+  dctx.setTransform(1, 0, 0, 1, 0, 0); dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, W, H);
+  dctx.fillStyle = `rgba(4,3,8,${a})`; dctx.fillRect(0, 0, W, H);
+  dctx.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, r, k) => { if (k <= 0.01) return; const gr = dctx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${k})`); gr.addColorStop(0.6, `rgba(0,0,0,${k * 0.8})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); dctx.fillStyle = gr; dctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  const onMW = 1 - ramp(t, tPorchOn - 0.3, 1.6);
+  if (maisieWalt) hole(maisieWalt.x, maisieWalt.y, 330 * cam.z * 0.6, onMW);
+  const pk = 1 - 0.6 * ramp(t, tBlack, 0.8);
+  if (porch) hole(porch.x, porch.y, 150 * cam.z * 0.7, pk);
+  g.drawImage(dark, 0, 0);
+  if (porch) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, porch.x, porch.y, 120 * cam.z * 0.6, '255,200,110', 0.7 * pk * (1 - lift)); g.restore(); }
+}
+
+// ------------------------------------------------------------------ frame
+const ALL = ORDER;
+const WARM = Object.fromEntries(ALL.map((f) => [f, 1]));
+const PORCH = { x: windows.us.x + 118, y: windows.us.y + 4 };
+
+stage.onFrame((t) => {
+  const cam = boundCam(camAt(KEYS, t));
+  const wallGlow = 1;
+  ctx.save();
+  drawWall(ctx, { t, warm: WARM, glow: wallGlow, camera: wallCam(cam), billboard: 0 });
+  moreOnBillboard(ctx, t, cam);
+
+  // light on the wall: the windows pulse in a ring on "eight warm windows", flare as their word is sung, bloom when
+  // "the wall of the Earth glows"
+  ctx.save(); applyCam(ctx, cam, 1); ctx.globalCompositeOperation = 'lighter';
+  for (const f of ALL) {
+    const wn = windows[f], i = CHORUS.indexOf(f);
+    let a = 0.7 * pulse(t, tEight + i * 0.3, 1.2);
+    a = Math.max(a, 0.6 * wordAmt(f, t));
+    const l2 = ch2(f); if (l2) a = Math.max(a, pulse(t, l2.t0 + 1.2, 1.4));
+    a = Math.max(a, 0.9 * win(t, wallL.t0 - 0.2, gatherL.t0 + 0.5, 0.8, 1.5) * (0.75 + 0.25 * Math.sin(t * 3 + i)));
+    a = Math.max(a, 0.4 * focusAmt(f, t));
+    for (const o of oohs) a = Math.max(a, 0.6 * pulse(t, o.t0 + i * 0.08, Math.max(1, o.t1 - o.t0 + 0.6)));
+    if (a > 0.01) glow(ctx, wn.x, wn.y, 90 + 60 * a, '255,210,140', 0.6 * a);
+  }
+  // the porch light behind the Americans
+  const porchA = 0.5 + 0.5 * Math.max(focusAmt('us', t), win(t, tPorchSay - 0.5, tPorchSay + 3), win(t, gatherL.t0, callL.t0, 1, 0.5), pulse(t, lastThanks.t0, 3));
+  glow(ctx, PORCH.x, PORCH.y, 50 + 40 * porchA, '255,205,120', 0.5 * porchA);
+  ctx.restore();
+
+  // the shared light at the front of the stage
+  const shared = ramp(t, tShared - 0.5, 2);
+  const fl = toScreen(cam, 960, FRONT_Y, P);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(fl.x, fl.y); ctx.scale(1, 0.16);
+  glow(ctx, 0, 0, 1000 * cam.z, '255,214,150', 0.35 * shared); ctx.restore();
+  // per-family spots
+  for (const f of ALL) {
+    const a = Math.max(focusAmt(f, t), 0.8 * wordAmt(f, t) * (t < (c2a?.t0 ?? 1e9) ? 1 : 0.6));
+    const p = toScreen(cam, SLOT[f], FRONT_Y, P);
+    spotlight(ctx, p.x, p.y, 170 * Math.pow(cam.z, P), a);
+  }
+  // Brazil's wave pavement and the hill
+  { const p = toScreen(cam, SLOT.brazil, FRONT_Y + 8, P); wavePavement(ctx, p.x, p.y, 150 * Math.pow(cam.z, P), ramp(t, FOCUS.brazil, 0.8) * 0.95); }
+
+  // Gigi stands behind them, until she walks down in front
+  const G = gigiAt(t), gFront = gigiFront(t) > 0.35;
+  const gSing = 0.55 * stage.amp('company', t) + 0.3 * win(t, tLowerA, gatherL.t0 + 1, 0.5, 1);
+  const drawG = () => { if (!G.on) return; const p = toScreen(cam, G.x, G.y, P); drawGigi(ctx, { x: p.x, y: p.y, scale: G.s * Math.pow(cam.z, P), t, neck: G.neck, sing: gSing, lookX: G.look, facing: 1 }); };
+  if (!gFront) drawG();
+
+  // the families
+  const talk = stage.amp('company', t);
+  const order = PEOPLE.slice().sort((a, b) => a.row - b.row || a.fi - b.fi);
+  let mw = null; const mwPts = [];
+  for (const p of order) {
+    const S = personAt(p, t, cam); if (!S) continue;
+    const pose = poseOf(p, t, S.walking);
+    const facing = S.walking ? S.facing : (p.f === 'japan' ? (p.dx < 0 ? 1 : -1) : S.facing);
+    ctx.save(); ctx.globalAlpha = S.a;
+    drawWho(ctx, p.who, { x: S.x, y: S.y, scale: S.s, t: t + p.j * 0.7 + p.fi, talk: S.walking ? 0 : talk, pose, facing });
+    ctx.restore();
+    if (p.who === 'maisie' || p.who === 'walt') mwPts.push({ x: S.x, y: S.y - heightOf(p.who) * S.s * 0.55 });
+  }
+  if (mwPts.length) mw = { x: mwPts.reduce((a, b) => a + b.x, 0) / mwPts.length, y: mwPts.reduce((a, b) => a + b.y, 0) / mwPts.length };
+  // the gold-veined bowl between Fumiko and Hana
+  { const a = personAt({ ...PEOPLE.find((q) => q.who === 'fumiko') }, t, cam), b = personAt({ ...PEOPLE.find((q) => q.who === 'hana') }, t, cam);
+    if (a && b && !a.walking && !b.walking) bowl(ctx, (a.x + b.x) / 2, (a.y + b.y) / 2 - 150 * a.s, a.s * 1.25, t); }
+  // the first drops of rain on Peru
+  { const p0 = toScreen(cam, SLOT.peru - 120, 560, P), p1 = toScreen(cam, SLOT.peru + 120, FRONT_Y, P);
+    rain(ctx, p0.x, p1.x, p0.y, p1.y, t, Math.max(win(t, tRain - 0.3, FOCUS.korea + 1, 0.5, 2), 0.35 * ramp(t, tRain, 1) * (1 - ramp(t, gatherL.t0, 1)))); }
+  if (gFront) drawG();
+
+  // the words: first chorus, each rises over its family; second chorus, each flies home to its window
+  for (const f of ALL) {
+    const slot = toScreen(cam, SLOT[f], BACK_Y - 290, P), z = Math.pow(cam.z, P);
+    const l1 = ch1(f), l2 = ch2(f);
+    if (l1) { const a = win(t, l1.t0 - 0.1, l1.t1 + 1.4, 0.25, 0.8); drawWord(ctx, f, slot.x, slot.y - 30 * ramp(t, l1.t0, 1.5) * z, 48 * z, a, t); }
+    if (l2) {
+      const u = clamp((t - l2.t0) / 1.6), a = win(t, l2.t0 - 0.1, l2.t0 + 1.8, 0.2, 0.4);
+      const wp = toScreen(cam, windows[f].x, windows[f].y, 1), e = easeIO(u);
+      const x = lerp(slot.x, wp.x, e), y = lerp(slot.y, wp.y, e) - Math.sin(Math.PI * e) * 120 * z;
+      if (a > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 1; i <= 6; i++) { const ee = easeIO(clamp(u - i * 0.04)); glow(ctx, lerp(slot.x, wp.x, ee), lerp(slot.y, wp.y, ee) - Math.sin(Math.PI * ee) * 120 * z, 26 * z, '255,210,130', 0.25 * a); } ctx.restore(); }
+      drawWord(ctx, f, x, y, 46 * z * (1 - 0.45 * e), a, t);
+    }
+  }
+  // the outro: all eight words together over the stage
+  for (const l of outro) {
+    if (!/We say thank you/i.test(l.text)) continue;
+    const a = win(t, l.t0 - 0.1, l.t1 + 1, 0.3, 0.8) * (1 - ramp(t, gatherL.t0, 1));
+    if (a <= 0.01) continue;
+    ALL.forEach((f, i) => { const p = toScreen(cam, SLOT[f], BACK_Y - 300 - (i % 2) * 40, P); drawWord(ctx, f, p.x, p.y + Math.sin(t * 2 + i) * 6, 36 * Math.pow(cam.z, P), a, t); });
+  }
+  confetti(ctx, t, Math.max(win(t, outro[0]?.t0 ?? 137, lastThanks.t0, 0.6, 1.5) * 0.6, curtain(t)));
+
+  // all the light gathers on Maisie and Grandpa Walt; the porch light stays on a moment after everything else
+  const porchScr = (() => { const p = toScreen(cam, PORCH.x, PORCH.y, 1); return p; })();
+  darkness(ctx, t, cam, mw, porchScr);
+  // the "Thank you" at the end of the song: a soft spot on Maisie and Walt even before the blackout
+  if (mw) { const a = win(t, lastThanks.t0 - 0.2, gatherL.t0 + 1, 0.5, 1); if (a > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, mw.x, mw.y, 260 * cam.z, '255,215,150', 0.35 * a); ctx.restore(); } }
+
+  // curtain call: MORE in plain clothes; the conductor and the orchestra stand in the pit
+  if (t >= callL.t0 - 1) moreAtCall(ctx, t, cam);
+  orchestra(ctx, cam, t, ramp(t, tPit, 1.2));
+  ctx.restore();
+});
+</script>
+</body>
+</html>
