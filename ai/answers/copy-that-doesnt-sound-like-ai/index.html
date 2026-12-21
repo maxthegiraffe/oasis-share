@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to get Claude to write copy that doesn&#x27;t sound like AI</title>
+<meta name="description" content="Show, don&#x27;t describe. Give Claude your real writing, a list of words you never use and a short brief. Then edit its first draft and feed your edits back.">
+<link rel="canonical" href="https://grateful.gg/ai/answers/copy-that-doesnt-sound-like-ai/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to get Claude to write copy that doesn&#x27;t sound like AI">
+<meta property="og:description" content="Show, don&#x27;t describe. Give Claude your real writing, a list of words you never use and a short brief. Then edit its first draft and feed your edits back.">
+<meta property="og:url" content="https://grateful.gg/ai/answers/copy-that-doesnt-sound-like-ai/">
+<meta property="og:image" content="https://grateful.gg/ai/answers/copy-that-doesnt-sound-like-ai/cover-6885c1c1.jpg">
+<meta property="og:image:secure_url" content="https://grateful.gg/ai/answers/copy-that-doesnt-sound-like-ai/cover-6885c1c1.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1080">
+<meta property="og:image:height" content="1080">
+<meta property="og:image:alt" content="How do I get Claude to write copy that doesn&#x27;t sound like AI?">
+<meta name="gg:image:wide" content="https://grateful.gg/ai/answers/copy-that-doesnt-sound-like-ai/wide-968d1c3d.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://grateful.gg/ai/answers/copy-that-doesnt-sound-like-ai/cover-6885c1c1.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#141414;--ink2:#3a342c;--gold:#d8b46a;--hair:rgba(23,20,18,.16);--paper:#fff8ee}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:Jost,system-ui,sans-serif;color:var(--ink);font-size:18px;line-height:1.6;
+ background:linear-gradient(180deg,#fff8ee 0%,#fbf0da 40%,#f4e3ba 100%);background-attachment:fixed;min-height:100svh;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.bar{max-width:780px;margin:0 auto;padding:14px 20px;display:flex;align-items:center}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:500;font-size:16px}
+.brand i{width:22px;height:22px;border-radius:50%;border:2px solid var(--gold);box-shadow:inset 0 0 0 4px #fff8ee,inset 0 0 0 11px var(--gold)}
+.wrap{max-width:780px;margin:0 auto;padding:0 20px}
+.hero{padding:clamp(8px,3svh,40px) 0 clamp(20px,4svh,44px)}
+.eyebrow{font-size:15px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:#5c4a24;margin:0}
+h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:clamp(32px,5.4svh,54px);line-height:1.06;margin:.25em 0 .4em;letter-spacing:-.005em}
+.short{font-size:clamp(17px,2.45svh,20px);line-height:1.5;margin:0 0 clamp(16px,2.6svh,26px);padding-left:14px;border-left:3px solid var(--gold)}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 20px;font:500 15px/1.2 Jost,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border-radius:2px}
+.btn.primary{background:var(--ink);color:var(--gold)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--hair)}
+.on-dark .btn.primary{background:var(--gold);color:var(--ink)}
+.on-dark .btn.ghost{background:transparent;color:#fff8ee;border-color:rgba(255,248,238,.4)}
+article{padding-bottom:8px}
+article h2,.more h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:clamp(28px,4vw,34px);line-height:1.15;margin:1.4em 0 .35em}
+article p,article li{max-width:68ch}
+article ul{padding-left:1.15em}
+article li{margin:.35em 0}
+.tbl{overflow-x:auto;margin:1em 0;border:1px solid var(--hair);background:rgba(255,255,255,.55)}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:11px 12px;border-bottom:1px solid var(--hair)}
+thead th{font-weight:600;background:rgba(216,180,106,.18)}
+tbody th{font-weight:600}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em;background:rgba(20,20,20,.07);padding:.1em .35em;border-radius:3px;overflow-wrap:anywhere}
+.more h3{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;margin:1.6em 0 .3em}
+.checked{font-size:16px;color:var(--ink2);margin-top:2.2em;padding-top:1em;border-top:1px solid var(--hair)}
+.checked ul{padding-left:1.15em;margin:.4em 0 0}
+.more ul{list-style:none;padding:0;margin:0}
+.more li{border-top:1px solid var(--hair)}
+.more li:last-child{border-bottom:1px solid var(--hair)}
+.more a{display:block;padding:14px 0;text-decoration:none;font-size:19px;font-weight:500}
+.more a span{display:block;font-size:16px;font-weight:400;color:var(--ink2);margin-top:2px}
+.more a:hover{text-decoration:underline}
+.about{margin:48px 0 0;background:var(--ink);color:#fff8ee;padding:32px 24px;border-radius:2px}
+.about h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:34px;line-height:1.1;margin:0 0 .3em}
+.about p{margin:0 0 20px;font-size:18px}
+footer{max-width:780px;margin:0 auto;padding:22px 20px 40px;font-size:16px;color:var(--ink2)}
+@media (max-width:560px){
+ .cta{flex-direction:column}
+ .btn{width:100%;min-height:48px;padding:0 12px;font-size:14px;letter-spacing:.04em;white-space:nowrap}
+}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I get Claude to write copy that doesn't sound like AI?", "acceptedAnswer": {"@type": "Answer", "text": "Show it, don't describe it. Give Claude real examples of your writing, a list of words and habits you never use, and a clear brief on who it's for and what it should do. Then edit the draft and tell Claude what you changed and why. Save those notes in its instructions so every draft starts closer to you."}}]}, {"@type": "Article", "headline": "How do I get Claude to write copy that doesn't sound like AI?", "description": "Show, don't describe. Give Claude your real writing, a list of words you never use and a short brief. Then edit its first draft and feed your edits back.", "datePublished": "2026-12-21", "dateModified": "2026-12-21", "author": {"@type": "Organization", "name": "AI School by Grateful Giraffes", "url": "https://app.grateful.gg/ai"}, "publisher": {"@type": "Organization", "name": "AI School by Grateful Giraffes", "url": "https://app.grateful.gg/ai"}, "mainEntityOfPage": "https://grateful.gg/ai/answers/copy-that-doesnt-sound-like-ai/", "image": "https://grateful.gg/ai/answers/copy-that-doesnt-sound-like-ai/cover-6885c1c1.jpg"}]}</script>
+</head>
+<body>
+<header class="bar"><a class="brand" href="https://app.grateful.gg/ai"><i aria-hidden="true"></i>AI School</a></header>
+<main class="wrap">
+<section class="hero">
+<p class="eyebrow">Asked on our live Claude Code calls</p>
+<h1>How do I get Claude to write copy that doesn&#x27;t sound like AI?</h1>
+<p class="short">Show it, don't describe it. Give Claude real examples of your writing, a list of words and habits you never use, and a clear brief on who it's for and what it should do. Then edit the draft and tell Claude what you changed and why. Save those notes in its instructions so every draft starts closer to you.</p>
+<div class="cta"><a class="btn primary" href="tel:+15164197249"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><span>10 minute consultation with Gigi</span></a><a class="btn ghost" href="https://app.grateful.gg/ai#options">See the bootcamps</a></div>
+</section>
+<article>
+<h2>What makes copy sound like AI</h2>
+<ul><li>Grand openings and big empty words.</li><li>Everything in threes, every sentence the same length.</li><li>Claims with no specifics: "seamless," "game-changing," "unlock."</li><li>Dramatic punctuation everywhere.</li></ul>
+<h2>A prompt that works</h2>
+<p>"Here are five things I wrote that sound like me. Write a short email to past clients about our new workshop. Plain words, short sentences, one specific detail per paragraph. Don't use these words: [your list]. Cut anything I wouldn't say out loud."</p>
+<h2>Edit, then teach</h2>
+<p>Change the draft until it's yours. Then paste both versions back and ask: "What did I change, and what rule should you follow next time?" Save the rules.</p>
+<h2>Specifics beat style</h2>
+<p>The fastest way to sound human is to include something only you know: a customer's words, a number from your business, a moment from last week. Give Claude those details and the voice follows.</p>
+<div class="checked">Last reviewed on December 21, 2026.</div>
+</article>
+<section class="more"><h2>More questions</h2><ul><li><a href="/ai/answers/claude-social-media-content/">Can Claude create my social media content?</a></li><li><a href="/ai/answers/claude-build-website/">Can Claude Code build my website or landing page?</a></li><li><a href="/ai/answers/claude-videos-and-images/">Can Claude make videos and images for my business?</a></li><li><a href="/ai/answers/claude-meta-ads/">Can Claude Code help run my Meta ads?</a></li></ul></section>
+<section class="about"><h2>Claude Code for Entrepreneurs</h2><p>Build your own team of AI agents, at home with Gigi or in Venice with Benza.</p><div class="cta on-dark"><a class="btn primary" href="tel:+15164197249"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><span>10 minute consultation with Gigi</span></a><a class="btn ghost" href="https://app.grateful.gg/ai#options">See the bootcamps</a></div></section>
+</main>
+<footer>AI School by Grateful Giraffes · <a href="https://app.grateful.gg/ai">app.grateful.gg/ai</a> · <a href="/ai/answers/">All questions</a></footer>
+</body>
+</html>

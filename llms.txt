@@ -18,8 +18,68 @@
 ## AI School answers
 
 - [Claude Code questions, answered](https://grateful.gg/ai/answers/): questions business owners asked on AI School's live Claude Code calls, answered in plain English and checked against Anthropic's own pages.
-- [Is my business data safe with Claude?](https://grateful.gg/ai/answers/claude-business-data-privacy/): On Claude's personal plans you choose whether your chats help train Claude. Team, Enterprise and the API don't train on your content by default. What Claude Code can see, and good habits.
-- [How much does Claude Code cost a month?](https://grateful.gg/ai/answers/claude-code-cost/): Claude Code comes with Claude's paid plans. Pro is $20 a month, Max $100 and Ultra $200. What each plan is for, what else a small business pays for, and how to pick.
+
+### Getting started
+
+- [Do I need to know how to code to use Claude Code?](https://grateful.gg/ai/answers/do-i-need-to-code/): No. You talk to Claude Code in plain English and it writes the code. What you need is a clear idea of the result, a little patience and the habit of checking its work.
+- [What do I need to install to start using Claude Code?](https://grateful.gg/ai/answers/install-claude-code/): A paid Claude plan and one installer. The Claude desktop app is the easiest start; the terminal installer is one line. Git and GitHub are useful later, not on day one.
 - [Do I need a Mac to use Claude Code?](https://grateful.gg/ai/answers/claude-code-mac-or-pc/): No. Claude Code runs on Mac, Windows and Linux, in a web browser, and from the Claude app on your phone. What your computer needs, and when an always-on computer helps.
+- [What is the terminal, and do I have to use it for Claude Code?](https://grateful.gg/ai/answers/terminal-for-beginners/): The terminal is a window where you type commands instead of clicking. Claude Code runs there, but you can also use it in the Claude desktop app, a code editor or the web.
 - [Claude Code, Cowork or the Claude chat: which should I use?](https://grateful.gg/ai/answers/claude-code-vs-cowork/): The chat answers, Cowork does knowledge work across your files, and Claude Code builds and runs things for you. Which one fits a small business, in plain words.
+- [Claude or ChatGPT: which is better for a small business?](https://grateful.gg/ai/answers/claude-vs-chatgpt/): Both are excellent. Choose by the work. For agents that run parts of your business from a folder you own, Claude Code is the tool we teach. Many owners use both.
+- [What is GitHub, and why would a business owner need it?](https://grateful.gg/ai/answers/github-for-business-owners/): GitHub stores your Claude Code folder online with a history of every change. It's your backup, your undo button and the bridge to Claude Code in the cloud.
+
+### Costs and plans
+
+- [How much does Claude Code cost a month?](https://grateful.gg/ai/answers/claude-code-cost/): Claude Code comes with Claude's paid plans. Pro is $20 a month, Max $100 and Ultra $200. What each plan is for, what else a small business pays for, and how to pick.
+- [Why do I keep hitting Claude's usage limit?](https://grateful.gg/ai/answers/claude-usage-limits/): Claude's paid plans have a limit that resets every five hours plus a weekly limit, shared across the apps and Claude Code. How to use less, and when to upgrade.
+- [Is Claude Code worth it for a small business?](https://grateful.gg/ai/answers/claude-code-roi/): Measure it in hours and in revenue. Time a task before and after, and track the leads and sales that stop slipping through the cracks.
+- [What if Claude raises its prices or I want to switch?](https://grateful.gg/ai/answers/claude-lock-in/): Keep your business in plain files you own: instructions, notes, skills and data. Then a price change or a better tool means a move, not a rebuild.
+
+### Agents and automation
+
 - [What is an AI agent, and where does it actually live?](https://grateful.gg/ai/answers/what-is-an-ai-agent/): An AI agent is an AI model with a goal, tools and permission to act. In Claude Code it lives in a folder: instructions in plain text, the apps it connects to, and a schedule.
+- [How do I get Claude to remember my business?](https://grateful.gg/ai/answers/claude-remember-my-business/): Give Claude Code a folder with a CLAUDE.md file about your business. It reads the file at the start of every session, and its own memory notes grow from your corrections.
+- [What should I tell Claude so it understands my business?](https://grateful.gg/ai/answers/what-to-tell-claude-about-your-business/): Who you serve, what you sell, how you sound, your tools and your rules. A one-page brief Claude reads every session beats a hundred long prompts.
+- [What are Claude skills, and should I build my own?](https://grateful.gg/ai/answers/what-are-claude-skills/): A skill is a folder with a SKILL.md file of instructions Claude follows for one job. Build your own for the tasks you repeat, and borrow others' as a starting point.
+- [How do I make Claude Code run on a schedule?](https://grateful.gg/ai/answers/claude-agents-on-a-schedule/): Use scheduled tasks. Cloud tasks run on Anthropic's servers even when your computer is off; desktop tasks run on your machine while the app is open.
+- [Can I run Claude Code in the cloud, away from my computer?](https://grateful.gg/ai/answers/claude-code-in-the-cloud/): Yes. Claude Code on the web runs sessions on Anthropic's cloud, and they keep going after you close your laptop. You can follow along from the Claude phone app.
+- [Why does Claude Code keep asking me for permission?](https://grateful.gg/ai/answers/claude-code-permissions/): Permission modes decide how much Claude Code asks before it acts. Manual asks before most steps, auto mode works on its own with a safety check, and plan mode proposes first.
+- [Can Claude Code be my executive assistant?](https://grateful.gg/ai/answers/claude-executive-assistant/): Yes, with the right connections. Claude Code can brief you each morning, draft replies, track follow-ups and prep your meetings, while you approve anything that goes out.
+- [Can Claude turn my meeting recordings into notes and follow-ups?](https://grateful.gg/ai/answers/claude-meeting-notes/): Yes. Give Claude a transcript and it writes the summary, decisions, action items and follow-up emails, and files them where your team will find them.
+- [Do I need Obsidian to use Claude Code?](https://grateful.gg/ai/answers/obsidian-and-claude-code/): No. Obsidian is a notes app that stores plain text files, which Claude Code reads well. It's a nice window into your notes, not a requirement.
+
+### Connecting your tools
+
+- [What is MCP, and what is a Claude connector?](https://grateful.gg/ai/answers/what-is-mcp/): MCP is an open standard that lets AI apps connect to other software. A connector built on it lets Claude read and act in Gmail, your calendar, your CRM and more.
+- [Does Claude work with Gmail, Outlook and my calendar?](https://grateful.gg/ai/answers/claude-gmail-outlook-calendar/): Yes. Claude connects to Gmail and Google Calendar, and its Microsoft 365 connection covers Outlook, OneDrive, SharePoint and Teams. Here's what each can do.
+- [Can Claude answer my emails and DMs for me?](https://grateful.gg/ai/answers/claude-answer-emails-dms/): Claude can draft replies to your emails and messages in your voice and flag what needs you. The safe setup: it drafts, you approve, and it sends only what you've cleared.
+- [Which CRM works best with Claude?](https://grateful.gg/ai/answers/best-crm-for-claude/): The best CRM for Claude is one it can connect to: a connector, an MCP server or a solid API. Many small businesses do well with a simple sheet Claude keeps for them.
+- [Can Claude help with my spreadsheets, finances and KPIs?](https://grateful.gg/ai/answers/claude-excel-finances/): Yes. Claude works inside Excel on paid plans, and Claude Code can gather numbers from your tools into a weekly KPI report. You check the figures that matter.
+
+### Marketing and content
+
+- [Can Claude create my social media content?](https://grateful.gg/ai/answers/claude-social-media-content/): Yes. Claude can plan your posts, write captions in your voice, turn one idea into posts for every platform and queue them through a connected scheduling tool.
+- [How do I get Claude to write copy that doesn't sound like AI?](https://grateful.gg/ai/answers/copy-that-doesnt-sound-like-ai/): Show, don't describe. Give Claude your real writing, a list of words you never use and a short brief. Then edit its first draft and feed your edits back.
+- [Can Claude Code build my website or landing page?](https://grateful.gg/ai/answers/claude-build-website/): Yes. Claude Code builds pages from a plain-English description. You'll need a domain name, and simple hosting can be free. Here's what to expect.
+- [Can Claude make videos and images for my business?](https://grateful.gg/ai/answers/claude-videos-and-images/): Claude Code plans, scripts and edits around your media, and connects to image and video generation tools. Those tools charge for what they make.
+- [Can Claude Code help run my Meta ads?](https://grateful.gg/ai/answers/claude-meta-ads/): Yes, as your analyst and copywriter. Claude can read your ad results, find what's wasting budget, write new ads and propose changes, while you approve any spend.
+- [Can Claude research my competitors and social media for me?](https://grateful.gg/ai/answers/claude-competitor-research/): Yes, within each site's rules. Claude can search the web, read public pages, browse with you in Chrome, and summarize what competitors offer and post.
+
+### For your kind of business
+
+- [Does Claude Code work for a service business?](https://grateful.gg/ai/answers/claude-code-service-business/): Yes. Coaches, agencies, studios and consultants can use Claude Code for inquiries, follow-ups, proposals, onboarding and client reports, not just content or products.
+- [How can a real estate business use Claude Code?](https://grateful.gg/ai/answers/claude-code-real-estate/): Listing descriptions, lead follow-up, guest and tenant messages, market research and monthly reports. How agents, hosts and property managers can put Claude Code to work.
+- [Can a nonprofit use Claude Code?](https://grateful.gg/ai/answers/claude-code-nonprofit/): Yes. Nonprofits can use Claude Code for donor thank-yous, grant drafts, volunteer scheduling, impact reports and working with a donor CRM, on a small budget.
+- [Is Claude Code useful if I don't have a business yet?](https://grateful.gg/ai/answers/claude-code-without-a-business/): Yes. Before you have customers, Claude Code can research your market, test your idea, draft your offer and build a first page, so you learn fast and cheaply.
+
+### Safety and trust
+
+- [Is my business data safe with Claude?](https://grateful.gg/ai/answers/claude-business-data-privacy/): On Claude's personal plans you choose whether your chats help train Claude. Team, Enterprise and the API don't train on your content by default. What Claude Code can see, and good habits.
+- [How do I keep AI agents from making mistakes?](https://grateful.gg/ai/answers/keep-ai-agents-from-mistakes/): Agents draft, people decide. Clear instructions, checks against real data, approval for anything that sends, pays or deletes, and spot checks as trust grows.
+- [Should I run AI on my own computer for privacy?](https://grateful.gg/ai/answers/local-ai-vs-claude/): Local models keep data on your machine but are usually less capable. For most small businesses, Claude with the right privacy settings is the better balance.
+
+### Learning Claude Code
+
+- [What's the fastest way to learn Claude Code as a business owner?](https://grateful.gg/ai/answers/learn-claude-code-fast/): Learn by building one real thing for your own business, with someone to ask when you get stuck. Free docs, self-paced courses and live bootcamps compared.
+- [How should I prompt Claude to help with my business?](https://grateful.gg/ai/answers/how-to-prompt-claude-for-business/): Give context, the goal, the limits and an example, then ask Claude to ask you questions first. Better still, save your context once so you stop repeating it.
