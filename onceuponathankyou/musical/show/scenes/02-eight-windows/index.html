@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 2. Eight windows</title>
+</head>
+<body>
+<script type="module">
+// Scene 2. Eight windows. MORE steps out of his billboard and, family by family, snaps each thank-you word off
+// mid-syllable: each window turns cold blue. Opens and closes on the whole wall of eight windows.
+// Everything is a pure function of t; every story moment is found by its words in cues/02.json.
+import { createStage } from '../../shared/stage.js';
+import { drawMore } from '../../shared/more.js';
+import { drawWall, windowShot, windowCamera as windowCameraOf, windows as WN } from '../../shared/wall.js';
+import { drawRoom, drawFront, ROOM, coldWash } from '../../shared/interiors.js';
+import { W, H, TAU, clamp, lerp, ease, ramp, bump, hash, noise, track, sortKeys, wordTime, wallXform, headOf,
+  windowFolk, glow, sparks, device, person, CHORUS_ORDER, FAMILY } from '../../shared/scenekit.js';
+
+const stage = await createStage({ scene: 2, canvas: true });
+const { ctx } = stage;
+const D = stage.duration;
+const L = (q, who) => stage.findLine(q, who);
+const at = (l, d) => (l ? l.t0 : d);
+const end = (l, d) => (l ? l.t1 : d);
+const wt = (l, p, d) => (l ? wordTime(l, p) : d);
+const song = stage.cues.song || { t0: 22.9, t1: 243 };
+const WIDE = { x: 960, y: 540, zoom: 1 };
+
+// ------------------------------------------------------------------ story moments, found by their words
+const nTitle = L('Scene two');
+const nFlick = L('cold blue light flickers');
+const nBill = L('billboard blinks on');
+const tBill = wt(nBill, 'billboard blinks', 15), tStep = wt(nBill, 'steps out', 18.5);
+const V = {
+  good: L('Good evening, Earth', 'more'), noon: L('noon in New York', 'more'), eight: L('Eight little windows, eight families', 'more'),
+  almost: L('almost the whole', 'more'), live: L('almost is where I live', 'more'),
+  c1: L('lamps in the night', 'company'), c2: L('heat and the light', 'company'), c3: L('all that they need', 'company'),
+  need: L("talk about need", 'more'),
+};
+const B = { b1: L('all glowing so bright', 'more'), b2: L('Not one of them grateful', 'more'), b3: L("what's need", 'more'), b4: L('ceiling is MORE', 'more') };
+const weSay = L(/^We say\.\.\.$/, 'company');
+const R = { r1: L('Each family slips'), r2: L('Dry fields'), r3: L('More snaps his fingers'), r4: L('tries to begin the chorus'), r5: L('bows to no one') };
+
+const CUTQ = { us: 'thank y', brazil: 'Obriga', oman: 'Shuk', japan: 'Ariga', peru: 'Muchas gra', korea: 'Kamsaham', france: 'Merci beau', israel: 'Toda ra' };
+const SEG = {};
+{
+  let prevEnd = end(V.need, 68.3) + 0.1;
+  for (const [i, f] of CHORUS_ORDER.entries()) {
+    const cut = L(CUTQ[f], 'company');
+    const snap = end(cut, prevEnd + 20);
+    const in0 = prevEnd, out0 = at(cut, snap - 1) - 1.1;
+    const lines = stage.lines.filter((l) => l.t0 >= in0 - 1 && l.t0 < at(cut, snap) && l.kind !== 'narration');
+    SEG[f] = { i, fam: f, cut, snap, in0, out0, lines, more: lines.filter((l) => l.who === 'more') };
+    prevEnd = snap + 0.6;
+  }
+}
+const IN_D = 1.6, OUT_D = 1.2;
+const snapT = (f) => SEG[f].snap;
+const kOf = (f, t) => { const s = SEG[f]; return clamp((t - s.in0) / IN_D) * (1 - clamp((t - s.out0) / OUT_D)); };
+function activeFam(t) {
+  for (const f of CHORUS_ORDER) { const s = SEG[f]; if (t >= s.in0 && t < s.out0 + OUT_D) return f; }
+  return null;
+}
+const lastSnap = snapT('israel');
+
+// ------------------------------------------------------------------ the wall camera (when not inside a window)
+const wn = WN;
+const flickT = (i) => nFlick ? lerp(wordTime(nFlick, 'One by one'), wordTime(nFlick, 'television') + 0.6, i / 7) : 4 + i;
+const FLICK_ORDER = ['us', 'brazil', 'oman', 'japan', 'peru', 'korea', 'france', 'israel'];
+const tourKeys = (line, pairs, z = 2.6) => line ? pairs.map(([p, f]) => ({ t: wordTime(line, p) - 0.3, x: wn[f].x, y: wn[f].y - 10, zoom: z, d: 1.4 })) : [];
+const wallKeys = sortKeys([
+  { t: 0, ...WIDE },
+  nFlick && { t: wordTime(nFlick, 'One by one') - 0.4, x: 560, y: 640, zoom: 1.7, d: 2.4 },
+  nFlick && { t: wordTime(nFlick, 'a laptop') - 0.3, x: 1300, y: 600, zoom: 1.8, d: 2.2 },
+  nFlick && { t: wordTime(nFlick, 'television') - 0.2, x: 1100, y: 420, zoom: 1.6, d: 2.2 },
+  { t: tBill - 0.6, x: 1272, y: 200, zoom: 3.0, d: 2.2 },
+  { t: tStep + 0.4, x: 1272, y: 190, zoom: 4.2, d: 2.6 },
+  { t: song.t0 + 2, x: 1180, y: 300, zoom: 2.0, d: 4 },
+  { t: song.t0 + 7.5, x: 1272, y: 210, zoom: 3.2, d: 3.5 },
+  { t: at(V.good, 35.4), x: 1272, y: 196, zoom: 4.4, d: 1.8 },
+  V.noon && { t: wordTime(V.noon, 'New York') - 0.3, x: wn.us.x, y: wn.us.y - 30, zoom: 2.6, d: 1.4 },
+  V.noon && { t: wordTime(V.noon, 'Seoul') - 0.4, x: wn.korea.x, y: wn.korea.y - 30, zoom: 2.6, d: 1.3 },
+  { t: at(V.eight, 42.6) + 0.2, x: 960, y: 520, zoom: 1.04, d: 1.8 },
+  { t: at(V.almost, 45.8), x: 1600, y: 600, zoom: 1.7, d: 1.6 },
+  { t: at(V.live, 50), x: 1650, y: 600, zoom: 2.3, d: 1.6 },
+  { t: at(V.c1, 54) - 0.2, ...WIDE, d: 1.8 },
+  { t: at(V.c2, 56.5), x: 880, y: 500, zoom: 1.2, d: 3 },
+  { t: at(V.c3, 61.2), x: 1040, y: 560, zoom: 1.12, d: 2.6 },
+  { t: at(V.need, 64.2) + 0.2, x: 1650, y: 600, zoom: 2.3, d: 1.2 },
+  { t: end(V.need, 68.3) - 0.5, ...WIDE, d: 1.1 },
+  // after the last snap: the bridge
+  { t: lastSnap + 0.4, ...WIDE, d: 1.2 },
+  B.b1 && { t: at(B.b1) - 0.1, x: 960, y: 500, zoom: 1.18, d: 0.7 },
+  B.b1 && { t: at(B.b1) + 1.4, x: 960, y: 540, zoom: 1.02, d: 1.2 },
+  B.b2 && { t: at(B.b2), x: 960, y: 640, zoom: 1.6, d: 0.9 },
+  B.b2 && { t: wordTime(B.b2, 'Not tonight'), x: 960, y: 600, zoom: 1.25, d: 1.2 },
+  B.b3 && { t: at(B.b3), x: 960, y: 660, zoom: 1.3, d: 1.0 },
+  B.b4 && { t: at(B.b4), x: 960, y: 420, zoom: 1.0, d: 1.2 },
+  B.b4 && { t: wordTime(B.b4, 'MORE') - 0.2, x: 960, y: 470, zoom: 1.3, d: 0.7 },
+  B.b4 && { t: end(B.b4) + 0.3, ...WIDE, d: 2 },
+  { t: end(B.b4, 228) + 3, x: 1120, y: 520, zoom: 1.18, d: 3 },
+  { t: end(B.b4, 228) + 6.5, x: 820, y: 520, zoom: 1.18, d: 3 },
+  { t: at(weSay, 237) - 0.6, ...WIDE, d: 1.6 },
+  { t: end(weSay, 238) + 2.5, x: 960, y: 470, zoom: 1.12, d: 3 },
+  ...tourKeys(R.r1, [['farmhouse chair', 'us'], ['birthday phone', 'brazil'], ['mountain village', 'oman'], ['pianist', 'japan']]),
+  ...tourKeys(R.r2, [['Dry fields', 'peru'], ['ski trip', 'korea'], ['bored children', 'france'], ['Shabbat', 'israel']]),
+  R.r3 && { t: at(R.r3) - 0.3, x: 1250, y: 600, zoom: 1.35, d: 1.8 },
+  R.r3 && { t: wordTime(R.r3, 'Eight cold') - 0.3, ...WIDE, d: 1.8 },
+  R.r4 && { t: at(R.r4), x: 960, y: 500, zoom: 1.12, d: 2 },
+  R.r4 && { t: wordTime(R.r4, 'lets it fall'), x: 960, y: 560, zoom: 1.06, d: 2 },
+  R.r5 && { t: at(R.r5) - 0.2, x: 1200, y: 420, zoom: 1.25, d: 1.4 },
+  { t: D - 1.6, ...WIDE, d: 2.2 },
+]);
+const edges = (t) => (1 - ramp(t, D - 3, 2.6)) * ramp(t, 0.2, 3);
+function wallCam(t) {
+  const c = track(wallKeys, t);
+  // near a window flight the camera must be exactly WIDE (windowShot k=0 is the whole wall)
+  let k = edges(t);
+  for (const f of CHORUS_ORDER) { const s = SEG[f]; if (t > s.in0 - 1.2 && t < s.out0 + OUT_D + 1.2) k = 0; }
+  return { x: c.x + 7 * Math.sin(t * 0.23) * k, y: c.y + 5 * Math.sin(t * 0.17 + 1) * k, zoom: c.zoom * (1 + 0.012 * Math.sin(t * 0.31) * k) };
+}
+
+// ------------------------------------------------------------------ wall state
+function warmAt(t) { const w = {}; for (const f of CHORUS_ORDER) w[f] = t >= snapT(f) ? 0 : 1; return w; }
+function billboardAt(t) {
+  const on = ramp(t, tBill, 0.5);
+  const fl = t > tBill && t < tBill + 1.6 ? (noise(t * 14) > 0.45 ? 1 : 0.15) : 1;
+  const out = R.r5 ? ramp(t, wordTime(R.r5, 'billboard') + 0.6, 1.2) : 0;
+  return 0.12 + on * fl * (0.85 - 0.3 * out);
+}
+
+// ------------------------------------------------------------------ MORE on the wall (wall coordinates)
+// Places he occupies; between places he glitches (a teleport through the screens).
+const SPOT_BB = { x: 1272, y: 232, s: 0.16, f: 1 };
+const SPOT_FRONT = { x: 1650, y: 905, s: 0.8, f: -1 };
+const SPOT_CENTER = { x: 960, y: 905, s: 0.95, f: 1 };
+const nearWin = (f) => ({ x: wn[f].x + (wn[f].x > 960 ? -wn[f].w * 1.0 : wn[f].w * 1.0), y: wn[f].y + wn[f].h / 2 + 4, s: 0.14, f: wn[f].x > 960 ? 1 : -1 });
+const placeKeys = [
+  { t: tStep, ...SPOT_BB },
+  { t: at(V.eight, 42.6) - 0.2, ...SPOT_FRONT },
+  ...CHORUS_ORDER.map((f) => ({ t: at(SEG[f].cut, snapT(f) - 0.6) - 0.5, ...nearWin(f) })),
+  { t: at(B.b1, lastSnap + 2) - 0.6, ...SPOT_CENTER },
+  { t: end(B.b4, 228) + 1.5, ...SPOT_FRONT },
+  R.r5 && { t: wordTime(R.r5, 'steps back') - 0.2, ...SPOT_BB },
+].filter(Boolean);
+const GL = 0.45; // half-length of a glitch teleport
+function moreOnWall(t) {
+  if (t < tStep - 0.2) return null;
+  let p = placeKeys[0], idx = 0;
+  for (let i = 0; i < placeKeys.length; i++) if (t >= placeKeys[i].t) { p = placeKeys[i]; idx = i; }
+  let glitch = 0;
+  for (const k of placeKeys) glitch = Math.max(glitch, 1 - clamp(Math.abs(t - k.t) / GL));
+  // stepping out of the billboard: he grows out of the screen
+  let s = p.s, y = p.y, alpha = 1;
+  if (idx === 0) { const e = ease(ramp(t, tStep - 0.2, 1.4)); s = lerp(0.03, p.s, e); y = lerp(196, p.y, e); glitch = Math.max(glitch, 1 - e * 0.8); }
+  // stepping back into it at the very end
+  if (R.r5 && idx === placeKeys.length - 1) { const e = ease(ramp(t, wordTime(R.r5, 'billboard') + 0.2, 1.3)); s = lerp(p.s, 0.03, e); y = lerp(p.y, 196, e); alpha = 1 - ramp(t, wordTime(R.r5, 'billboard') + 1.2, 0.4); glitch = Math.max(glitch, e); }
+  // bowing to no one, before he goes
+  const bow = R.r5 ? bump(t, wordTime(R.r5, 'bows'), wordTime(R.r5, 'steps back') - 0.3, 0.4) : 0;
+  return { x: p.x, y, s, f: p.f, glitch: Math.max(glitch * 0.9, 0.08), alpha, bow };
+}
+function drawMoreAt(c, m, t, talk) {
+  if (!m || m.alpha <= 0.01) return;
+  c.save(); c.globalAlpha *= m.alpha;
+  if (m.bow > 0) { c.translate(m.x, m.y); c.rotate(m.bow * 0.35 * m.f); c.translate(-m.x, -m.y); }
+  glow(c, m.x, m.y - 250 * m.s, 300 * m.s, 'rgba(90,110,255,0.5)', 0.8);
+  drawMore(c, { x: m.x, y: m.y, scale: m.s, t, talk, glitch: m.glitch, facing: m.f });
+  c.restore();
+}
+// a finger snap: a white flash at the glove and a ring of cold light
+function snapFx(c, x, y, age, s = 1) {
+  if (age < -0.05 || age > 1.2) return;
+  const u = clamp(age / 0.9);
+  glow(c, x, y, 70 * s * (1 + u), 'rgba(230,240,255,1)', (1 - u));
+  c.save(); c.strokeStyle = `rgba(150,190,255,${0.9 * (1 - u)})`; c.lineWidth = 4 * s * (1 - u) + 1;
+  c.beginPath(); c.arc(x, y, 10 * s + 90 * s * ease(u), 0, TAU); c.stroke();
+  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; c.beginPath(); c.moveTo(x + Math.cos(a) * 20 * s * (0.5 + u), y + Math.sin(a) * 20 * s * (0.5 + u)); c.lineTo(x + Math.cos(a) * 46 * s * (0.5 + u), y + Math.sin(a) * 46 * s * (0.5 + u)); c.stroke(); }
+  c.restore();
+}
+const gloveOf = (m) => ({ x: m.x + 62 * m.s * m.f, y: m.y - 330 * m.s });
+
+// ------------------------------------------------------------------ the families in their windows, seen on the wall
+const FOLK = { us: ['walt', 'maisie', 'mom'], brazil: ['bia', 'davi', 'mae'], oman: ['salim', 'hamad', 'mariam'], japan: ['hana'],
+  peru: ['rosa', 'inti', 'killa'], korea: ['minho', 'jun'], france: ['lea', 'theo'], israel: ['tamar', 'avi', 'eitan'] };
+const DEV = { us: 'laptop', brazil: 'phone', oman: 'phone', japan: 'phone', peru: 'phone', korea: 'phone', france: 'tablet', israel: null };
+function folkOnWall(c, t, warm, opts = {}) {
+  for (const [i, f] of CHORUS_ORDER.entries()) {
+    if (f === opts.skip) continue;
+    const cold = 1 - warm[f];
+    const sing = opts.sing || 0;
+    const fig = FOLK[f];
+    const trying = opts.trying || 0;
+    windowFolk(c, f, t, fig.map((who, k) => ({ who, scale: 0.15, dx: (k - (fig.length - 1) / 2) * 0.9,
+      pose: sing > 0 || trying > 0 ? 'sing' : cold > 0.5 ? (k % 2 ? 'sad' : 'stand') : 'stand', talk: sing })), { cold, alpha: 1 });
+    // the screens: one by one a cold light flickers on in each window (a phone, a laptop, a television)
+    const on = ramp(t, flickT(FLICK_ORDER.indexOf(f)), 0.3);
+    const flick = t < flickT(FLICK_ORDER.indexOf(f)) + 0.9 ? (noise(t * 18 + i) > 0.4 ? 1 : 0.2) : 1;
+    const dv = DEV[f];
+    if (dv && on > 0) device(c, dv, wn[f].x + (i % 2 ? 9 : -9), wn[f].y + wn[f].h * 0.18, dv === 'laptop' ? 0.18 : 0.32, t, on * flick * (cold > 0.5 ? 1 : 0.8), i);
+  }
+}
+// what each family is stuck on: a little sign of light floating over its window (the recap)
+function troubleIcon(c, f, x, y, s, t, a) {
+  if (a <= 0.01) return;
+  c.save(); c.globalAlpha *= a; c.translate(x, y); c.scale(s, s);
+  c.lineWidth = 2.4; c.lineCap = 'round'; c.lineJoin = 'round';
+  const blue = '#9cc0ff', gold = '#ffd58a';
+  c.fillStyle = 'rgba(10,16,40,0.65)'; c.beginPath(); c.arc(0, 0, 26, 0, TAU); c.fill();
+  c.strokeStyle = 'rgba(140,180,255,0.9)'; c.beginPath(); c.arc(0, 0, 26, 0, TAU); c.stroke();
+  c.strokeStyle = blue; c.fillStyle = blue;
+  if (f === 'us') { c.strokeStyle = gold; c.beginPath(); c.moveTo(-8, -14); c.lineTo(-8, 14); c.moveTo(-8, 2); c.lineTo(8, 2); c.lineTo(8, 14); c.moveTo(-8, -14); c.lineTo(6, -14); c.stroke(); }
+  else if (f === 'brazil') { c.strokeRect(-8, -14, 16, 28); c.beginPath(); c.moveTo(-5, -6); c.lineTo(4, 6); c.moveTo(3, -10); c.lineTo(-3, 0); c.stroke(); }
+  else if (f === 'oman') { for (let i = 0; i < 4; i++) { c.globalAlpha = a * (i === 0 ? 1 : 0.25); c.fillRect(-12 + i * 7, 8 - i * 6, 5, 6 + i * 6); } c.globalAlpha = a; c.strokeStyle = '#ff7a8a'; c.beginPath(); c.moveTo(-14, -14); c.lineTo(14, 14); c.stroke(); }
+  else if (f === 'japan') { c.strokeStyle = '#e8e2d4'; for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(-15, -10 + i * 5); c.lineTo(15, -10 + i * 5); c.stroke(); } c.fillStyle = '#ff5a5a'; c.beginPath(); c.arc(4, 2 + 3 * Math.sin(t * 4), 4.5, 0, TAU); c.fill(); }
+  else if (f === 'peru') { c.strokeStyle = '#e0a060'; c.beginPath(); c.moveTo(-14, 4); c.lineTo(-4, 0); c.lineTo(0, 10); c.lineTo(8, 4); c.lineTo(14, 8); c.moveTo(-4, 0); c.lineTo(-6, -8); c.stroke(); }
+  else if (f === 'korea') { c.strokeStyle = '#ffffff'; c.beginPath(); c.moveTo(-14, 10); c.lineTo(-2, -12); c.lineTo(4, -2); c.lineTo(8, -8); c.lineTo(15, 10); c.stroke(); c.beginPath(); c.moveTo(-12, 14); c.lineTo(12, 6); c.stroke(); }
+  else if (f === 'france') { c.strokeRect(-12, -14, 24, 28); c.beginPath(); const sx = 10 - 22 * ((t * 0.8) % 1); c.moveTo(sx, -10); c.lineTo(sx, 10); c.stroke(); }
+  else if (f === 'israel') { c.fillStyle = gold; for (const dx of [-6, 6]) { c.fillRect(dx - 2, -4, 4, 16); c.beginPath(); c.ellipse(dx, -9 + Math.sin(t * 6 + dx) * 0.8, 2.5, 4.5, 0, 0, TAU); c.fill(); } c.strokeStyle = '#ff8a9a'; c.beginPath(); c.moveTo(-16, 16); c.lineTo(16, 16); c.stroke(); }
+  c.restore();
+}
+
+// ------------------------------------------------------------------ inside the homes
+const SC = 1.4;          // people scale in the rooms
+const sp = (f, who) => ROOM[f].spots[who];
+const floorOf = (f) => ROOM[f].floor;
+function headPos(f, who, x, pose) { return headOf(who, x, floorOf(f), SC, pose); }
+const segLine = (f, q, who) => SEG[f].lines.find((l) => (!who || l.who === who) && l.text.toLowerCase().includes(q.toLowerCase())) || null;
+const lineOn = (l, t, pre = 0.2, post = 0.3) => !!l && t >= l.t0 - pre && t < l.t1 + post;
+
+// a neon panel MORE conjures in the air (his glitch style): content drawn inside a w x h box centred at x, y
+function holo(c, x, y, w, h, t, a, content) {
+  if (a <= 0.01) return;
+  c.save(); c.globalAlpha *= a;
+  const jit = noise(t * 9) > 0.85 ? 6 : 0;
+  c.translate(x + jit, y);
+  glow(c, 0, 0, Math.max(w, h) * 0.9, 'rgba(80,110,255,0.6)', 0.7);
+  c.fillStyle = 'rgba(8,10,30,0.88)'; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 18); c.fill();
+  c.save(); c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 18); c.clip();
+  content(c, w, h);
+  c.fillStyle = 'rgba(0,0,0,0.18)'; for (let yy = -h / 2 + ((t * 40) % 4); yy < h / 2; yy += 4) c.fillRect(-w / 2, yy, w, 1.5);
+  c.restore();
+  c.lineWidth = 4;
+  c.strokeStyle = 'rgba(255,60,120,0.7)'; c.beginPath(); c.roundRect(-w / 2 - 2, -h / 2, w, h, 18); c.stroke();
+  c.strokeStyle = 'rgba(60,230,255,0.8)'; c.beginPath(); c.roundRect(-w / 2 + 2, -h / 2, w, h, 18); c.stroke();
+  c.restore();
+}
+function phoneShape(c, x, y, w, h, rot, body = '#111318', screen = null) {
+  c.save(); c.translate(x, y); c.rotate(rot);
+  c.fillStyle = body; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, w * 0.16); c.fill();
+  if (screen) { c.fillStyle = screen; c.beginPath(); c.roundRect(-w / 2 + w * 0.08, -h / 2 + w * 0.1, w * 0.84, h - w * 0.2, w * 0.1); c.fill(); }
+  c.restore();
+}
+function notifDots(c, x, y, r, t, n = 14, seed = 1, a = 1) {
+  const cols = ['255,60,92', '55,242,154', '58,209,255', '255,92,240', '255,210,58'];
+  for (let i = 0; i < n; i++) {
+    const ph = (t * 0.6 + hash(seed + i)) % 1, ang = hash(seed * 3 + i) * TAU;
+    const px = x + Math.cos(ang) * r * (0.3 + ph), py = y + Math.sin(ang) * r * 0.6 * (0.3 + ph) - ph * 60;
+    c.fillStyle = `rgba(${cols[i % 5]},${a * Math.sin(Math.PI * ph)})`;
+    c.beginPath(); c.roundRect(px - 7, py - 7, 14, 14, 4); c.fill();
+  }
+}
+// MORE appearing inside a room: he streams out of a screen (from) to his spot, glitching in
+function moreInRoom(c, f, t, spot, from, facing, scale = 1.25) {
+  const s = SEG[f], first = s.more[0];
+  if (!first) return;
+  const tIn = first.t0 - 1.4;
+  const e = ease(ramp(t, tIn, 1.1));
+  if (e <= 0) return;
+  const x = lerp(from[0], spot[0], e), y = lerp(from[1], spot[1], e);
+  if (e < 1) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(90,130,255,${0.7 * (1 - e)})`; c.lineWidth = 30 * (1 - e) + 4;
+    c.beginPath(); c.moveTo(from[0], from[1]); c.lineTo(x, y - 260 * scale); c.stroke(); c.restore(); }
+  const talk = stage.amp('more', t);
+  glow(c, x, y - 300 * scale, 380 * scale, 'rgba(70,100,255,0.55)', 0.6 * e);
+  drawMore(c, { x, y, scale: scale * lerp(0.2, 1, e), t, talk, glitch: Math.max(0.06, 1 - e) + (talk > 0 ? 0.04 : 0), facing });
+  return { x, y, scale };
+}
+
+// per-family staging: cast(t) -> [{who, x, pose, facing, y?, alpha?}], props(c, t), opts(t), more (spot, from, facing), cam keys
+const ST = {};
+ST.us = (() => {
+  const f = 'us', lm = segLine(f, 'round the table', 'maisie'), lw = segLine(f, 'Not this year', 'walt');
+  const m1 = segLine(f, 'Fifty-one', 'more'), m2 = segLine(f, "Don't go round", 'more');
+  const tGone = wt(m1, 'gone', 88), tTable = wt(m2, 'round the table', 90);
+  return {
+    opts: (t) => ({ memory: m1 ? bump(t, m1.t0 - 0.3, tGone, 0.6) : 0 }),
+    cast: (t) => [
+      { who: 'luke', x: 330, pose: 'stand', facing: 1, bob: 1 },
+      { who: 'mom', x: 560, pose: 'stand', facing: 1 },
+      { who: 'biscuit', x: 1080, pose: 'sit', facing: -1 },
+      { who: 'maisie', x: 1230, pose: lineOn(lm, t) ? 'sing' : 'hug', facing: 1 },
+      { who: 'walt', x: 1430, pose: lineOn(m1, t, 0.3, 4) ? 'sad' : 'stand', facing: lineOn(lm, t, 0.2, 3) || lineOn(lw, t) ? -1 : 1 },
+    ],
+    back: (c, t) => {
+      // Grandma June in the empty chair, seen only in memory; "and then she was gone"
+      const mem = m1 ? bump(t, m1.t0 - 0.3, tGone, 0.7) : 0;
+      if (mem > 0) { c.save(); c.globalAlpha = 0.55 * mem; person(c, 'june', { x: 1080, y: 900, scale: SC, t, pose: 'sit', facing: 1 }); c.restore(); glow(c, 1080, 640, 300, 'rgba(255,200,120,0.7)', mem); }
+    },
+    props: (c, t) => {
+      device(c, 'laptop', 650, 615, 2.4, t, 1, 3);                         // Mom's Black Friday deals
+      // "Don't go round the table": the go-around traced in gold round the table, then cut blue
+      if (m2) {
+        const a = bump(t, tTable - 0.6, m2.t1 + 0.6, 0.4), cutK = ramp(t, tTable + 0.7, 0.6);
+        if (a > 0) {
+          c.save(); c.lineWidth = 6; c.setLineDash([22, 14]); c.lineDashOffset = -t * 60;
+          c.strokeStyle = `rgba(255,214,140,${a * (1 - cutK)})`; c.beginPath(); c.ellipse(560, 640, 400, 90, 0, 0, TAU * (1 - cutK * 0.7)); c.stroke();
+          c.strokeStyle = `rgba(120,160,255,${a * cutK})`; c.beginPath(); c.ellipse(560, 640, 400 + 40 * cutK, 90 + 20 * cutK, 0, TAU * 0.3, TAU * 0.3 + TAU * 0.6 * cutK); c.stroke();
+          c.restore();
+        }
+      }
+    },
+    more: { spot: [1600, 905], from: [650, 615], facing: -1 },
+    cam: [
+      lm && { t: lm.t0, who: ['maisie', 'walt'], z: 1.4 },
+      lw && { t: lw.t0, who: ['walt'], z: 1.9 },
+      m1 && { t: m1.t0 - 0.4, x: 1150, y: 560, z: 1.45 },
+      m2 && { t: m2.t0, x: 1500, y: 470, z: 1.6 },
+      m2 && { t: tTable - 0.3, x: 900, y: 560, z: 1.1 },
+    ],
+  };
+})();
+ST.brazil = (() => {
+  const f = 'brazil', ld = segLine(f, "Gustavo", 'davi'), lb = segLine(f, 'two shifts', 'bia');
+  const m1 = segLine(f, 'down the hill', 'more'), m2 = segLine(f, 'deserve', 'more');
+  return {
+    cast: (t) => [
+      { who: 'cida', x: 330, pose: 'happy', facing: 1, bounce: 1 },
+      { who: 'mae', x: 560, pose: lineOn(lb, t, 0, 1.5) ? 'sad' : 'stand', facing: 1 },
+      { who: 'davi', x: 900, pose: lineOn(ld, t) ? 'sad' : lineOn(m1, t, 0, 4) ? 'lookUp' : 'stand', facing: lineOn(lb, t) ? 1 : -1 },
+      { who: 'bia', x: 1160, pose: lineOn(lb, t) ? 'point' : 'stand', facing: -1 },
+      { who: 'seujorge', x: 1450, pose: 'happy', facing: -1, bounce: 1 },
+      { who: 'beto', x: 1690, pose: 'happy', facing: -1, bounce: 1 },
+    ],
+    props: (c, t) => {
+      // the birthday present: torn paper, and the phone, used and scratched, held out
+      c.fillStyle = '#ff5fa2'; c.beginPath(); c.moveTo(780, 905); c.lineTo(840, 880); c.lineTo(860, 910); c.closePath(); c.fill();
+      c.fillStyle = '#ffd23a'; c.beginPath(); c.moveTo(980, 912); c.lineTo(1030, 885); c.lineTo(1050, 914); c.closePath(); c.fill();
+      const up = ld ? ease(ramp(t, ld.t0 - 0.3, 0.6)) * (1 - ramp(t, end(lb, ld.t1 + 3), 0.8)) : 0;
+      const px = 1010, py = 820 - 30 * up;
+      phoneShape(c, px, py, 46 + 26 * up, 86 + 48 * up, -0.15 + 0.08 * Math.sin(t * 3) * up, '#2a2c33', '#3b5ec8');
+      if (up > 0.2) { c.save(); c.strokeStyle = `rgba(255,255,255,${0.8 * up})`; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(px - 18, py - 40); c.lineTo(px + 8, py - 4); c.lineTo(px - 2, py + 30); c.moveTo(px + 20, py - 30); c.lineTo(px + 4, py - 14); c.stroke(); c.restore();
+        glow(c, px, py, 90, 'rgba(80,120,255,0.5)', up); }
+      // "the new one, in black": a gleaming new phone in MORE's hologram
+      const hA = m1 ? bump(t, wt(m1, 'new one') - 0.3, m2 ? m2.t1 : m1.t1 + 3, 0.4) : 0;
+      holo(c, 760, 380, 230, 300, t, hA, (g, w, h) => {
+        const gl = g.createLinearGradient(-60, -100, 60, 100); gl.addColorStop(0, '#000'); gl.addColorStop(0.5, '#30323a'); gl.addColorStop(1, '#000');
+        phoneShape(g, 0, 0, 100, 200, 0.1 * Math.sin(t * 1.5), '#050506', null);
+        g.fillStyle = gl; g.beginPath(); g.roundRect(-42, -90, 84, 180, 10); g.fill();
+        const sh = ((t * 0.7) % 1.4) - 0.2; g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.moveTo(-60 + sh * 140, -100); g.lineTo(-30 + sh * 140, -100); g.lineTo(-80 + sh * 140, 100); g.lineTo(-110 + sh * 140, 100); g.fill();
+      });
+      if (m2) notifDots(c, 760, 300, 260, t, 16, 7, bump(t, m2.t0, m2.t1 + 0.5, 0.4));
+    },
+    more: { spot: [640, 925], from: [960, 730], facing: 1 },
+    cam: [
+      ld && { t: ld.t0 - 0.2, x: 950, y: 600, z: 1.9 },
+      lb && { t: lb.t0, x: 900, y: 560, z: 1.35 },
+      m1 && { t: m1.t0, x: 720, y: 470, z: 1.5 },
+      m2 && { t: m2.t0, x: 860, y: 520, z: 1.25 },
+    ],
+  };
+})();
+ST.oman = (() => {
+  const f = 'oman', lh = segLine(f, 'One bar', 'hamad'), lm = segLine(f, 'goat', 'mariam'), ls = segLine(f, 'here first', 'salim');
+  const m1 = segLine(f, 'No signal, no mall', 'more'), m2 = segLine(f, 'suffered', 'more');
+  return {
+    cast: (t) => [
+      { who: 'salim', x: 430, pose: 'sit', facing: 1 },
+      { who: 'hamad', x: 1020, pose: lineOn(lh, t, 0.3, 1) || !lh || t < lh.t0 ? 'lookUp' : 'stand', facing: 1 },
+      { who: 'mariam', x: 1300, pose: lineOn(lm, t) ? 'point' : 'stand', facing: lineOn(lm, t, 0, 0.6) ? 1 : -1 },
+      { who: 'goat', x: 1610, pose: 'stand', facing: -1, y: 905, bob: lineOn(ls, t) ? 2 : 0 },
+    ],
+    props: (c, t) => {
+      // Hamad's phone held up to the sky, and its signal: one bar, zero bars, no signal at all
+      const hd = headPos(f, 'hamad', 1020, 'lookUp');
+      const px = 1070, py = hd.y - 70 + 6 * Math.sin(t * 2.2);
+      device(c, 'phone', px, py, 1.6, t, 1, 5);
+      let bars = 1;
+      if (lh) { const z = wordTime(lh, 'zero'), n = wordTime(lh, 'no signal'); bars = t < z ? (noise(t * 3) > 0.5 ? 1 : 2) : t < n ? 0 : -1; }
+      for (let i = 0; i < 4; i++) { c.fillStyle = i < bars ? '#e8f0ff' : 'rgba(232,240,255,0.18)'; c.fillRect(px - 30 + i * 16, py - 100 - i * 12, 11, 14 + i * 12); }
+      if (bars < 0) { c.strokeStyle = '#ff6b7a'; c.lineWidth = 6; c.beginPath(); c.moveTo(px - 36, py - 150); c.lineTo(px + 34, py - 92); c.stroke(); }
+      // the falaj below, running whether anyone listens or not
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 26; i++) { const x = ((i * 90 + t * 70 * (m1 && lineOn(m1, t, 0, 0) ? 0.4 : 1)) % 2100) - 90; c.fillStyle = `rgba(200,220,255,${0.25 + 0.2 * Math.sin(t * 3 + i)})`; c.fillRect(x, 962 + 4 * Math.sin(i), 40, 3); }
+      c.restore();
+      // "no mall": MORE's hologram of a shining mall, shop bags spinning
+      const hA = m1 ? bump(t, wt(m1, 'no mall') - 0.2, m2 ? m2.t1 + 0.4 : m1.t1 + 3, 0.4) : 0;
+      holo(c, 760, 330, 300, 220, t, hA, (g) => {
+        g.fillStyle = '#2a3b9a'; g.fillRect(-120, -20, 240, 90);
+        for (let i = 0; i < 6; i++) { g.fillStyle = `hsl(${(i * 60 + t * 40) % 360},90%,60%)`; g.fillRect(-110 + i * 38, -5, 28, 40); }
+        for (let i = 0; i < 3; i++) { const bx = -70 + i * 70, by = -60 + 10 * Math.sin(t * 3 + i); g.fillStyle = ['#ff5ca0', '#37f29a', '#ffd23a'][i]; g.fillRect(bx - 16, by - 14, 32, 30); g.strokeStyle = g.fillStyle; g.lineWidth = 3; g.beginPath(); g.arc(bx, by - 14, 9, Math.PI, 0); g.stroke(); }
+      });
+    },
+    more: { spot: [760, 905], from: [1070, 330], facing: 1 },
+    cam: [
+      lh && { t: lh.t0 - 0.2, x: 1050, y: 360, z: 1.6 },
+      lm && { t: lm.t0, x: 1440, y: 560, z: 1.5 },
+      ls && { t: ls.t0, x: 470, y: 560, z: 1.7 },
+      m1 && { t: m1.t0, x: 800, y: 480, z: 1.35 },
+      m2 && { t: m2.t0, x: 900, y: 560, z: 1.15 },
+    ],
+  };
+})();
+ST.japan = (() => {
+  const f = 'japan', l1 = segLine(f, 'Bar forty-two', 'hana'), l2 = segLine(f, 'three hundred', 'hana');
+  const m1 = segLine(f, 'Four hundred', 'more'), m2 = segLine(f, 'remember the one', 'more');
+  const tWrong = wt(m1, 'one wrong', 136), tOne = wt(m2, 'the one', 138);
+  return {
+    night: 0.45,
+    cast: (t) => [{ who: 'hana', x: 930, pose: 'sit', facing: 1, shake: lineOn(l2, t, 0, 1) ? 1 : 0 }],
+    back: (c, t) => {
+      // "three hundred people heard only this": the recital hall's rows of heads rise out of the dark
+      const a = l2 ? bump(t, l2.t0 - 0.2, (m2 ? m2.t1 : l2.t1 + 4), 0.8) : 0;
+      if (a > 0) {
+        c.save(); c.globalAlpha = a * 0.9;
+        for (let r = 0; r < 5; r++) for (let i = 0; i < 26; i++) {
+          const x = 120 + i * 68 + (r % 2) * 34, y = 300 + r * 70, k = ramp(t, l2.t0 + (r * 26 + i) * 0.012, 0.4);
+          if (k <= 0) continue;
+          c.fillStyle = 'rgba(25,22,28,0.85)'; c.beginPath(); c.ellipse(x, y + (1 - k) * 30, 20, 24, 0, 0, TAU); c.fill();
+          c.fillRect(x - 26, y + 18 + (1 - k) * 30, 52, 40);
+          c.fillStyle = `rgba(255,240,220,${0.8 * k})`; c.fillRect(x - 8, y - 2, 4, 3); c.fillRect(x + 4, y - 2, 4, 3);
+        }
+        c.restore();
+      }
+    },
+    props: (c, t) => {
+      // the score: bar forty-two, one note in the left hand out of place
+      const sA = l1 ? bump(t, l1.t0 - 0.3, tOne + 3, 0.6) : 0;
+      const many = m1 ? ramp(t, m1.t0 - 0.2, 1.2) : 0, fade = m2 ? ramp(t, tOne, 1.4) : 0;
+      if (sA > 0) {
+        c.save(); c.globalAlpha = sA; c.translate(1250, 300);
+        c.strokeStyle = 'rgba(30,26,22,0.85)'; c.lineWidth = 3;
+        for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(-380 - many * 500, -60 + i * 18); c.lineTo(380 + many * 300, -60 + i * 18); c.stroke(); }
+        c.fillStyle = '#2a2420'; c.font = 'italic 600 30px "Hiragino Mincho ProN", Georgia, serif'; c.fillText('42', -370, -76);
+        // four hundred right notes: gold, then fading so only the one is left
+        const n = Math.round(8 + many * 140);
+        for (let i = 0; i < n; i++) {
+          const x = -360 + (i * 37) % (740 + many * 700) - many * 380, y = -60 + ((i * 7) % 9) * 9;
+          c.fillStyle = `rgba(${many > 0.3 ? '205,160,60' : '30,26,22'},${1 - fade * 0.92})`;
+          c.beginPath(); c.ellipse(x, y, 9, 7, -0.4, 0, TAU); c.fill();
+        }
+        const big = 1 + 4 * ease(ramp(t, tOne - 0.2, 1.2)) + (t > tWrong && t < tWrong + 0.6 ? 0.8 : 0);
+        c.fillStyle = '#d8262c'; c.beginPath(); c.ellipse(60, -24, 10 * big, 8 * big, -0.4, 0, TAU); c.fill();
+        if (big > 2) glow(c, 60, -24, 60 * big, 'rgba(255,60,50,0.5)', 0.8);
+        c.restore();
+      }
+      // the metronome on the piano ticks faster: "practice more"
+      const fast = m2 ? 1 + 2 * ramp(t, wt(m2, 'Practice'), 0.8) : 1;
+      c.save(); c.translate(1560, 680); c.fillStyle = '#3a2a1e'; c.beginPath(); c.moveTo(-26, 0); c.lineTo(26, 0); c.lineTo(12, -90); c.lineTo(-12, -90); c.closePath(); c.fill();
+      c.rotate(0.45 * Math.sin(t * 3.2 * fast)); c.strokeStyle = '#d9c9a0'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -10); c.lineTo(0, -110); c.stroke(); c.fillStyle = '#d9c9a0'; c.fillRect(-7, -86, 14, 12); c.restore();
+    },
+    more: { spot: [520, 905], from: [1250, 300], facing: 1 },
+    cam: [
+      l1 && { t: l1.t0 - 0.2, x: 1120, y: 470, z: 1.5 },
+      l2 && { t: l2.t0, x: 960, y: 500, z: 1.1 },
+      m1 && { t: m1.t0, x: 900, y: 420, z: 1.25 },
+      m2 && { t: m2.t0 + 0.4, x: 1240, y: 380, z: 1.6 },
+    ],
+  };
+})();
+ST.peru = (() => {
+  const f = 'peru', li = segLine(f, 'rain today', 'inti'), lk = segLine(f, 'rain this year', 'killa');
+  const m1 = segLine(f, "What if it's less", 'more'), m2 = segLine(f, 'bit more', 'more');
+  const kicks = lk ? [lk.t0 + 0.2, wordTime(lk, 'Will I'), wordTime(lk, 'far away')] : [];
+  const tFar = wt(lk, 'far away', 147);
+  return {
+    opts: (t) => {
+      let dust = -1; for (const k of kicks) if (t >= k) dust = t - k;
+      return { dust, dry: 0.35 + 0.65 * (m1 ? ease(ramp(t, m1.t0, (m2 ? m2.t1 : m1.t1 + 4) - m1.t0)) : 0) };
+    },
+    cast: (t) => [
+      { who: 'inti', x: 930, pose: 'lookUp', facing: 1, tug: 1 },
+      { who: 'rosa', x: 1050, pose: 'lookUp', facing: -1 },
+      { who: 'killa', x: 1400, pose: lineOn(lk, t) ? 'sad' : 'stand', facing: -1, kick: kicks },
+    ],
+    back: (c, t) => {
+      // "far away": the road to the city, a far skyline on the horizon
+      const a = lk ? bump(t, tFar - 0.3, (m1 ? m1.t1 : tFar + 4), 0.6) : 0;
+      if (a > 0) { c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(60,50,90,0.9)';
+        for (let i = 0; i < 14; i++) { const h = 30 + hash(i + 4) * 90; c.fillRect(1500 + i * 24, 500 - h, 20, h); }
+        c.fillStyle = 'rgba(255,230,150,0.8)'; for (let i = 0; i < 30; i++) c.fillRect(1505 + (i * 47) % 330, 430 + (i * 13) % 60, 4, 4);
+        c.strokeStyle = 'rgba(200,170,120,0.8)'; c.lineWidth = 8; c.beginPath(); c.moveTo(1400, 905); c.quadraticCurveTo(1450, 600, 1650, 505); c.stroke(); c.restore(); }
+      // dry clouds that never rain, sliding past
+      for (let i = 0; i < 3; i++) { const x = ((t * 18 + i * 700) % 2300) - 200; c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillRect(x, 150 + i * 40, 120, 16); c.fillRect(x + 20, 136 + i * 40, 70, 16); }
+    },
+    props: (c, t) => {
+      // the potato plants wilt as MORE sings
+      const wilt = m1 ? ease(ramp(t, m1.t0, 3)) : 0;
+      for (let i = 0; i < 9; i++) {
+        const x = 120 + i * 200 + (i > 3 ? 160 : 0), y = 980;
+        if (x > 760 && x < 1500) continue;
+        c.strokeStyle = wilt > 0.5 ? '#8a7a3a' : '#2f7a3a'; c.lineWidth = 8;
+        for (let k = -1; k <= 1; k++) { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + k * 20, y - 50, x + k * (30 + 20 * wilt), y - 70 + 60 * wilt); c.stroke(); }
+      }
+      // "a bit more": a stack of coins in MORE's light that grows and keeps tipping
+      const cA = m2 ? bump(t, wt(m2, 'safe') - 0.2, m2.t1 + 0.6, 0.4) : 0;
+      if (cA > 0) {
+        const n = 3 + Math.floor(ramp(t, m2.t0, m2.t1 - m2.t0) * 10);
+        c.save(); c.globalAlpha = cA; c.translate(690, 560); c.rotate(0.06 * Math.sin(t * 4));
+        for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? '#f5c442' : '#e0a52a'; c.beginPath(); c.ellipse(Math.sin(i * 1.3) * 6, -i * 14, 40, 10, 0, 0, TAU); c.fill(); }
+        c.restore(); glow(c, 690, 500, 160, 'rgba(255,210,90,0.5)', cA);
+      }
+    },
+    more: { spot: [540, 915], from: [1750, 120], facing: 1 },
+    cam: [
+      li && { t: li.t0 - 0.2, x: 990, y: 520, z: 1.55 },
+      lk && { t: lk.t0, x: 1390, y: 560, z: 1.7 },
+      lk && { t: tFar - 0.4, x: 1420, y: 470, z: 1.3 },
+      m1 && { t: m1.t0, x: 900, y: 580, z: 1.12 },
+      m2 && { t: m2.t0, x: 680, y: 480, z: 1.55 },
+    ],
+  };
+})();
+ST.korea = (() => {
+  const f = 'korea', l1 = segLine(f, 'Niseko', 'jun'), l2 = segLine(f, 'twenty-second', 'jun');
+  const m1 = segLine(f, 'His trip', 'more'), m2 = segLine(f, 'look where you live', 'more');
+  const tLook = wt(m2, 'look where', 172), tScore = wt(m2, 'keep score', 173.5);
+  return {
+    night: 0.35,
+    opts: (t) => ({ door: m2 ? ease(ramp(t, tLook - 0.2, 1.6)) : 0 }),
+    cast: (t) => [
+      { who: 'minho', x: 420, pose: 'sit', facing: 1 },
+      { who: 'jun', x: 1060, pose: lineOn(l2, t) ? 'sad' : 'stand', facing: lineOn(l2, t) ? 1 : -1 },
+    ],
+    props: (c, t) => {
+      const hd = headPos(f, 'jun', 1060, 'stand');
+      device(c, 'phone', 1010, hd.y + 95, 1.5, t, 1, 9);                  // Jun scrolls in the dark
+      glow(c, hd.x - 10, hd.y + 10, 120, 'rgba(90,130,255,0.6)', 0.7);
+      // Minho asleep: a slow Z or two
+      for (let i = 0; i < 2; i++) { const ph = (t * 0.3 + i * 0.5) % 1; c.fillStyle = `rgba(230,225,255,${0.6 * Math.sin(Math.PI * ph)})`; c.font = `${22 + ph * 20}px ui-sans-serif, sans-serif`; c.fillText('z', 470 + ph * 60, 420 - ph * 120); }
+      // "Do-hyun's in Niseko, the snow and the view": the classmate's ski trip glowing on the phone, enlarged
+      const pA = l1 ? bump(t, l1.t0 - 0.3, m1 ? m1.t1 : l1.t1 + 6, 0.5) : 0;
+      holo(c, 1340, 330, 380, 260, t, pA, (g, w, h) => {
+        const sky = g.createLinearGradient(0, -h / 2, 0, h / 2); sky.addColorStop(0, '#7fb6ff'); sky.addColorStop(1, '#dff0ff'); g.fillStyle = sky; g.fillRect(-w / 2, -h / 2, w, h);
+        g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(-w / 2, 60); g.lineTo(-90, -70); g.lineTo(-20, 0); g.lineTo(60, -90); g.lineTo(w / 2, 40); g.lineTo(w / 2, h / 2); g.lineTo(-w / 2, h / 2); g.fill();
+        const sx = -150 + ((t * 60) % 300);
+        g.strokeStyle = '#ff3b5c'; g.lineWidth = 5; g.beginPath(); g.moveTo(sx - 30, 80 - sx * 0.2); g.lineTo(sx + 30, 70 - sx * 0.2); g.stroke();
+        person(g, 'dohyun', { x: sx, y: 76 - sx * 0.2, scale: 0.36, t, pose: 'happy', facing: 1 });
+        for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(-w / 2 + ((i * 53 + t * 20) % w), -h / 2 + ((i * 31 + t * 50) % h), 3, 3); }
+        if (m1 && t > wt(m1, 'view from') - 0.2) { g.fillStyle = 'rgba(255,220,120,0.95)'; g.fillRect(120, -90, 40, 30); glow(g, 140, -75, 60, 'rgba(255,220,120,0.9)', 0.8); }
+      });
+      // "the twenty-second floor": the floor number by the window
+      const fA = l2 ? bump(t, wt(l2, 'twenty-second') - 0.3, l2.t1 + 1.5, 0.4) : 0;
+      if (fA > 0) { c.save(); c.globalAlpha = fA; c.fillStyle = 'rgba(20,14,40,0.8)'; c.beginPath(); c.roundRect(1660, 140, 120, 90, 12); c.fill();
+        c.fillStyle = '#ffd98a'; c.font = '600 60px ui-sans-serif, -apple-system, sans-serif'; c.textAlign = 'center'; c.fillText('22', 1720, 207); c.restore(); }
+      // "keep score": MORE's tally in neon
+      const sA = m2 ? bump(t, tScore - 0.2, m2.t1 + 1, 0.3) : 0;
+      if (sA > 0) { c.save(); c.globalAlpha = sA; c.strokeStyle = '#ff4f9a'; c.lineWidth = 8; c.lineCap = 'round';
+        const n = 1 + Math.floor(ramp(t, tScore, 1.2) * 4);
+        for (let i = 0; i < n; i++) { c.beginPath(); c.moveTo(1240 + i * 28, 520); c.lineTo(1240 + i * 28, 600); c.stroke(); }
+        if (n >= 5) { c.beginPath(); c.moveTo(1225, 590); c.lineTo(1370, 530); c.stroke(); } c.restore(); glow(c, 1300, 560, 140, 'rgba(255,80,160,0.6)', sA); }
+    },
+    more: { spot: [1560, 905], from: [1010, 600], facing: -1 },
+    cam: [
+      l1 && { t: l1.t0 - 0.2, x: 1220, y: 500, z: 1.45 },
+      l2 && { t: l2.t0, x: 1380, y: 400, z: 1.3 },
+      m1 && { t: m1.t0, x: 1360, y: 450, z: 1.3 },
+      m2 && { t: tLook - 0.4, x: 1100, y: 520, z: 1.08 },
+    ],
+  };
+})();
+ST.france = (() => {
+  const f = 'france', lt = segLine(f, 'bored', 'theo'), ll = segLine(f, 'boring place', 'lea');
+  const m1 = segLine(f, 'Paris again', 'more'), m2 = segLine(f, 'Swipe', 'more');
+  const tSwipe = wt(m2, 'Swipe', 186);
+  return {
+    opts: (t) => ({ swipe: m2 ? ease(ramp(t, tSwipe - 0.15, 0.9)) : 0 }),
+    cast: (t) => [
+      { who: 'lea', x: 850, pose: 'sit', facing: 1 },
+      { who: 'theo', x: 1090, pose: 'sit', facing: -1, slump: 1 },
+    ],
+    props: (c, t) => {
+      for (const [x, i] of [[850, 0], [1090, 1]]) { const hd = headPos(f, i ? 'theo' : 'lea', x, 'sit'); device(c, 'phone', hd.x + (i ? -34 : 34), hd.y + 90, 1.3, t, 1, 11 + i); }
+      // Sacré-Coeur sparkles behind their backs while Lea calls it boring
+      const sA = ll ? bump(t, ll.t0, ll.t1 + 1.5, 0.4) : 0;
+      if (sA > 0) for (let i = 0; i < 14; i++) { const ph = (t * 0.8 + hash(i)) % 1; glow(c, 860 + hash(i + 3) * 240, 160 + hash(i + 7) * 160, 26, 'rgba(255,250,220,0.9)', sA * Math.sin(Math.PI * ph)); }
+      // "Swipe for more": MORE's white glove swipes the view away
+      if (m2) { const a = bump(t, tSwipe - 0.3, tSwipe + 1.2, 0.2); if (a > 0) { const x = lerp(1450, 560, ease(ramp(t, tSwipe - 0.15, 0.9)));
+        c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(150,190,255,${0.7 * a})`; c.lineWidth = 26; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + 260, 300); c.lineTo(x, 300); c.stroke(); c.restore();
+        c.fillStyle = `rgba(250,250,255,${a})`; c.beginPath(); c.ellipse(x, 300, 30, 22, 0, 0, TAU); c.fill(); } }
+    },
+    more: { spot: [1560, 885], from: [1090, 620], facing: -1 },
+    cam: [
+      lt && { t: lt.t0 - 0.3, x: 1090, y: 650, z: 1.9 },
+      ll && { t: ll.t0, x: 960, y: 520, z: 1.2 },
+      m1 && { t: m1.t0, x: 1300, y: 580, z: 1.3 },
+      m2 && { t: tSwipe - 0.6, x: 1000, y: 540, z: 1.1 },
+    ],
+  };
+})();
+ST.israel = (() => {
+  const f = 'israel', m1 = segLine(f, 'every Friday', 'more'), m2 = segLine(f, "don't need a screen", 'more');
+  const m3 = segLine(f, 'posted the video', 'more'), m4 = segLine(f, 'Hold on to it', 'more');
+  return {
+    cast: (t) => [
+      { who: 'tamar', x: 420, pose: 'sit', facing: -1 },
+      { who: 'ima', x: 700, pose: 'sit', facing: 1 },
+      { who: 'avi', x: 960, pose: 'sit', facing: 1 },
+      { who: 'abba', x: 1220, pose: 'sit', facing: -1 },
+      { who: 'eitan', x: 1500, pose: 'sit', facing: lineOn(m3, t, 0, 0) ? -1 : 1 },
+    ],
+    props: (c, t) => {
+      // "He posted the video. You fell on the floor.": a little replay of the fall, looping in MORE's light
+      const vA = m3 ? bump(t, m3.t0 - 0.2, (m4 ? m4.t1 : m3.t1 + 4), 0.4) : 0;
+      holo(c, 560, 380, 260, 200, t, vA, (g) => {
+        const ph = (t * 0.7) % 1, fall = ease(clamp((ph - 0.3) / 0.25));
+        g.fillStyle = '#e9c46a'; g.fillRect(-130, 70, 260, 30);
+        g.save(); g.translate(-10 + ph * 40, 70); g.rotate(-fall * 1.4);
+        g.fillStyle = '#f2e6c8'; g.beginPath(); g.arc(0, -70, 14, 0, TAU); g.fill(); g.fillRect(-10, -56, 20, 44);
+        g.strokeStyle = '#f2e6c8'; g.lineWidth = 7; g.beginPath(); g.moveTo(-4, -12); g.lineTo(-14 - fall * 10, 0); g.moveTo(4, -12); g.lineTo(14 + fall * 20, -fall * 10); g.stroke();
+        g.restore();
+        g.fillStyle = 'rgba(255,90,140,0.9)'; for (let i = 0; i < 5; i++) { const hp = (t * 1.2 + i / 5) % 1; g.beginPath(); g.arc(60 + i * 10, 40 - hp * 120, 6, 0, TAU); g.fill(); }
+        g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(-110, -80); g.lineTo(-110, -60); g.lineTo(-94, -70); g.fill();
+      });
+      // "Hold on to it, Tamar. Keep score.": a cold knot of light in her hands, a tally over her head
+      const kA = m4 ? bump(t, m4.t0, m4.t1 + 1.5, 0.4) : 0;
+      if (kA > 0) { const hd = headPos(f, 'tamar', 420, 'sit'); glow(c, 440, hd.y + 150, 110, 'rgba(90,130,255,0.9)', kA * (0.7 + 0.3 * Math.sin(t * 5)));
+        c.save(); c.globalAlpha = kA; c.strokeStyle = '#8fb0ff'; c.lineWidth = 7; c.lineCap = 'round'; const n = 1 + Math.floor(ramp(t, wt(m4, 'Keep'), 1.2) * 4);
+        for (let i = 0; i < n; i++) { c.beginPath(); c.moveTo(370 + i * 24, hd.y - 150); c.lineTo(370 + i * 24, hd.y - 90); c.stroke(); } c.restore(); }
+      // the cold line between brother and sister, across the whole table
+      const ln = m4 ? bump(t, m4.t0 + 0.6, m4.t1 + 2, 0.5) : 0;
+      if (ln > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(110,150,255,${0.5 * ln})`; c.lineWidth = 3; c.setLineDash([12, 10]); c.lineDashOffset = t * 30;
+        c.beginPath(); c.moveTo(460, 640); c.quadraticCurveTo(960, 560, 1460, 640); c.stroke(); c.restore(); }
+    },
+    // MORE pressed against the glass of the arched window, then through it to Tamar's shoulder
+    custom: (c, t) => {
+      if (!m1) return;
+      const a = ramp(t, m1.t0 - 1.2, 1);
+      if (a <= 0) return;
+      const thru = m2 ? ease(ramp(t, wt(m2, "don't need") - 0.3, 1.4)) : 0;
+      const x = lerp(960, 220, thru), y = lerp(640, 905, thru), s = lerp(0.62, 1.2, thru);
+      const talk = stage.amp('more', t);
+      const g = Math.max(0.08, 1 - a, bump(t, wt(m2, "don't need", 193) - 0.3, wt(m2, "don't need", 193) + 1.1, 0.3) * 0.9);
+      c.save(); c.globalAlpha = a;
+      glow(c, x, y - 300 * s, 360 * s, 'rgba(70,100,255,0.5)', 0.7);
+      drawMore(c, { x, y, scale: s, t, talk, glitch: g, facing: thru > 0.5 ? 1 : 1 });
+      if (thru < 0.5) { // white gloves pressed flat on the glass
+        c.fillStyle = `rgba(250,250,255,${0.9 * (1 - thru * 2)})`;
+        for (const dx of [-70, 70]) { c.beginPath(); c.ellipse(x + dx, y - 330 * s, 22, 28, 0, 0, TAU); c.fill(); }
+        c.fillStyle = `rgba(120,160,255,${0.12 * (1 - thru * 2)})`; c.beginPath(); c.ellipse(x, y - 380 * s, 200, 260, 0, 0, TAU); c.fill();
+      }
+      c.restore();
+    },
+    customFront: true,
+    cam: [
+      m1 && { t: m1.t0 - 0.4, x: 960, y: 400, z: 1.6 },
+      m2 && { t: m2.t0 + 0.5, x: 620, y: 600, z: 1.2 },
+      m3 && { t: m3.t0, x: 440, y: 640, z: 1.5 },
+      m4 && { t: m4.t0 + 0.3, x: 960, y: 500, z: 1.06 },
+    ],
+  };
+})();
+
+// the room camera: wide on entry and exit, close on whoever sings
+const roomKeys = {};
+for (const f of CHORUS_ORDER) {
+  const s = SEG[f], keys = [{ t: s.in0, x: 960, y: 540, z: 1 }];
+  for (const k of ST[f].cam.filter(Boolean)) {
+    let { x, y, z } = k;
+    if (k.who) { const pts = k.who.map((w) => { const c = ST[f].cast(k.t + 0.5).find((p) => p.who === w); return headPos(f, w, c ? c.x : sp(f, w)[0], c ? c.pose : 'stand'); });
+      x = pts.reduce((a, p) => a + p.x, 0) / pts.length; y = pts.reduce((a, p) => a + p.y, 0) / pts.length + (540 - 430) / z; }
+    keys.push({ t: k.t, x, y, z, d: 1.3 });
+  }
+  keys.push({ t: s.out0 - 0.7, x: 960, y: 540, z: 1, d: 1.2 });
+  roomKeys[f] = sortKeys(keys);
+}
+function roomCam(f, t) {
+  const c = track(roomKeys[f], t);
+  const z = Math.max(1, c.z), hw = W / 2 / z, hh = H / 2 / z;
+  const dz = 1 + 0.015 * Math.sin(t * 0.5);
+  return { x: clamp(c.x + 10 * Math.sin(t * 0.4), hw, W - hw), y: clamp(c.y + 6 * Math.sin(t * 0.3), hh, H - hh), z: z * dz };
+}
+
+function drawInside(c, f, t) {
+  const S = ST[f], s = SEG[f], cam = roomCam(f, t);
+  const opts = S.opts ? S.opts(t) : {};
+  c.save();
+  c.translate(W / 2, H / 2); c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y);
+  drawRoom(c, f, t, opts);
+  if (S.back) S.back(c, t);
+  if (f === 'israel' && S.custom) S.custom(c, t);           // MORE behind the glass is behind the family
+  const cast = S.cast(t);
+  for (const p of cast) {
+    let y = p.y ?? floorOf(f), x = p.x;
+    if (p.bounce) y -= 10 * Math.abs(Math.sin(t * 4.2 + x));    // samba
+    if (p.bob) y -= 4 * Math.abs(Math.sin(t * 5 + x));
+    if (p.kick) for (const k of p.kick) x += 14 * bump(t, k, k + 0.25, 0.1);
+    if (p.shake) x += 2 * Math.sin(t * 40);
+    if (p.tug) x += 6 * Math.sin(t * 6) * (0.5 + 0.5 * Math.sin(t * 0.9));
+    person(c, p.who, { x, y, scale: SC, t, talk: stage.amp(p.who, t), pose: p.pose, facing: p.facing });
+  }
+  drawFront(c, f, t, opts);
+  if (S.props) S.props(c, t);
+  if (S.more) moreInRoom(c, f, t, S.more.spot, S.more.from, S.more.facing);
+  c.restore();
+  // night in Kyoto and Seoul
+  if (S.night) { c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = `rgba(${Math.round(255 * (1 - S.night * 0.7))},${Math.round(255 * (1 - S.night * 0.6))},255,1)`; c.fillRect(0, 0, W, H); c.restore(); }
+  // MORE's cold light creeps over the room while he sings
+  const m0 = s.more[0] ? s.more[0].t0 - 1.4 : s.out0;
+  coldWash(c, 0.15 + 0.5 * ramp(t, m0, Math.max(1, s.out0 - m0)), 1300, 400);
+}
+
+// ------------------------------------------------------------------ the Screens (the bridge's dancers)
+function screensDancers(c, t, a) {
+  if (a <= 0.01) return;
+  for (let i = 0; i < 8; i++) {
+    const ph = ((t * 0.07 + i / 8) % 1), x = -100 + ph * 2120, y = 900 - 8 * Math.abs(Math.sin(t * 4 + i));
+    const up = Math.sin(t * 2 + i) * 0.5 + 0.5;
+    c.save(); c.globalAlpha = a;
+    c.fillStyle = '#07060c'; c.beginPath(); c.arc(x, y - 150, 14, 0, TAU); c.fill();
+    c.beginPath(); c.moveTo(x - 12, y - 134); c.lineTo(x + 12, y - 134); c.lineTo(x + 22, y); c.lineTo(x - 22, y); c.closePath(); c.fill();
+    const py = y - 200 - up * 60;
+    const g = c.createLinearGradient(x - 50, py - 70, x + 50, py + 70); g.addColorStop(0, '#3c5cff'); g.addColorStop(1, '#9a3cf0');
+    c.fillStyle = g; c.beginPath(); c.roundRect(x - 50, py - 70, 100, 140, 10); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.4)'; for (let k = 0; k < 4; k++) c.fillRect(x - 36, py - 50 + ((k * 30 + t * 40) % 110), 60 * (0.5 + 0.5 * hash(k + i)), 6);
+    c.strokeStyle = '#07060c'; c.lineWidth = 7; c.beginPath(); c.moveTo(x - 10, y - 125); c.lineTo(x - 40, py + 40); c.moveTo(x + 10, y - 125); c.lineTo(x + 40, py + 40); c.stroke();
+    c.restore();
+    glow(c, x, py, 160, 'rgba(80,110,255,0.6)', a * 0.6);
+  }
+}
+// gold notes rising from every window as the company tries, then falling
+function triedNotes(c, t, t0, tFall, a) {
+  if (a <= 0.01) return;
+  for (const [i, f] of CHORUS_ORDER.entries()) for (let k = 0; k < 3; k++) {
+    const age = t - t0 - k * 0.25 - i * 0.05; if (age < 0) continue;
+    const rise = Math.min(age, tFall - t0) * 40, fallAge = Math.max(0, t - tFall);
+    const x = wn[f].x + (k - 1) * 18 + 8 * Math.sin(age * 2 + i), y = wn[f].y - wn[f].h * 0.6 - rise + 0.5 * 300 * fallAge * fallAge;
+    const al = a * (1 - clamp(fallAge / 1.8));
+    if (al <= 0) continue;
+    c.fillStyle = `rgba(255,214,140,${al})`; c.beginPath(); c.ellipse(x, y, 6, 4.5, -0.4, 0, TAU); c.fill(); c.fillRect(x + 4, y - 18, 2, 18);
+    glow(c, x, y, 26, 'rgba(255,200,120,0.8)', al * 0.7);
+  }
+}
+
+// ------------------------------------------------------------------ the frame
+stage.onFrame((t) => {
+  const warm = warmAt(t);
+  const wallOpts = { t, warm, glow: 0, billboard: billboardAt(t) };
+  const fam = activeFam(t);
+  const k = fam ? kOf(fam, t) : 0;
+  ctx.save();
+  if (k > 0) {
+    windowShot(ctx, fam, k, (c) => drawInside(c, fam, t), wallOpts);
+    if (k < 0.3) { const C = windowCameraOf(fam, k); ctx.save(); wallXform(ctx, C); ctx.globalAlpha = 1 - k / 0.3; folkOnWall(ctx, t, warm, { skip: fam }); ctx.restore(); }
+  } else {
+    const cam = wallCam(t);
+    drawWall(ctx, { ...wallOpts, camera: cam });
+    ctx.save(); wallXform(ctx, cam);
+    const chorus = V.c1 && t > V.c1.t0 - 0.3 && t < (V.c3 ? V.c3.t1 : V.c1.t1 + 10) + 0.3 ? stage.amp('company', t) : 0;
+    const trying = weSay ? bump(t, weSay.t0 - 0.2, weSay.t1 + 0.6, 0.2) : 0;
+    folkOnWall(ctx, t, warm, { sing: chorus || (weSay && lineOn(weSay, t, 0, 0) ? stage.amp('company', t) : 0), trying });
+    // the eight-windows chorus: warm light pulses out of every window
+    if (chorus > 0 || (V.c1 && t > V.c1.t0 && t < end(V.c3, 64))) for (const [i, f] of CHORUS_ORDER.entries()) {
+      const pk = bump(t, at(V.c1, 54) + i * 0.6, at(V.c1, 54) + i * 0.6 + 0.6, 0.3);
+      if (pk > 0) { ctx.strokeStyle = `rgba(255,220,150,${0.8 * pk})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(wn[f].x, wn[f].y, 46 + 30 * pk, 0, TAU); ctx.stroke(); }
+    }
+    // "Will you look at the time": little clocks over New York (noon) and Seoul (tomorrow)
+    if (V.noon) for (const [f, hrs, q] of [['us', 12, 'New York'], ['korea', 26, 'Seoul']]) {
+      const a = bump(t, wordTime(V.noon, q) - 0.4, V.noon.t1 + 0.8, 0.3);
+      if (a <= 0) continue;
+      const x = wn[f].x + 60, y = wn[f].y - 70, r = 22, spin = (t - V.noon.t0) * 2;
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(10,14,40,0.8)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(hrs / 12 * TAU) * r * 0.55, y - Math.cos(hrs / 12 * TAU) * r * 0.55); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(spin) * r * 0.8, y - Math.cos(spin) * r * 0.8); ctx.stroke();
+      ctx.restore();
+    }
+    // "Eight little windows, eight families": the eight counted off
+    if (V.eight) for (const [i, f] of CHORUS_ORDER.entries()) {
+      const tc = V.eight.t0 + (i / 8) * (V.eight.t1 - V.eight.t0), pk = bump(t, tc, tc + 0.4, 0.2);
+      if (pk > 0) { ctx.strokeStyle = `rgba(160,190,255,${0.9 * pk})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(wn[f].x, wn[f].y, 50 + 10 * pk, 0, TAU); ctx.stroke(); }
+    }
+    // "almost the whole": a ring of light around the hill, with one piece missing
+    if (V.almost) {
+      const a = bump(t, V.almost.t0, end(V.live, V.almost.t1 + 3), 0.5);
+      if (a > 0) { const gap = 0.25 + 0.05 * Math.sin(t * 3);
+        ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = `rgba(255,214,140,${0.8 * a})`;
+        ctx.beginPath(); ctx.arc(960, 520, 420, -Math.PI / 2 + gap, -Math.PI / 2 + TAU * ease(ramp(t, V.almost.t0, 2))); ctx.stroke();
+        if (V.live && t > V.live.t0) { ctx.strokeStyle = `rgba(110,150,255,${0.9 * a * (0.6 + 0.4 * Math.sin(t * 8))})`; ctx.beginPath(); ctx.arc(960, 520, 420, -Math.PI / 2, -Math.PI / 2 + gap - 0.03); ctx.stroke(); }
+        ctx.restore(); }
+    }
+    // the bridge: the Screens dance; "all glowing so bright" every window flares blue; the floor and the ceiling
+    if (B.b1) {
+      const br = bump(t, B.b1.t0 - 0.5, end(B.b4, 228) + 6, 1);
+      screensDancers(ctx, t, br);
+      for (const [i, f] of CHORUS_ORDER.entries()) {
+        const tc = B.b1.t0 + (i / 8) * (B.b1.t1 - B.b1.t0), pk = bump(t, tc, tc + 0.5, 0.2);
+        if (pk > 0) { glow(ctx, wn[f].x, wn[f].y, 140, 'rgba(90,140,255,0.9)', pk); }
+      }
+      if (B.b2) { const no = bump(t, wordTime(B.b2, 'Not one.') - 0.1, B.b2.t1 + 0.4, 0.2);
+        if (no > 0) for (const f of CHORUS_ORDER) { ctx.strokeStyle = `rgba(255,90,120,${0.8 * no})`; ctx.lineWidth = 3; const y = wn[f].y - wn[f].h * 0.85; ctx.beginPath(); ctx.moveTo(wn[f].x - 40, y + 8); ctx.lineTo(wn[f].x + 40, y - 8); ctx.stroke(); } }
+      if (B.b3) { const fl = bump(t, wordTime(B.b3, 'floor') - 0.2, end(B.b4, 228) + 1, 0.4);
+        if (fl > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, 800, 0, 830); g.addColorStop(0, `rgba(255,210,120,${0.8 * fl})`); g.addColorStop(1, 'rgba(255,210,120,0)'); ctx.fillStyle = g; ctx.fillRect(160, 800, 1600, 30); ctx.restore(); } }
+    }
+    // the snaps: MORE beside each window, a snap, the word stops dead, the window goes blue
+    const m = moreOnWall(t);
+    for (const f of CHORUS_ORDER) {
+      const age = t - snapT(f);
+      if (age > -0.1 && age < 1.4) {
+        sparks(ctx, wn[f].x, wn[f].y - wn[f].h * 0.85, age, { n: 26, col: '150,190,255', spread: 90, rise: -40, life: 1.2, seed: SEG[f].i + 11 });
+        ctx.save(); ctx.strokeStyle = `rgba(140,180,255,${1 - age / 1.4})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(wn[f].x, wn[f].y, 30 + age * 160, 0, TAU); ctx.stroke(); ctx.restore();
+        if (m && age < 1.2) { const gp = gloveOf(m); snapFx(ctx, gp.x, gp.y, age, m.s * 1.6); }
+      }
+    }
+    // recap: the snaps again on "More snaps his fingers"; "eight cold windows" ring one by one
+    if (R.r3 && m) { const ts = wordTime(R.r3, 'snaps'); const gp = gloveOf(m); snapFx(ctx, gp.x, gp.y, t - ts, m.s * 1.4); snapFx(ctx, gp.x, gp.y, t - wordTime(R.r3, 'cut off'), m.s * 1.4);
+      const tc0 = wordTime(R.r3, 'Eight cold');
+      for (const [i, f] of CHORUS_ORDER.entries()) { const pk = bump(t, tc0 + i * 0.25, tc0 + i * 0.25 + 0.5, 0.2); if (pk > 0) glow(ctx, wn[f].x, wn[f].y, 120, 'rgba(90,140,255,0.9)', pk); } }
+    if (R.r1 || R.r2) for (const [l, list] of [[R.r1, [['farmhouse chair', 'us'], ['birthday phone', 'brazil'], ['mountain village', 'oman'], ['pianist', 'japan']]], [R.r2, [['Dry fields', 'peru'], ['ski trip', 'korea'], ['bored children', 'france'], ['Shabbat', 'israel']]]]) {
+      if (!l) continue;
+      for (const [q, f] of list) { const tq = wordTime(l, q); troubleIcon(ctx, f, wn[f].x, wn[f].y - wn[f].h * 0.95, 0.9, t, bump(t, tq - 0.2, tq + 3.4, 0.4)); }
+    }
+    // "We say...": the company tries, the notes rise, the chord falls
+    if (weSay) triedNotes(ctx, t, weSay.t0, weSay.t1 + 1.4, bump(t, weSay.t0 - 0.1, weSay.t1 + 5, 0.3));
+    if (R.r4) { const tf = wordTime(R.r4, 'lets it fall'); triedNotes(ctx, t, wordTime(R.r4, 'tries'), tf, bump(t, wordTime(R.r4, 'tries') - 0.1, tf + 3, 0.3));
+      // the held chord: a bar of gold across the wall that sags and falls
+      const ca = bump(t, wordTime(R.r4, 'holds the chord') - 0.2, tf + 2, 0.4);
+      if (ca > 0) { const sag = ease(ramp(t, tf, 1.6)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,214,140,${0.7 * ca * (1 - sag * 0.8)})`; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(300, 140 + sag * 300); ctx.quadraticCurveTo(960, 100 + sag * 700, 1620, 140 + sag * 300); ctx.stroke(); ctx.restore(); } }
+    drawMoreAt(ctx, m, t, stage.amp('more', t));
+    ctx.restore();
+    // "The ceiling is MORE!": a neon ceiling across the top of the frame
+    if (B.b4) {
+      const ce = ramp(t, wordTime(B.b4, 'ceiling') - 0.2, 0.6) * (1 - ramp(t, B.b4.t1 + 3, 1.5));
+      if (ce > 0) {
+        const on = noise(t * 12) > 0.15 ? 1 : 0.5;
+        ctx.save(); ctx.globalAlpha = ce * on;
+        ctx.fillStyle = 'rgba(10,8,30,0.7)'; ctx.fillRect(0, 0, W, 70);
+        for (let i = 0; i < 24; i++) { ctx.fillStyle = ['#3ad1ff', '#ff5cf0', '#7c8cff'][i % 3]; ctx.fillRect(i * 82 + 10, 60, 60, 6); }
+        const big = ramp(t, wordTime(B.b4, 'MORE') - 0.1, 0.4);
+        if (big > 0) { ctx.font = `800 ${Math.round(70 + 30 * big)}px ui-sans-serif, -apple-system, "Helvetica Neue", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.shadowColor = '#5a7cff'; ctx.shadowBlur = 30; ctx.fillStyle = `rgba(255,92,240,${big})`; ctx.fillText('MORE', W / 2 - 3, 130); ctx.fillStyle = `rgba(58,209,255,${big})`; ctx.fillText('MORE', W / 2 + 3, 130); ctx.fillStyle = `rgba(255,255,255,${big})`; ctx.fillText('MORE', W / 2, 130); }
+        ctx.restore();
+        if (big > 0) { ctx.save(); notifDots(ctx, W / 2, 260, 700, t, 30, 21, ce); ctx.restore(); }
+      }
+    }
+  }
+  ctx.restore();
+});
+</script>
+</body>
+</html>
