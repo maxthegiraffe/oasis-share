@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Cast: Once Upon a Thank You, the Musical</title>
+<style>
+  :root { --bg: #0c0910; --tile: #15111b; --gold: #ffcf7a; --ink: #f4ecdf; --dim: #9a90a6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  header { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; padding: 28px 32px 8px; }
+  h1 { margin: 0; font-weight: 400; font-size: 34px; letter-spacing: .02em; }
+  h1 small { display: block; font-size: 15px; color: var(--dim); letter-spacing: .12em; font-variant-caps: all-small-caps; }
+  .bar { margin-left: auto; display: flex; gap: 10px; align-items: center; font: 13px -apple-system, system-ui, sans-serif; color: var(--dim); }
+  .bar button { background: #241d2c; color: var(--ink); border: 1px solid #3a3045; border-radius: 6px; padding: 5px 12px; cursor: pointer; font: inherit; }
+  main { padding: 12px 32px 48px; display: grid; gap: 22px; }
+  .stars { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 22px; }
+  .tile { background: var(--tile); border: 1px solid #241d2c; border-radius: 14px; overflow: hidden; }
+  .tile h2 { margin: 0; padding: 14px 18px 2px; font-weight: 400; font-size: 22px; color: var(--gold);
+    font-variant-caps: all-small-caps; letter-spacing: .1em; }
+  .tile .sub { padding: 0 18px 10px; color: var(--dim); font-size: 14px; }
+  .tile canvas { display: block; width: 100%; height: auto; background: #07060a; }
+  .tile .read { padding: 8px 18px 12px; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--dim); min-height: 34px; }
+  .fam.missing canvas { display: none; }
+  .fam.missing .read { color: #6f6679; }
+  .sw { display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 4px; vertical-align: -2px; border: 1px solid rgba(255,255,255,.2); }
+  .famwrap { overflow-x: auto; }
+  .famwrap canvas { width: auto; max-width: none; height: 300px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The Cast<small>Once Upon a Thank You, the code-animated musical</small></h1>
+  <div class="bar"><span id="clock">0.0 s</span><button id="pp">Pause</button></div>
+</header>
+<main>
+  <section class="stars">
+    <div class="tile">
+      <h2>Gigi</h2>
+      <div class="sub">The lantern giraffe. Sings, lowers her neck; her mouth never moves, her gem glows instead.</div>
+      <canvas id="gigi" width="1000" height="1000"></canvas>
+      <div class="read" id="gigiRead"></div>
+    </div>
+    <div class="tile">
+      <h2>MORE</h2>
+      <div class="sub">The glitch-neon showman: talking, glitching, and at the end, just a man in plain clothes.</div>
+      <canvas id="more" width="1000" height="1000"></canvas>
+      <div class="read" id="moreRead"></div>
+    </div>
+  </section>
+  <section id="families" style="display:grid;gap:22px"></section>
+</main>
+<script type="module">
+import { drawGigi } from '../shared/gigi.js'
+import { drawMore } from '../shared/more.js'
+
+const FAMILIES = [
+  ['us', 'United States', 'American folk-art quilt'],
+  ['brazil', 'Brazil', 'Bold Brazilian modernism'],
+  ['oman', 'Oman', 'Islamic geometric art'],
+  ['japan', 'Japan', 'Sumi-e ink wash and ukiyo-e'],
+  ['peru', 'Peru', 'Andean textile'],
+  ['korea', 'Korea', 'Hanji paper layers and minhwa'],
+  ['france', 'France', 'Impressionist brush dabs'],
+  ['israel', 'Israel', 'Jewish papercut'],
+]
+const POSES = ['stand', 'sit', 'walk', 'point', 'hug', 'lookUp', 'sad', 'happy', 'sing', 'kneel']
+
+const params = new URLSearchParams(location.search)
+const t0 = parseFloat(params.get('t')) || 0
+let playing = params.get('play') !== '0'
+let base = t0, since = performance.now()
+const now = () => (playing ? base + (performance.now() - since) / 1000 : base)
+document.getElementById('pp').onclick = e => {
+  if (playing) base = now(); else since = performance.now()
+  playing = !playing
+  e.target.textContent = playing ? 'Pause' : 'Play'
+}
+
+const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v)
+const ease = k => { k = clamp(k); return k * k * (3 - 2 * k) }
+// a deterministic syllable wobble, 0..1
+const wobble = (t, rate = 4.5) => { const u = (t * rate) % 1; return Math.pow(Math.sin(Math.PI * u), 0.7) * (0.55 + 0.45 * Math.abs(Math.sin(Math.floor(t * rate) * 12.9898))) }
+
+const visible = new Set()
+const io = new IntersectionObserver(es => es.forEach(e => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target))))
+
+// ---------- Gigi ----------
+const gc = document.getElementById('gigi'), gx = gc.getContext('2d')
+io.observe(gc)
+function gigiState(t) {
+  const c = t % 16
+  const neck = c < 4 ? 0 : c < 7 ? ease((c - 4) / 3) : c < 10 ? 1 : c < 13 ? 1 - ease((c - 10) / 3) : 0
+  const singing = (c >= 6 && c < 10.5) || c >= 13
+  return { neck, sing: singing ? 0.25 + 0.75 * wobble(t, 2.4) : 0, lookX: 0.9 }
+}
+function drawGigiTile(t) {
+  const s = gigiState(t)
+  gx.fillStyle = '#07060a'
+  gx.fillRect(0, 0, 1000, 1000)
+  const fl = gx.createLinearGradient(0, 880, 0, 1000)
+  fl.addColorStop(0, '#1a1210'); fl.addColorStop(1, '#0a0707')
+  gx.fillStyle = fl
+  gx.fillRect(0, 900, 1000, 100)
+  drawGigi(gx, { x: 380, y: 935, scale: 0.88, t, ...s })
+  document.getElementById('gigiRead').textContent =
+    `neck ${s.neck.toFixed(2)}   sing ${s.sing.toFixed(2)}   lookX ${s.lookX}   (mouth: never moves)`
+}
+
+// ---------- MORE ----------
+const mc = document.getElementById('more'), mx = mc.getContext('2d')
+io.observe(mc)
+function moreState(t) {
+  const c = t % 12
+  const talk = c < 5 || c >= 9 ? wobble(t) : 0
+  const glitch = c >= 6 && c < 9 ? Math.sin(((c - 6) / 3) * Math.PI) : c >= 9 ? 0.15 : 0
+  const plainTalk = c >= 5 && c < 8.5 ? wobble(t + 0.3, 4) : 0
+  return { talk, glitch, plainTalk }
+}
+function drawMoreTile(t) {
+  const s = moreState(t)
+  mx.fillStyle = '#07060a'
+  mx.fillRect(0, 0, 1000, 1000)
+  for (const [cx, col] of [[320, 'rgba(150,140,255,'], [760, 'rgba(255,220,170,']]) {
+    const g = mx.createRadialGradient(cx, 120, 10, cx, 640, 520)
+    g.addColorStop(0, col + '0.16)'); g.addColorStop(1, col + '0)')
+    mx.fillStyle = g
+    mx.fillRect(0, 0, 1000, 1000)
+  }
+  // scanline sheen in the background: his world is screens
+  mx.fillStyle = 'rgba(120,120,255,0.03)'
+  for (let y = 0; y < 1000; y += 6) mx.fillRect(0, y, 1000, 2)
+  drawMore(mx, { x: 330, y: 930, scale: 1.75, t, talk: s.talk, glitch: s.glitch, suitOn: true })
+  drawMore(mx, { x: 770, y: 930, scale: 1.55, t: t + 2, talk: s.plainTalk, glitch: 0, suitOn: false })
+  document.getElementById('moreRead').textContent =
+    `left: suit on, talk ${s.talk.toFixed(2)}, glitch ${s.glitch.toFixed(2)}   right: suitOn false, talk ${s.plainTalk.toFixed(2)}`
+}
+
+// ---------- families ----------
+const famBox = document.getElementById('families')
+const famTiles = []
+function colorsOf(palette) {
+  const out = []
+  const walk = (v, depth) => {
+    if (out.length > 24 || depth > 2 || v == null) return
+    if (typeof v === 'string' && /^(#|rgb|hsl)/i.test(v.trim())) out.push(v)
+    else if (typeof v === 'object') Object.values(v).forEach(x => walk(x, depth + 1))
+  }
+  walk(palette, 0)
+  return out
+}
+for (const [fam, country, style] of FAMILIES) {
+  const tile = document.createElement('div')
+  tile.className = 'tile fam missing'
+  tile.innerHTML = `<h2>${country}</h2><div class="sub">${style} · <code>shared/people/${fam}.js</code> <span class="pal"></span></div>
+    <div class="famwrap"><canvas height="440"></canvas></div><div class="read">Loading…</div>`
+  famBox.appendChild(tile)
+  const entry = { fam, tile, canvas: tile.querySelector('canvas'), read: tile.querySelector('.read'), mod: null, who: [], errs: new Set() }
+  famTiles.push(entry)
+  import(`../shared/people/${fam}.js`).then(mod => {
+    if (typeof mod.drawPerson !== 'function' || !mod.people) {
+      entry.read.textContent = `Loaded, but it does not export people and drawPerson() yet.`
+      return
+    }
+    entry.mod = mod
+    entry.who = Object.keys(mod.people)
+    entry.canvas.width = Math.max(1, entry.who.length) * 250 + 40
+    tile.classList.remove('missing')
+    tile.querySelector('.pal').innerHTML = colorsOf(mod.palette).map(c => `<span class="sw" style="background:${c}"></span>`).join('')
+    entry.read.textContent = `${entry.who.length} people loaded`
+    io.observe(entry.canvas)
+  }).catch(() => {
+    entry.read.textContent = `Not built yet (shared/people/${fam}.js does not exist). This tile fills in by itself once it does.`
+  })
+}
+function drawFamily(e, t) {
+  const c = e.canvas, x = c.getContext('2d')
+  const W = c.width, H = c.height
+  x.setTransform(1, 0, 0, 1, 0, 0)
+  x.fillStyle = '#0d0b11'
+  x.fillRect(0, 0, W, H)
+  x.fillStyle = '#18141e'
+  x.fillRect(0, 370, W, H - 370)
+  const poseIdx = Math.floor(t / 2.4)
+  const talkOn = Math.floor(t / 1.2) % 2 === 0
+  const facing = Math.floor(t / 24) % 2 ? -1 : 1
+  const notes = []
+  e.who.forEach((who, i) => {
+    const pose = POSES[(poseIdx + i) % POSES.length]
+    const talk = talkOn ? wobble(t + i * 0.37) : 0
+    const px = 145 + i * 250
+    x.save()
+    try {
+      e.mod.drawPerson(x, who, { x: px, y: 380, scale: 0.78, t: t + i * 0.7, talk, pose, facing })
+    } catch (err) {
+      if (!e.errs.has(who)) { e.errs.add(who); console.error(`[cast] ${e.fam}.drawPerson("${who}") threw:`, err) }
+      notes.push(`${who}: error`)
+    }
+    x.restore()
+    x.setTransform(1, 0, 0, 1, 0, 0)
+    x.globalAlpha = 1
+    x.globalCompositeOperation = 'source-over'
+    const p = e.mod.people[who] || {}
+    x.fillStyle = '#f4ecdf'
+    x.font = '22px "Iowan Old Style", Georgia, serif'
+    x.textAlign = 'center'
+    x.fillText(p.name || who, px, 410)
+    x.fillStyle = '#9a90a6'
+    x.font = '15px ui-monospace, Menlo, monospace'
+    x.fillText(`${pose}${talk > 0 ? ' · talking' : ''}`, px, 432)
+  })
+  e.read.textContent = `${e.who.length} people · pose cycles every 2.4 s · talk ${talkOn ? 'on' : 'off'} · facing ${facing}` + (notes.length ? ' · ' + notes.join(', ') : '')
+}
+
+function frame() {
+  requestAnimationFrame(frame)
+  const t = now()
+  document.getElementById('clock').textContent = `${t.toFixed(1)} s`
+  if (visible.has(gc)) drawGigiTile(t)
+  if (visible.has(mc)) drawMoreTile(t)
+  for (const e of famTiles) if (e.mod && visible.has(e.canvas)) drawFamily(e, t)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

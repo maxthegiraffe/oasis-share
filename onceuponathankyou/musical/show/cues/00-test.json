@@ -1,0 +1,19 @@
+{"scene": 0, "title": "Scene 0. Test: Gigi and MORE take turns", "duration": 60,
+ "song": {"track": "00", "title": "Look From Up Here (test)", "t0": 18.0, "t1": 42.0},
+ "lines": [
+  {"t0": 0.4, "t1": 3.4, "who": "narrator", "kind": "narration", "text": "Scene zero. A test of the stage: Gigi and MORE take turns."},
+  {"t0": 3.8, "t1": 6.6, "who": "more", "kind": "speech", "text": "Good evening, Earth! Will you look at the time."},
+  {"t0": 7.0, "t1": 9.8, "who": "more", "kind": "speech", "text": "Almost. Darlings, almost is where I live."},
+  {"t0": 10.4, "t1": 12.8, "who": "more", "kind": "speech", "text": "Need! Let's talk about need."},
+  {"t0": 13.6, "t1": 17.2, "who": "narrator", "kind": "narration", "text": "Gigi comes walking between the houses, her head above the rooftops."},
+  {"t0": 18.6, "t1": 22.4, "who": "gigi", "kind": "sung", "text": "I was there when the first light was lit,"},
+  {"t0": 22.8, "t1": 26.8, "who": "gigi", "kind": "sung", "text": "When the stardust lay down to be stone."},
+  {"t0": 27.4, "t1": 30.4, "who": "more", "kind": "sung", "text": "Eight little windows, all glowing so bright,"},
+  {"t0": 31.0, "t1": 34.2, "who": "gigi", "kind": "sung", "text": "But look from up here."},
+  {"t0": 34.8, "t1": 38.2, "who": "gigi", "kind": "sung", "text": "Lift your eyes over the wall."},
+  {"t0": 38.6, "t1": 41.8, "who": "gigi", "kind": "sung", "text": "But I'll lower my neck to wherever you are"},
+  {"t0": 42.8, "t1": 45.8, "who": "more", "kind": "speech", "text": "Not one of them grateful. Not one. Not tonight."},
+  {"t0": 46.4, "t1": 48.0, "who": "more", "kind": "speech", "text": "You deserve m..."},
+  {"t0": 49.0, "t1": 52.6, "who": "narrator", "kind": "narration", "text": "The power dies. Every screen goes dark. Gigi's light stays on."},
+  {"t0": 54.2, "t1": 56.2, "who": "more", "kind": "speech", "text": "Enough."}
+ ]}
