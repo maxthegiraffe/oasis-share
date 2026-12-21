@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 16. Peru: thank you in advance</title>
+</head>
+<body>
+<script type="module">
+// Scene 16. Peru: thank you in advance.
+// Andean textile style: the valley is painted on a coarse woven grid (a low-res canvas, every cell snapped to the
+// family's yarn colours, upscaled crisp with a stitch texture). Rosa, Killa and Inti come from shared/people/peru.js.
+// Every story moment is found by searching the cue text; render(t) is a pure function of t.
+import { createStage, clamp, hash, noise1 } from '../../shared/stage.js';
+import { windowShot } from '../../shared/wall.js';
+import { drawGigi, gigiHeadPos } from '../../shared/gigi.js';
+import { drawPerson, people } from '../../shared/people/peru.js';
+
+const stage = await createStage({ scene: 16, canvas: true });
+const { ctx, width: W, height: H } = stage;
+const DUR = stage.duration;
+
+// ------------------------------------------------------------------ cue helpers
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = (k) => { k = clamp(k, 0, 1); return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; };
+const ramp = (t, a, d = 1) => clamp((t - a) / d, 0, 1);
+const win = (t, a, b, fi = 1, fo = 1) => (a == null || b == null) ? 0 : ease(ramp(t, a, fi)) * (1 - ease(ramp(t, b, fo)));
+const L = (re, who) => stage.findLine(re, who);
+const T0 = (re, who, fb) => { const l = L(re, who); return l ? l.t0 : fb * DUR; };
+const T1 = (re, who, fb) => { const l = L(re, who); return l ? l.t1 : fb * DUR; };
+// time a word is said inside a line (by its position in the text)
+const PT = (re, word, fb) => {
+  const l = L(re); if (!l) return fb * DUR;
+  const i = Math.max(0, l.text.toLowerCase().indexOf(word.toLowerCase()));
+  return l.t0 + (l.t1 - l.t0) * (i / l.text.length);
+};
+const song = stage.cues.song || { t0: 0.18 * DUR, t1: 0.86 * DUR };
+
+// ------------------------------------------------------------------ story moments (from the cue text)
+const M = {
+  open1: T1(/^Scene sixteen/i, null, 0.012) + 1.6,
+  walk0: T0(/lamplight/i, null, 0.015), walk1: T1(/lamplight/i, null, 0.043),
+  kneel: PT(/opens her bundle/i, 'kneels', 0.045),
+  open: PT(/opens her bundle/i, 'opens', 0.046),
+  corn: PT(/opens her bundle/i, 'corn', 0.05), seeds: PT(/opens her bundle/i, 'seeds', 0.052),
+  flowers: PT(/opens her bundle/i, 'flowers', 0.055), bread: PT(/opens her bundle/i, 'sweet bread', 0.058),
+  leaves: PT(/opens her bundle/i, 'three leaves', 0.064), cup: PT(/opens her bundle/i, 'chicha', 0.07),
+  what: T0(/What is all this/i, 'killa', 0.078),
+  pago: T0(/pago a la tierra/i, 'rosa', 0.085), mothers: PT(/pago a la tierra/i, "mother's mother", 0.1), pagoEnd: T1(/pago a la tierra/i, 'rosa', 0.112),
+  paying: T0(/paying her/i, 'killa', 0.114), rained: PT(/paying her/i, 'rained', 0.125), payingEnd: T1(/paying her/i, 'killa', 0.135),
+  gave: T0(/already gave/i, 'rosa', 0.136), gaveEnd: T1(/already gave/i, 'rosa', 0.152),
+  hands: T0(/hands Inti the flowers/i, null, 0.154), handsEnd: T1(/hands Inti the flowers/i, null, 0.16),
+  gratia: T0(/gratia/i, 'rosa', 0.162), gratiaEnd: T1(/gratia/i, 'rosa', 0.18),
+  seed: T0(/seed goes in the ground/i, null, 0.266), cloud1: T0(/single cloud/i, null, 0.285),
+  kneelSong: T0(/kneel and we give thanks/i, null, 0.3), loud: T0(/out loud/i, null, 0.318),
+  notGive: T0(/going to give/i, null, 0.336), notRain: T0(/rain begin/i, null, 0.353),
+  carried: T0(/carried us/i, null, 0.368), again: T0(/carry us again/i, null, 0.384), againEnd: T1(/carry us again/i, null, 0.396),
+  ch1: T0(/^Thank you in advance$/i, 'rosa', 0.407), rainNot: T0(/rain that hasn't come/i, 'rosa', 0.414),
+  road: T0(/road I haven't walked/i, 'rosa', 0.423), cantSee: T0(/things I can't see/i, 'rosa', 0.43),
+  dark: T0(/standing in the dark/i, 'rosa', 0.44), fear: T0(/Fear says/i, 'rosa', 0.447),
+  muchas1: T0(/Muchas gracias/i, 'rosa', 0.464), ch1End: T1(/^Thank you in advance\.$/i, 'rosa', 0.497),
+  wif1: T0(/rain never comes/i, 'killa', 0.53), wif2: T0(/field stays dry/i, 'killa', 0.546),
+  sell: T0(/sell the farm/i, 'killa', 0.562), bye: T0(/say goodbye/i, 'killa', 0.573), byeEnd: T1(/say goodbye/i, 'killa', 0.583),
+  thankNow: T0(/thank it now/i, 'rosa', 0.593), beforeGrows: T0(/before it grows/i, 'rosa', 0.607),
+  clouds: T0(/clouds I can't see/i, 'killa', 0.629), seedsAsleep: T0(/seeds asleep/i, 'killa', 0.645),
+  handsPlanted: T0(/hands that planted/i, 'killa', 0.661), safe: T0(/safe and sound/i, 'killa', 0.678),
+  birthday: T0(/birthday present/i, 'inti', 0.692), birthdayEnd: T1(/birthday present/i, 'inti', 0.703),
+  fin: T0(/Thank you in advance/i, 'family', 0.717), holes: T0(/sees the holes/i, 'family', 0.733),
+  gifts: T0(/gifts, every one/i, 'family', 0.744), dawn: T0(/before the dawn/i, 'family', 0.753),
+  toCome: T0(/what's to come/i, 'family', 0.761), muchas2: T0(/Muchas gracias/i, 'family', 0.769),
+  last: T0(/Thank you in advance\./i, 'family', 0.805), lastEnd: T1(/Thank you in advance\./i, 'family', 0.816),
+  nGigi: T0(/Gigi rises/i, null, 0.869), nGigiEnd: T1(/Gigi rises/i, null, 0.881),
+  nView: T0(/valley from above/i, null, 0.883), nTerr: PT(/valley from above/i, 'stone terraces', 0.9), nViewEnd: T1(/valley from above/i, null, 0.922),
+  nKneel: T0(/kneeling in it/i, null, 0.925), nInti: T0(/birthday present/i, 'narrator', 0.937),
+  notHow: T0(/not how it works/i, 'rosa', 0.95),
+  bury: PT(/bury the bundle/i, 'bury', 0.962), pour: PT(/bury the bundle/i, 'pour', 0.973), turnsWarm: PT(/bury the bundle/i, 'turns warm', 0.985),
+  wall: T0(/Muchas gracias/i, 'wall', 0.994),
+};
+// Gigi rises at the turning point ("Then thank it now, mija") and is lowered by the time Killa sings from above.
+M.gigiUp = M.thankNow - 1; M.gigiDown = M.beforeGrows; M.gigiLift = M.fin + 2;
+M.pull0 = M.turnsWarm - 3.2; M.pull1 = M.turnsWarm + 0.2;
+
+// ------------------------------------------------------------------ the woven grid
+const CELL = 6, LW = W / CELL, LH = H / CELL;
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const farC = mk(LW, LH), farX = farC.getContext('2d', { willReadFrequently: true });
+const nearC = mk(LW, LH), nearX = nearC.getContext('2d', { willReadFrequently: true });
+const pplC = mk(W, H), pplX = pplC.getContext('2d');
+const ghostC = mk(W, H), ghostX = ghostC.getContext('2d');
+
+const YARN = ['#120c24', '#1b1433', '#2a1f3d', '#3b2a5a', '#54406e', '#7a6890', '#a898b0', '#f3e3c3', '#fff3d0',
+  '#3a2c4a', '#4a3a5a', '#5d4868', '#6e5a78', '#d6d0c8', '#9aa0b8',
+  '#1f6b3a', '#2e5a33', '#174a2a', '#5f8a3a', '#c8a040', '#a07a3a',
+  '#7a4a2a', '#5a3520', '#3e2416', '#9c5a35', '#8a7a6a', '#6a5a50', '#b0a090',
+  '#c0392b', '#e67e22', '#b0306a', '#f2b53a', '#ffd86a', '#2f6db3', '#5b9be0', '#6a2a6a', '#8a3d82'];
+const PAL = YARN.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+const SNAP = new Int16Array(32768).fill(-1);
+function snapIdx(r, g, b) {
+  const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+  let v = SNAP[key];
+  if (v < 0) {
+    let bd = 1e9; v = 0;
+    for (let k = 0; k < PAL.length; k++) {
+      const c = PAL[k], d = (c[0] - r) ** 2 * 0.9 + (c[1] - g) ** 2 * 1.2 + (c[2] - b) ** 2;
+      if (d < bd) { bd = d; v = k; }
+    }
+    SNAP[key] = v;
+  }
+  return v;
+}
+const weaveTile = (() => {
+  const c = mk(CELL, CELL), g = c.getContext('2d');
+  g.fillStyle = 'rgba(255,255,255,0.13)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(3, 3.4); g.lineTo(3, 6); g.lineTo(0, 2.6); g.fill();
+  g.fillStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.moveTo(6, 0); g.lineTo(3, 3.4); g.lineTo(3, 6); g.lineTo(6, 2.6); g.fill();
+  g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(0, 5.5, 6, 0.5); g.fillRect(2.8, 0, 0.4, 6);
+  return c;
+})();
+let weavePat = null;
+
+// Snap a low-res layer to the yarn colours and light it (night blue, dawn grey, lantern gold), cell by cell.
+function snapLayer(cx, light) {
+  const img = cx.getImageData(0, 0, LW, LH), d = img.data;
+  for (let y = 0, i = 0; y < LH; y++) {
+    const ry = light.row[y];
+    for (let x = 0; x < LW; x++, i += 4) {
+      if (d[i + 3] < 100) { d[i + 3] = 0; continue; }
+      const c = PAL[snapIdx(d[i], d[i + 1], d[i + 2])];
+      let lr = ry[0], lg = ry[1], lb = ry[2];
+      if (light.lamp > 0) {
+        const dx = (x - light.lx) / light.lr, dy = (y - light.ly) / (light.lr * 0.8);
+        const q = Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy));
+        const k = Math.floor(q * q * 6) / 6 * light.lamp; // stepped rings: woven light
+        lr += k * 0.75; lg += k * 0.5; lb += k * 0.12;
+      }
+      d[i] = Math.min(255, c[0] * lr); d[i + 1] = Math.min(255, c[1] * lg); d[i + 2] = Math.min(255, c[2] * lb); d[i + 3] = 255;
+    }
+  }
+  cx.putImageData(img, 0, 0);
+}
+function blitLayer(g, c) {
+  g.save(); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, W, H); g.restore();
+}
+
+// ------------------------------------------------------------------ the world (stage units; camera picks the view)
+const GY = 870;              // the ground at the high corner of the field
+const BX = 1000;             // the bundle
+const LAMP = { x: 940, y: 862 };
+const HOME = { rosa: 1120, killa: 870, inti: 1250 };
+const RIDGES = [0, 1, 2].map((r) => {
+  const pts = []; const n = 34;
+  for (let i = 0; i <= n; i++) {
+    const x = -900 + i * (3700 / n);
+    const big = Math.abs(Math.sin(i * 0.9 + r * 2.1)) * (r === 0 ? 300 : r === 1 ? 210 : 140);
+    const y = [430, 500, 560][r] - big * (0.55 + 0.45 * hash(i * 7 + r * 31)) + (i % 2 ? 40 : 0);
+    pts.push([x, y]);
+  }
+  return pts;
+});
+const STARS = Array.from({ length: 150 }, (_, i) => ({ x: hash(i * 3.1) * LW, y: hash(i * 7.7) * LH * 0.62, s: hash(i * 1.3) }));
+const TERR = [0, 1, 2, 3, 4, 5].map((i) => ({ y: 610 + i * 34 + i * i * 3, x0: -800 + i * 60, x1: 2700 - i * 90, k: i }));
+const ROAD = [[1180, 830], [1500, 790], [1720, 735], [1500, 690], [1280, 655], [1450, 615], [1780, 585], [2100, 560], [2500, 540]];
+
+function camOn(g, cam, par = 1) {
+  const z = 1 + (cam.zoom - 1) * par, cx = 960 + (cam.x - 960) * par, cy = 540 + (cam.y - 540) * par;
+  g.setTransform(z / CELL, 0, 0, z / CELL, (W / 2 - cx * z) / CELL, (H / 2 - cy * z) / CELL);
+}
+const toLow = (cam, x, y, par = 1) => {
+  const z = 1 + (cam.zoom - 1) * par, cx = 960 + (cam.x - 960) * par, cy = 540 + (cam.y - 540) * par;
+  return [(W / 2 + (x - cx) * z) / CELL, (H / 2 + (y - cy) * z) / CELL];
+};
+
+function drawFar(t, cam, S) {
+  const g = farX;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, LW, LH);
+  // sky: bands of yarn, lighter toward the horizon as dawn comes
+  const sk = g.createLinearGradient(0, 0, 0, LH);
+  sk.addColorStop(0, S.glow > 0.3 ? '#2a1f3d' : '#120c24');
+  sk.addColorStop(0.45, S.glow > 0.2 ? '#3b2a5a' : '#1b1433');
+  sk.addColorStop(0.8, S.glow > 0.25 ? '#7a6890' : S.glow > 0.1 ? '#54406e' : '#2a1f3d');
+  g.fillStyle = sk; g.fillRect(0, 0, LW, LH);
+  // stars (twinkling stitches), fewer as the sky greys
+  for (const s of STARS) {
+    const tw = 0.5 + 0.5 * Math.sin(t * (1 + s.s * 2) + s.s * 40);
+    if (s.s < S.glow * 1.2 || tw < 0.25) continue;
+    const [x, y] = [(s.x - (cam.x - 960) * 0.05 / CELL + LW) % LW, s.y];
+    g.fillStyle = tw > 0.85 ? '#fff3d0' : '#a898b0'; g.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+  }
+  // a shooting star every ~7 s (an event)
+  const sp = 7.3, si = Math.floor(t / sp), su = (t - si * sp) / 1.1;
+  if (su < 1 && S.glow < 0.35) {
+    const x0 = hash(si * 9.1) * LW * 0.8 + 20, y0 = 8 + hash(si * 3.3) * 40;
+    for (let k = 0; k < 7; k++) { g.fillStyle = k === 0 ? '#fff3d0' : '#a898b0'; g.fillRect(Math.floor(x0 + su * 60 - k * 2), Math.floor(y0 + su * 22 - k * 0.7), 1, 1); }
+  }
+  // woven words in the sky (the chorus)
+  if (S.words > 0.02) {
+    g.save(); camOn(g, cam, 0.35);
+    g.globalAlpha = clamp(S.words * 1.4, 0, 1);
+    g.font = `italic 700 ${Math.round(120 + 40 * S.wordsBig)}px Georgia, "Times New Roman", serif`;
+    g.textAlign = 'center'; g.fillStyle = '#f2b53a';
+    g.fillText('muchas gracias', 960, 150 + 20 * Math.sin(t * 0.7));
+    g.restore();
+  }
+  // rain clouds gathering far over the peaks (outlines first: "the rain that hasn't come")
+  if (S.cloudLine > 0.01 || S.cloud > 0.01) {
+    g.save(); camOn(g, cam, 0.45);
+    for (let i = 0; i < 6; i++) {
+      const cx = 200 + i * 300 + 40 * Math.sin(t * 0.1 + i), cy = 190 + (i % 2) * 40 - 10 * S.cloud;
+      const r = 70 + 30 * hash(i * 5.5);
+      if (S.cloud > 0.01) {
+        g.globalAlpha = clamp(S.cloud * 1.3 - i * 0.08, 0, 1); g.fillStyle = '#6e5a78';
+        for (let b = 0; b < 4; b++) { g.beginPath(); g.arc(cx + (b - 1.5) * r * 0.6, cy - (b % 2) * r * 0.35, r * 0.6, 0, 7); g.fill(); }
+        g.fillStyle = '#9aa0b8'; g.beginPath(); g.arc(cx - r * 0.3, cy - r * 0.5, r * 0.35, 0, 7); g.fill();
+        // a few falling stitches of distant rain under the biggest clouds
+        if (S.cloud > 0.7 && i % 2 === 0) {
+          g.fillStyle = '#5b9be0';
+          for (let k = 0; k < 8; k++) { const fy = ((t * 120 + k * 37) % 140); g.fillRect(cx - 60 + k * 16, cy + 40 + fy, 3, 12); }
+        }
+      }
+      if (S.cloudLine > 0.01) {
+        g.globalAlpha = S.cloudLine; g.strokeStyle = '#d6d0c8'; g.lineWidth = 6; g.setLineDash([14, 14]); g.lineDashOffset = -t * 30;
+        g.beginPath(); for (let b = 0; b < 4; b++) { g.moveTo(cx + (b - 1.5) * r * 0.6 + r * 0.6, cy - (b % 2) * r * 0.35); g.arc(cx + (b - 1.5) * r * 0.6, cy - (b % 2) * r * 0.35, r * 0.6, 0, 7); }
+        g.stroke(); g.setLineDash([]);
+      }
+    }
+    g.restore();
+  }
+  // mountains (three ranges, snow on the high peaks), the far ones move least
+  RIDGES.forEach((pts, r) => {
+    g.save(); camOn(g, cam, [0.3, 0.45, 0.6][r]);
+    g.fillStyle = ['#4a3a5a', '#3a2c4a', '#2a1f3d'][r];
+    g.beginPath(); g.moveTo(pts[0][0], 1400); for (const [x, y] of pts) g.lineTo(x, y); g.lineTo(pts[pts.length - 1][0], 1400); g.fill();
+    if (r === 0) {
+      g.fillStyle = '#d6d0c8';
+      for (let i = 1; i < pts.length - 1; i++) if (pts[i][1] < 250) {
+        const [x, y] = pts[i]; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 50, y + 60); g.lineTo(x - 15, y + 50); g.lineTo(x + 10, y + 66); g.lineTo(x + 50, y + 58); g.fill();
+      }
+    }
+    if (r === 1) { // a tocapu band stitched along the middle range
+      g.fillStyle = '#6a2a6a';
+      for (let i = 0; i < 40; i++) { const x = -800 + i * 90; g.fillRect(x, 620 + 8 * Math.sin(i), 40, 12); }
+    }
+    g.restore();
+  });
+  // Pachamama: the mountains are her shoulders; a stitched gold outline of the mother who carries the valley
+  if (S.mama > 0.01) {
+    g.save(); camOn(g, cam, 0.45);
+    g.globalAlpha = S.mama; g.strokeStyle = '#ffd86a'; g.lineWidth = 18; g.setLineDash([18, 10]); g.lineDashOffset = -t * 40;
+    g.beginPath(); g.arc(960, 210, 90, 0, Math.PI * 2); g.stroke();                       // head
+    g.beginPath(); g.moveTo(560, 520); g.quadraticCurveTo(700, 320, 880, 300); g.lineTo(1040, 300); g.quadraticCurveTo(1220, 320, 1360, 520); g.stroke();
+    g.beginPath(); g.moveTo(560, 520); g.quadraticCurveTo(700, 680, 960, 690); g.quadraticCurveTo(1220, 680, 1360, 520); g.stroke(); // her arms around the valley
+    g.setLineDash([]); g.fillStyle = '#f2b53a';
+    g.fillRect(930, 200, 14, 10); g.fillRect(976, 200, 14, 10); g.fillRect(935, 240, 50, 8);  // closed eyes and a smile
+    g.restore();
+  }
+  // the terraces down in the valley (Inca stone walls, crops that change with the seasons)
+  g.save(); camOn(g, cam, 0.8);
+  for (const tr of TERR) {
+    const season = S.season, sc = Math.floor(((season + tr.k * 0.08) % 1) * 4);
+    const crop = S.dry > 0.5 ? '#a07a3a' : ['#1f6b3a', '#5f8a3a', '#c8a040', '#2e5a33'][S.season > 0 ? sc : (tr.k % 2 ? 0 : 3)];
+    g.fillStyle = crop; g.fillRect(tr.x0, tr.y - 26, tr.x1 - tr.x0, 30);
+    g.fillStyle = '#8a7a6a'; g.fillRect(tr.x0, tr.y + 2, tr.x1 - tr.x0, 9);
+    g.fillStyle = '#6a5a50'; for (let x = tr.x0; x < tr.x1; x += 34) g.fillRect(x + (tr.k % 2) * 17, tr.y + 2, 3, 9);
+    // the ancestors who built the terraces, carrying stones along them
+    if (S.build > 0.01) {
+      for (let k = 0; k < 3; k++) {
+        const bx = tr.x0 + 200 + ((t * 30 + k * 600 + tr.k * 220) % (tr.x1 - tr.x0 - 400));
+        g.globalAlpha = S.build * 0.9; g.fillStyle = '#f2b53a';
+        g.fillRect(bx, tr.y - 56, 12, 30); g.fillRect(bx - 2, tr.y - 70, 16, 14); g.fillStyle = '#b0a090'; g.fillRect(bx + 12, tr.y - 48, 16, 12);
+        g.globalAlpha = 1;
+      }
+    }
+  }
+  // the house (adobe, red roof): it fades when Killa fears selling the farm
+  const hx = 380, hy = 640;
+  g.globalAlpha = 1 - 0.75 * S.sell;
+  g.fillStyle = '#9c5a35'; g.fillRect(hx, hy - 70, 160, 70);
+  g.fillStyle = '#c0392b'; g.beginPath(); g.moveTo(hx - 20, hy - 70); g.lineTo(hx + 80, hy - 120); g.lineTo(hx + 180, hy - 70); g.fill();
+  g.fillStyle = '#3e2416'; g.fillRect(hx + 64, hy - 44, 30, 44);
+  g.fillStyle = '#f2b53a'; g.fillRect(hx + 18, hy - 50, 22, 18);
+  g.globalAlpha = 1;
+  // the road out of the valley (stitched in, step by step)
+  if (S.road > 0.01) {
+    g.strokeStyle = '#b0a090'; g.lineWidth = 14; g.setLineDash([22, 12]);
+    g.beginPath(); const n = ROAD.length - 1, upto = S.road * n;
+    g.moveTo(ROAD[0][0], ROAD[0][1]);
+    for (let i = 1; i <= n; i++) {
+      if (i <= upto) g.lineTo(ROAD[i][0], ROAD[i][1]);
+      else { const f = upto - (i - 1); if (f > 0) g.lineTo(lerp(ROAD[i - 1][0], ROAD[i][0], f), lerp(ROAD[i - 1][1], ROAD[i][1], f)); break; }
+    }
+    g.stroke(); g.setLineDash([]);
+    // fear sees holes in the road; trust sees gifts in them
+    if (S.holes > 0.01) {
+      for (let i = 1; i < n; i++) {
+        const [x, y] = ROAD[i];
+        g.fillStyle = S.gift > 0.5 ? '#f2b53a' : '#120c24';
+        const s = 26 * S.holes; g.fillRect(x - s / 2, y - s / 2, s, s * 0.7);
+        if (S.gift > 0.5) { g.fillStyle = '#c0392b'; g.fillRect(x - 3, y - s / 2, 6, s * 0.7); g.fillRect(x - s / 2, y - s / 2 + s * 0.25, s, 5); }
+      }
+    }
+  }
+  // the truck that would take them away (fear's picture), on the road
+  if (S.truck > 0.01) {
+    const k = S.truck, n = ROAD.length - 1, f = k * n, i = Math.min(n - 1, Math.floor(f)), u = f - i;
+    const x = lerp(ROAD[i][0], ROAD[i + 1][0], u), y = lerp(ROAD[i][1], ROAD[i + 1][1], u);
+    g.fillStyle = '#2f6db3'; g.fillRect(x - 40, y - 46, 80, 34); g.fillStyle = '#5b9be0'; g.fillRect(x + 20, y - 40, 16, 14);
+    g.fillStyle = '#120c24'; g.fillRect(x - 30, y - 14, 14, 10); g.fillRect(x + 18, y - 14, 14, 10);
+  }
+  g.restore();
+  // the condor glides across the valley now and then
+  const cp = 23, ci = Math.floor(t / cp), cu = (t - ci * cp) / 9;
+  if (cu < 1) {
+    g.save(); camOn(g, cam, 0.6);
+    const x = lerp(-200, 2200, cu), y = 330 + 60 * Math.sin(cu * 5 + ci) + hash(ci) * 80, fl = Math.sin(t * 3) * 10;
+    g.fillStyle = '#120c24';
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x - 70, y - 12 + fl); g.lineTo(x - 30, y + 4); g.lineTo(x + 30, y + 4); g.lineTo(x + 70, y - 12 + fl); g.closePath(); g.fill();
+    g.fillStyle = '#fff3d0'; g.fillRect(x - 6, y - 2, 12, 5);
+    g.restore();
+  }
+}
+
+function drawNear(t, cam, S) {
+  const g = nearX;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, LW, LH);
+  g.save(); camOn(g, cam, 1);
+  // the high corner of the field: dark earth, furrows (potato rows), a stone wall at its edge
+  g.fillStyle = '#5a3520';
+  g.beginPath(); g.moveTo(-900, 820); g.quadraticCurveTo(300, 780, 960, 800); g.quadraticCurveTo(1600, 815, 2900, 790); g.lineTo(2900, 1600); g.lineTo(-900, 1600); g.fill();
+  g.fillStyle = '#8a7a6a'; g.beginPath(); g.moveTo(-900, 816); g.quadraticCurveTo(300, 776, 960, 796); g.quadraticCurveTo(1600, 811, 2900, 786); g.lineTo(2900, 800); g.quadraticCurveTo(1600, 826, 960, 810); g.quadraticCurveTo(300, 792, -900, 830); g.fill();
+  for (let r = 0; r < 9; r++) {
+    const y = 850 + r * 34 + r * r * 3;
+    g.fillStyle = r % 2 ? '#7a4a2a' : '#3e2416'; g.fillRect(-900, y, 3800, 10 + r * 1.5);
+    // potato plants (green rows) come back when the earth is thanked
+    if (S.green > 0.01) {
+      g.fillStyle = r % 2 ? '#1f6b3a' : '#5f8a3a';
+      for (let x = -880 + (r % 2) * 40; x < 2900; x += 80) {
+        const hgt = (10 + 14 * hash(x * 0.1 + r)) * S.green * (0.6 + 0.4 * Math.sin(t * 2 + x * 0.05));
+        g.fillRect(x, y - hgt, 18, hgt);
+      }
+    }
+  }
+  // dry cracks across the field
+  if (S.dry > 0.01) {
+    g.strokeStyle = '#120c24'; g.lineWidth = 5;
+    for (let i = 0; i < 14; i++) {
+      const x0 = -300 + i * 210, y0 = 880 + hash(i * 4.2) * 140, len = 160 * S.dry;
+      g.beginPath(); g.moveTo(x0, y0);
+      for (let k = 1; k <= 5; k++) g.lineTo(x0 + len * k / 5 + (k % 2 ? 18 : -18), y0 + (hash(i + k) - 0.5) * 60);
+      g.stroke();
+    }
+  }
+  // an apacheta (a little cairn) marks the highest corner
+  g.fillStyle = '#b0a090'; g.fillRect(1380, 770, 60, 26); g.fillRect(1390, 748, 40, 22); g.fillRect(1400, 732, 20, 16);
+  // the field's thank-you: rings of gold tocapu spreading from the bundle
+  if (S.rings > 0.01) {
+    for (let k = 0; k < 4; k++) {
+      const ph = ((t * 0.35 + k / 4) % 1), r = 60 + ph * 900;
+      g.globalAlpha = S.rings * (1 - ph);
+      for (let a = 0; a < 26; a++) {
+        const an = (a / 26) * Math.PI * 2 + k, x = BX + Math.cos(an) * r, y = GY + Math.sin(an) * r * 0.22;
+        g.fillStyle = a % 2 ? '#f2b53a' : '#e67e22'; g.fillRect(x - 10, y - 6, 20, 12);
+      }
+    }
+    g.globalAlpha = 1;
+  }
+  // the buried bundle: a mound of earth
+  if (S.mound > 0.01) {
+    g.fillStyle = '#7a4a2a'; g.beginPath(); g.ellipse(BX, GY - 2, 90 * S.mound, 30 * S.mound, 0, Math.PI, 0); g.fill();
+    g.fillStyle = '#3e2416'; g.fillRect(BX - 70 * S.mound, GY - 4, 140 * S.mound, 6);
+  }
+  // seeds asleep in the ground: a cross-section of glowing seeds under the furrows
+  if (S.seedsK > 0.01) {
+    for (let i = 0; i < 22; i++) {
+      const x = 200 + i * 75, y = 950 + (i % 3) * 30, p = 0.6 + 0.4 * Math.sin(t * 2 + i);
+      g.globalAlpha = S.seedsK; g.fillStyle = p > 0.8 ? '#ffd86a' : '#f2b53a'; g.fillRect(x, y, 14, 10);
+      g.fillStyle = '#5f8a3a'; g.fillRect(x + 4, y - 14 * S.seedsK * p, 5, 14 * S.seedsK * p);
+    }
+    g.globalAlpha = 1;
+  }
+  g.restore();
+}
+
+// ------------------------------------------------------------------ small woven sprites (full res, on the people layer)
+const SPR = {
+  corn: ['..g...', '.gyyg.', '.yyyy.', 'gyyyyg', '.yyyy.', '.yyyy.', '.gyyg.', '..gg..'],
+  bread: ['..bbbb..', '.bOOOOb.', 'bOyOOyOb', 'bOOOOOOb', '.bbbbbb.'],
+  leaf: ['..G.', '.GG.', 'GGgG', '.GG.', '..G.'],
+  flower: ['.m.m.', 'mmymm', '.m.m.', '..g..', '..g..', '.gg..', '..g..'],
+  cup: ['wwwwww', 'wppppw', 'wppppw', '.wppw.', '.wwww.'],
+  seeds: ['k.k..', '..k.k', 'k..k.'],
+  gift: ['...r..r...', '....rr....', 'yyyyrryyyy', 'yRRRrrRRRy', 'yRRRrrRRRy', 'rrrrrrrrrr', 'yRRRrrRRRy', 'yRRRrrRRRy', 'yyyyrryyyy'],
+};
+const SC = { g: '#1f6b3a', G: '#5f8a3a', y: '#f2b53a', b: '#7a4a2a', O: '#e6a050', m: '#b0306a', w: '#f3e3c3', p: '#6a2a6a', k: '#c8a040', r: '#c0392b', R: '#e67e22' };
+function sprite(g, name, x, y, cs, rot = 0) {
+  const s = SPR[name], w = s[0].length, h = s.length;
+  g.save(); g.translate(x, y); if (rot) g.rotate(rot);
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    const ch = s[r][c]; if (ch === '.') continue;
+    g.fillStyle = SC[ch]; g.fillRect((c - w / 2) * cs, (r - h) * cs, cs + 0.5, cs + 0.5);
+  }
+  g.restore();
+}
+// the manta: a woven cloth that unfolds on the ground
+function manta(g, x, y, k, t) {
+  if (k <= 0.01) return;
+  const cs = 6, cols = Math.max(2, Math.round(26 * k)), rows = Math.max(2, Math.round(9 * (0.4 + 0.6 * k)));
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const u = c - cols / 2, d = (Math.abs((c % 8) - 3.5) + Math.abs((r % 8) - 3.5));
+    const col = r === 0 || r === rows - 1 ? '#f2b53a' : d < 1.5 ? '#f2b53a' : d < 3 ? '#e67e22' : (r % 4 === 1 ? '#b0306a' : '#c0392b');
+    g.fillStyle = col; g.fillRect(x + u * cs, y - rows * cs * 0.45 + r * cs * 0.45, cs, cs * 0.45 + 0.5);
+  }
+}
+function lantern(g, x, y, s, t, on) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = '#3e2416'; g.fillRect(-12, -40, 24, 5); g.fillRect(-2, -50, 4, 10);
+  const fl = 0.8 + 0.2 * noise1(t * 7);
+  g.fillStyle = `rgba(255,${180 + 50 * fl | 0},80,${on})`; g.fillRect(-10, -35, 20, 28);
+  g.fillStyle = '#3e2416'; g.fillRect(-12, -7, 24, 6); g.fillRect(-11, -35, 3, 28); g.fillRect(8, -35, 3, 28);
+  g.restore();
+}
+
+// ------------------------------------------------------------------ camera (shots keyed to lines)
+const KEYS = [];
+const key = (time, x, y, zoom) => { if (time != null && isFinite(time)) KEYS.push({ time, x, y, zoom }); };
+key(0, 960, 560, 1.0);
+key(M.walk0, 760, 600, 1.08);
+key(M.kneel - 0.5, 1010, 700, 1.7);
+key(M.corn - 0.3, 1010, 730, 2.2);
+key(M.what, 900, 680, 2.3);
+key(M.pago, 1090, 620, 2.2);
+key(M.mothers, 1040, 640, 1.5);
+key(M.paying, 860, 690, 2.0);
+key(M.rained, 980, 760, 1.25);
+key(M.gave, 1100, 640, 2.0);
+key(M.hands, 1170, 720, 2.1);
+key(M.gratia, 1000, 680, 1.5);
+const s0 = song.t0;
+key(s0, 960, 520, 0.95); key(s0 + 6, 1150, 560, 1.15); key(s0 + 12, 820, 640, 1.35); key(s0 + 18, 1010, 700, 1.9);
+key(M.seed, 1060, 700, 2.2); key(M.cloud1, 960, 420, 1.0); key(M.kneelSong, 1000, 700, 1.6); key(M.loud, 1100, 600, 2.2);
+key(M.notGive, 960, 620, 1.2); key(M.notRain, 960, 430, 1.05); key(M.carried, 960, 470, 0.85); key(M.again, 960, 620, 1.05);
+key(M.ch1, 1000, 720, 1.5); key(M.rainNot, 960, 420, 1.0); key(M.road, 1350, 680, 1.15); key(M.cantSee, 880, 660, 2.3);
+key(M.fear, 990, 690, 1.4); key(M.muchas1, 960, 470, 0.9); key(M.ch1End, 1000, 700, 1.5);
+key(M.wif1, 880, 640, 2.4); key(M.wif2, 960, 760, 1.3); key(M.sell, 900, 620, 0.95); key(M.bye, 860, 650, 2.2);
+key(M.thankNow, 1000, 680, 1.8); key(M.gigiUp + 1.5, 700, 430, 0.75); key(M.beforeGrows + 1, 760, 600, 1.3);
+key(M.clouds, 960, 360, 0.8); key(M.seedsAsleep, 900, 840, 1.6); key(M.handsPlanted, 960, 560, 0.9); key(M.safe, 1150, 740, 2.0);
+key(M.birthday, 1240, 700, 2.3); key(M.birthdayEnd + 0.4, 1150, 680, 1.8);
+key(M.fin, 1000, 650, 1.25); key(M.holes, 1400, 680, 1.15); key(M.dawn, 960, 480, 0.9); key(M.muchas2, 960, 430, 0.82);
+key(M.last, 1000, 690, 1.6); key(M.lastEnd + 2, 960, 560, 1.0); key(M.lastEnd + 8, 1050, 640, 1.3);
+key(M.nGigi, 700, 430, 0.78); key(M.nGigi + 2.6, 780, 600, 1.3);
+key(M.nView, 960, 360, 0.8); key(M.nTerr, 960, 620, 0.95); key(M.nKneel, 1120, 730, 2.0); key(M.nInti, 1240, 700, 2.2);
+key(M.notHow, 1110, 620, 2.2); key(M.bury, 1000, 720, 2.1); key(M.pour, 960, 720, 2.0); key(M.pull0, 980, 700, 1.4);
+KEYS.sort((a, b) => a.time - b.time);
+function camera(t) {
+  let i = 0; while (i < KEYS.length - 1 && KEYS[i + 1].time <= t) i++;
+  const a = KEYS[i], b = KEYS[i - 1] || a;
+  const gap = KEYS[i + 1] ? KEYS[i + 1].time - a.time : 4;
+  const D = clamp(gap * 0.7, 1.0, 2.6);
+  const k = ease(ramp(t, a.time, D));
+  const z = Math.exp(lerp(Math.log(b.zoom), Math.log(a.zoom), k));
+  // a slow drift so the frame is never still
+  return { x: lerp(b.x, a.x, k) + 14 * Math.sin(t * 0.21), y: lerp(b.y, a.y, k) + 8 * Math.sin(t * 0.17 + 1), zoom: z * (1 + 0.012 * Math.sin(t * 0.13)) };
+}
+
+// ------------------------------------------------------------------ who does what
+const amp = (who, t) => Math.max(stage.amp(who, t), stage.amp('family', t));
+function rigPose(a, b, k) { return k <= 0.01 ? a : k >= 0.99 ? b : { from: a, to: b, k }; }
+function poseOf(who, t) {
+  const sing = stage.speaking(who, t) || stage.speaking('family', t);
+  if (t >= M.bury - 0.5) return who === 'killa' && t >= M.pour - 0.3 ? 'kneel' : 'kneel';
+  if (who === 'rosa') {
+    if (t < M.walk1) return 'walk';
+    if (t >= M.notHow - 0.2 && t < M.notHow + 3) return 'happy';
+    if (t >= M.birthdayEnd && t < M.fin) return 'happy';
+    if (t >= M.thankNow && t < M.beforeGrows + 4) return rigPose('kneel', 'hug', ease(ramp(t, M.thankNow, 1)));
+    if (t >= M.loud && t < M.notGive) return 'sing';
+    if (t >= M.ch1 && t < M.ch1End) return rigPose('kneel', 'sing', 0.6 + 0.4 * Math.sin(t));
+    if (t >= M.fin && t < M.lastEnd) return 'sing';
+    return rigPose('stand', 'kneel', ease(ramp(t, M.kneel - 0.3, 1.2)));
+  }
+  if (who === 'killa') {
+    if (t < M.walk1) return 'walk';
+    if (t >= M.what && t < M.what + 2.2) return 'point';
+    if (t >= M.paying && t < M.payingEnd) return t > M.rained ? 'sad' : 'point';
+    if (t >= M.wif1 && t < M.thankNow) return 'sad';
+    if (t >= M.thankNow && t < M.gigiDown) return rigPose('sad', 'kneel', ease(ramp(t, M.thankNow + 0.5, 1)));
+    if (t >= M.gigiDown && t < M.birthday) return rigPose('kneel', 'lookUp', ease(ramp(t, M.gigiDown, 1.2)));
+    if (t >= M.nGigi && t < M.nKneel) return 'lookUp';
+    if (t >= M.kneelSong && t < M.loud + 2) return 'kneel';
+    if (sing) return 'sing';
+    if (t >= M.ch1 && t < M.ch1End) return 'happy';
+    return 'stand';
+  }
+  // inti
+  if (t < M.walk1) return 'walk';
+  if ((t >= M.birthday - 0.2 && t < M.birthdayEnd + 0.8) || (t >= M.nInti && t < M.notHow)) return 'happy';
+  if (t >= M.hands && t < M.gratiaEnd) return 'happy';
+  if (t >= M.nKneel && t < M.nInti) return 'kneel';
+  if (t >= M.kneelSong && t < M.loud + 2) return 'kneel';
+  if (t >= M.safe && t < M.birthday) return 'kneel';
+  if (sing) return 'sing';
+  return 'stand';
+}
+function placeOf(who, t) {
+  const k = ease(ramp(t, M.walk0, Math.max(2, M.walk1 - M.walk0)));
+  let x = lerp(HOME[who] - 1000 - (who === 'rosa' ? 0 : who === 'killa' ? 120 : 240), HOME[who], k);
+  let facing = who === 'killa' ? 1 : (k < 0.98 ? 1 : -1);
+  // at the burying Killa kneels close to the bundle
+  if (who === 'killa') x += 40 * ease(ramp(t, M.bury - 0.5, 1.2));
+  // birthday: Inti jumps
+  let y = GY;
+  if (who === 'inti' && ((t >= M.birthday && t < M.birthdayEnd) || (t >= M.nInti && t < M.notHow))) y -= Math.abs(Math.sin(t * 6)) * 26;
+  return { x, y, facing };
+}
+
+// ------------------------------------------------------------------ state of the valley at t
+function state(t) {
+  const S = {};
+  S.glow = lerp(0.04, 0.42, ease(ramp(t, M.dawn - 30, 60)));
+  S.lamp = 1;
+  S.season = t >= M.again && t < M.againEnd + 1 ? (t - M.again) / Math.max(1, M.againEnd - M.again) * 2 : 0;
+  S.dry = Math.max(win(t, M.rained, M.gave + 1, 1.2, 2), win(t, M.wif2, M.thankNow, 1.5, 3));
+  S.green = Math.max(0.25 * win(t, M.again, M.againEnd + 1, 1, 2), win(t, M.seedsAsleep, M.lastEnd + 3, 2, 4), 0.6 * ramp(t, M.pour, 2));
+  S.sell = win(t, M.sell, M.thankNow, 1, 2);
+  S.truck = t >= M.sell && t < M.byeEnd + 1 ? ease(ramp(t, M.sell + 0.3, M.byeEnd - M.sell + 0.5)) : 0;
+  S.road = Math.max(win(t, M.road, M.ch1End + 2, 2, 2), win(t, M.sell - 0.5, M.thankNow, 1, 2), win(t, M.holes - 0.5, M.toCome, 1, 2));
+  S.holes = win(t, M.holes, M.toCome, 1, 2); S.gift = t >= M.gifts ? 1 : 0;
+  S.cloudLine = Math.max(win(t, M.rainNot, M.ch1End, 0.8, 2), win(t, M.cloud1, M.kneelSong, 0.6, 1) * 0.6);
+  S.cloud = Math.max(win(t, M.clouds, M.handsPlanted + 2, 1.5, 3) * 0.8, ease(ramp(t, M.toCome, 4)) * (1 - ease(ramp(t, M.lastEnd + 4, 6))) * 0.9,
+    win(t, M.nView, M.nKneel + 6, 2, 4), 0.7 * ramp(t, M.pour, 3));
+  if (t >= M.wif1 && t < M.thankNow) S.cloud *= 0;
+  S.words = Math.max(win(t, M.muchas1, M.ch1End + 2, 0.6, 3), win(t, M.muchas2, M.lastEnd + 3, 0.6, 4));
+  S.wordsBig = t >= M.muchas2 ? 1 : 0;
+  S.mama = win(t, M.carried, M.againEnd + 1, 1.5, 2.5);
+  S.rings = Math.max(win(t, M.ch1, M.ch1End, 0.6, 2), win(t, M.fin, M.lastEnd + 2, 0.6, 2), win(t, M.gratia, M.gratiaEnd + 1, 0.6, 1.5) * 0.6);
+  S.build = Math.max(win(t, M.handsPlanted, M.safe, 1, 1.5), win(t, M.nTerr, M.nKneel, 1, 1.5));
+  S.seedsK = Math.max(win(t, M.seed, M.cloud1 + 0.5, 0.8, 1.2), win(t, M.seedsAsleep, M.handsPlanted + 0.5, 0.8, 1.2));
+  S.mound = ease(ramp(t, M.bury + 0.4, 2.2));
+  S.mothers = Math.max(win(t, M.mothers - 0.3, M.pagoEnd + 1.5, 1, 1.5), 0.85 * win(t, M.handsPlanted, M.safe, 1, 1.5));
+  S.gigiRise = Math.max(win(t, M.gigiUp, M.gigiLift + 6, 3, 4), win(t, M.nGigi - 0.5, M.bury, 2.5, 4));
+  S.gigiNeck = Math.max(win(t, M.gigiDown - 2.5, M.gigiLift, 2.5, 3), win(t, M.nGigi + 1.4, M.nKneel, 2.5, 3));
+  S.present = Math.max(win(t, M.birthday, M.birthdayEnd + 1, 0.5, 1), win(t, M.nInti, M.notHow + 1.5, 0.5, 1));
+  return S;
+}
+
+// ------------------------------------------------------------------ the inside (what we see through the window)
+function drawInside(g, t) {
+  const cam = camera(t), S = state(t);
+  // lighting rows: night blue, greying toward dawn; the lantern's woven glow
+  const row = [];
+  for (let y = 0; y < LH; y++) {
+    const v = y / LH, n = lerp(0.5, 0.95, S.glow) - 0.08 * v;
+    row.push([n * lerp(0.92, 1.0, S.glow), n * lerp(0.9, 0.96, S.glow), n * lerp(1.25, 1.05, S.glow)]);
+  }
+  const flick = 0.85 + 0.15 * noise1(t * 6);
+  const lampPos = lampAt(t);
+  const [lx, ly] = toLow(cam, lampPos.x, lampPos.y - 20);
+  const light = { row, lamp: 0.9 * flick * (1 - 0.4 * S.glow), lx, ly, lr: 75 * cam.zoom / 1.6 };
+
+  drawFar(t, cam, S); snapLayer(farX, light);
+  drawNear(t, cam, S); snapLayer(nearX, light);
+  if (!weavePat) weavePat = g.createPattern(weaveTile, 'repeat');
+
+  blitLayer(g, farC);
+  // Gigi rises over the mountains and lowers her neck to Killa (self-lit: drawn over the far valley)
+  if (S.gigiRise > 0.01) drawGigiHere(g, t, cam, S);
+  blitLayer(g, nearC);
+  g.save(); g.fillStyle = weavePat; g.globalAlpha = 0.9; g.fillRect(0, 0, W, H); g.restore();
+
+  // people, lantern and the bundle on their own layer, tinted by the night and warmed by the lamp
+  pplX.setTransform(1, 0, 0, 1, 0, 0); pplX.clearRect(0, 0, W, H);
+  pplX.setTransform(cam.zoom, 0, 0, cam.zoom, W / 2 - cam.x * cam.zoom, H / 2 - cam.y * cam.zoom);
+  drawProps(pplX, t, S);
+  for (const who of ['inti', 'killa', 'rosa']) {
+    const p = placeOf(who, t);
+    drawPerson(pplX, who, { x: p.x, y: p.y, scale: 1, t, talk: amp(who, t), pose: poseOf(who, t), facing: p.facing });
+  }
+  drawHeldThings(pplX, t, S);
+  pplX.setTransform(1, 0, 0, 1, 0, 0);
+  pplX.globalCompositeOperation = 'source-atop';
+  pplX.fillStyle = `rgba(20,18,60,${0.36 * (1 - S.glow)})`; pplX.fillRect(0, 0, W, H);
+  const [sx, sy] = [(lampPos.x - cam.x) * cam.zoom + W / 2, (lampPos.y - 30 - cam.y) * cam.zoom + H / 2];
+  const lg = pplX.createRadialGradient(sx, sy, 0, sx, sy, 520 * cam.zoom);
+  lg.addColorStop(0, `rgba(255,170,70,${0.32 * flick})`); lg.addColorStop(1, 'rgba(255,170,70,0)');
+  pplX.fillStyle = lg; pplX.fillRect(0, 0, W, H);
+  pplX.globalCompositeOperation = 'source-over';
+  // the women who made the pago here before (memory, in gold)
+  if (S.mothers > 0.01) drawMothers(g, t, cam, S);
+  g.drawImage(pplC, 0, 0);
+
+  // the lamp's glow and Gigi's light on top (additive)
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const r = 160 * cam.zoom, gl = g.createRadialGradient(sx, sy, 0, sx, sy, r);
+  gl.addColorStop(0, `rgba(255,190,90,${0.35 * flick})`); gl.addColorStop(1, 'rgba(255,150,60,0)');
+  g.fillStyle = gl; g.fillRect(sx - r, sy - r, r * 2, r * 2);
+  if (S.gigiRise > 0.01) {
+    const hp = gigiPos(t, S), hx = (hp.hx - cam.x) * cam.zoom + W / 2, hy = (hp.hy - cam.y) * cam.zoom + H / 2, rr = 420 * cam.zoom;
+    const gg = g.createRadialGradient(hx, hy, 0, hx, hy, rr);
+    gg.addColorStop(0, `rgba(255,200,120,${0.18 * S.gigiRise})`); gg.addColorStop(1, 'rgba(255,200,120,0)');
+    g.fillStyle = gg; g.fillRect(hx - rr, hy - rr, rr * 2, rr * 2);
+  }
+  g.restore();
+  // fear's picture: the colour drains while Killa sings "what if"
+  const fear = win(t, M.wif1, M.thankNow, 1.5, 2);
+  if (fear > 0.01) { g.save(); g.globalCompositeOperation = 'saturation'; g.fillStyle = `rgba(128,128,128,${0.75 * fear})`; g.fillRect(0, 0, W, H); g.restore(); }
+}
+
+function lampAt(t) {
+  // carried by Rosa while they walk, then set on the ground beside the bundle
+  if (t < M.walk1 - 0.3) { const p = placeOf('rosa', t); return { x: p.x + 70, y: GY - 150 + 6 * Math.sin(t * 5) }; }
+  const k = ease(ramp(t, M.walk1 - 0.3, 1.2));
+  const p = placeOf('rosa', M.walk1 - 0.3);
+  return { x: lerp(p.x + 70, LAMP.x, k), y: lerp(GY - 150, LAMP.y, k) };
+}
+function drawProps(g, t, S) {
+  const lp = lampAt(t);
+  lantern(g, lp.x, lp.y, 1.2, t, 1);
+  // the bundle: closed until she opens it, then the manta unfolds and the gifts appear one by one
+  const openK = ease(ramp(t, M.open, 1.4)) * (1 - ease(ramp(t, M.bury, 1.6)));
+  if (t < M.bury + 1.6) {
+    if (openK < 0.3 && t >= M.walk1 - 0.5 && t < M.bury) { g.fillStyle = '#c0392b'; g.fillRect(BX - 30, GY - 34, 60, 34); g.fillStyle = '#f2b53a'; g.fillRect(BX - 30, GY - 22, 60, 6); g.fillRect(BX - 4, GY - 42, 8, 12); }
+    manta(g, BX, GY, openK, t);
+    const items = [['corn', M.corn, -60], ['seeds', M.seeds, -28], ['flowers', M.flowers, 0], ['bread', M.bread, 28], ['leaf', M.leaves, 56], ['cup', M.cup, 82]];
+    for (const [nm, at, dx] of items) {
+      const k = ease(ramp(t, at, 0.6)) * openK;
+      if (k < 0.02) continue;
+      if (nm === 'flowers' && t >= M.hands) continue;            // Inti has them now
+      if (nm === 'cup' && t >= M.pour - 0.8) continue;           // Killa has it
+      const bob = (1 - k) * 30;
+      if (nm === 'leaf') { for (let i = 0; i < 3; i++) sprite(g, 'leaf', BX + dx + i * 9, GY - 8 - bob, 4, -0.4 + i * 0.4); }
+      else if (nm === 'flowers') { sprite(g, 'flower', BX + dx - 6, GY - 6 - bob, 4); sprite(g, 'flower', BX + dx + 8, GY - 4 - bob, 4); }
+      else sprite(g, nm, BX + dx, GY - 6 - bob, nm === 'seeds' ? 4 : 4.5);
+    }
+  }
+}
+function drawHeldThings(g, t, S) {
+  // Inti holds the flowers from the moment Rosa hands them over
+  if (t >= M.hands && t < M.bury + 1) {
+    const k = ease(ramp(t, M.hands, 1.4)), p = placeOf('inti', t);
+    const x = lerp(BX, p.x - 34, k), y = lerp(GY - 10, p.y - 100, k) - Math.sin(k * Math.PI) * 60;
+    sprite(g, 'flower', x - 5, y, 4.5, -0.15); sprite(g, 'flower', x + 7, y + 4, 4.5, 0.2);
+  }
+  // Killa pours the first of the chicha onto the earth
+  if (t >= M.pour - 0.8 && t < M.pull1 + 2) {
+    const p = placeOf('killa', t), tilt = ease(ramp(t, M.pour, 0.8)) * 1.6;
+    const cx = p.x + 70, cy = p.y - 110;
+    sprite(g, 'cup', cx, cy, 5, tilt);
+    if (tilt > 1) {
+      for (let i = 0; i < 9; i++) { const yy = cy + 10 + ((t * 260 + i * 22) % (GY - cy)); g.fillStyle = i % 2 ? '#6a2a6a' : '#8a3d82'; g.fillRect(cx + 16 + (yy - cy) * 0.06, yy, 6, 12); }
+      g.fillStyle = '#6a2a6a'; g.fillRect(cx - 10, GY - 4, 60 * ease(ramp(t, M.pour + 0.6, 2)), 6);
+    }
+  }
+  // Inti's birthday present (a thought he can almost touch)
+  if (S.present > 0.01) {
+    const p = placeOf('inti', t);
+    g.save(); g.globalAlpha = S.present;
+    for (let i = 0; i < 3; i++) { g.fillStyle = '#f3e3c3'; g.fillRect(p.x - 40 - i * 16, p.y - 230 - i * 22, 8 + i * 3, 8 + i * 3); }
+    g.fillStyle = 'rgba(243,227,195,0.9)'; g.fillRect(p.x - 170, p.y - 380, 130, 110);
+    sprite(g, 'gift', p.x - 105, p.y - 285 + 4 * Math.sin(t * 5), 8, 0.05 * Math.sin(t * 3));
+    g.restore();
+  }
+}
+function drawMothers(g, t, cam, S) {
+  ghostX.setTransform(1, 0, 0, 1, 0, 0); ghostX.clearRect(0, 0, W, H);
+  ghostX.setTransform(cam.zoom, 0, 0, cam.zoom, W / 2 - cam.x * cam.zoom, H / 2 - cam.y * cam.zoom);
+  for (let i = 0; i < 4; i++) {
+    const x = HOME.rosa + 120 + i * 120, y = GY - 30 - i * 26, sc = 1 - i * 0.12;
+    drawPerson(ghostX, 'rosa', { x, y, scale: sc, t: t + i * 1.7, talk: 0, pose: i % 2 ? 'kneel' : 'sing', facing: -1 });
+  }
+  ghostX.setTransform(1, 0, 0, 1, 0, 0);
+  ghostX.globalCompositeOperation = 'source-atop';
+  ghostX.fillStyle = 'rgba(242,181,58,0.6)'; ghostX.fillRect(0, 0, W, H);
+  ghostX.globalCompositeOperation = 'source-over';
+  g.save(); g.globalAlpha = S.mothers * (0.45 + 0.1 * Math.sin(t * 2)); g.drawImage(ghostC, 0, 0); g.restore();
+}
+function gigiPos(t, S) {
+  const sc = 1.0, neck = S.gigiNeck;
+  // where her head must come down to: just above Killa, looking at her
+  const kp = placeOf('killa', t);
+  const off = gigiHeadPos({ x: 0, y: 0, scale: sc, t, neck: 1, facing: 1 });
+  const fx = kp.x - 30 - off.x, fyLow = GY - 330 - off.y;
+  const fy = Math.max(fyLow, 900) + (1 - S.gigiRise) * 900;
+  const hp = gigiHeadPos({ x: fx, y: fy, scale: sc, t, neck, facing: 1 });
+  return { fx, fy, sc, neck, hx: hp.x, hy: hp.y };
+}
+function drawGigiHere(g, t, cam, S) {
+  const p = gigiPos(t, S);
+  g.save();
+  g.translate(W / 2 - cam.x * cam.zoom, H / 2 - cam.y * cam.zoom); g.scale(cam.zoom, cam.zoom);
+  drawGigi(g, { x: p.fx, y: p.fy, scale: p.sc, t, neck: p.neck, sing: 0.25 + 0.15 * Math.sin(t * 1.3), lookX: 0.6, facing: 1 });
+  g.restore();
+}
+
+// ------------------------------------------------------------------ the frame
+const WARM6 = { brazil: 1, japan: 1, oman: 1, france: 1, israel: 1, korea: 1 };
+stage.onFrame((t) => {
+  const peruWarm = t >= M.turnsWarm + 0.2 ? 1 : 0;
+  const wallOpts = { t, warm: { ...WARM6, peru: peruWarm, us: 0 }, dark: { us: 1, peru: 1 - peruWarm }, glow: 0.12, billboard: 0.05 };
+  const kIn = ease(ramp(t, 0.2, M.open1 - 0.2));
+  const kOut = 1 - ease(ramp(t, M.pull0, M.pull1 - M.pull0));
+  const k = Math.min(kIn, kOut);
+  ctx.save();
+  ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W, H);
+  windowShot(ctx, 'peru', k, (c) => drawInside(c, t), wallOpts);
+  ctx.restore();
+});
+</script>
+</body>
+</html>
