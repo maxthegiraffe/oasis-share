@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 3. The view from up there</title>
+</head>
+<body>
+<script type="module">
+// Scene 3. The view from up there: Gigi walks between the houses and sings "Look From Up Here".
+// Two spaces stacked like scene 1: the wall (all eight windows blue, MORE has them all) and, above it, the view
+// from Gigi's height (the curve of the Earth, the road that keeps going, the morning that comes first). The camera
+// cranes up her neck into it on each chorus. At the turning point she lowers her neck to Maisie and lifts her up.
+// Opens and closes on the whole wall. Every moment is found by its words in cues/03.json.
+import { createStage } from '../../shared/stage.js';
+import { drawGigi, gigiHeadPos } from '../../shared/gigi.js';
+import { drawWall, windows as wn } from '../../shared/wall.js';
+import { W, H, TAU, clamp, lerp, ease, ramp, bump, hash, noise, track, sortKeys, wordTime, wallXform,
+  windowFolk, glow, sparks, device, person, CHORUS_ORDER } from '../../shared/scenekit.js';
+
+const stage = await createStage({ scene: 3, canvas: true });
+const { ctx } = stage;
+const D = stage.duration;
+const at = (l, d) => (l ? l.t0 : d);
+const end = (l, d) => (l ? l.t1 : d);
+const wt = (l, p, d) => (l ? wordTime(l, p) : d);
+const song = stage.cues.song || { t0: 15.7, t1: 229.3 };
+const G = (q, after = 0) => stage.lines.find((l) => l.who === 'gigi' && l.t0 >= after && l.text.toLowerCase().includes(q.toLowerCase())) || null;
+const N = (q) => stage.findLine(q, 'narrator');
+const WIDE = { x: 960, y: 540, zoom: 1 };
+
+// ------------------------------------------------------------------ the song, line by line
+const nWalk = N('Gigi comes walking'), nEnd = N('bends her long neck');
+const V1 = { lit: G('first light'), dust: G('stardust'), road: G('walked every road'), one: G('one thing') };
+const V2 = { wall: G('a wall is the world'), door: G('closed door'), lost: G('thing that you lost'), by: G('things that went by') };
+const C1 = { look: G('But look from up here') };
+C1.lift = G('Lift your eyes', at(C1.look, 80)); C1.road = G('road that you', at(C1.look, 80)); C1.notstuck = G('not stuck', at(C1.look, 80));
+C1.look2 = G('Look from up here', at(C1.notstuck, 96)); C1.morning = G('morning comes first', at(C1.look, 80));
+C1.best = G('best of your life', at(C1.look, 80)); C1.worst = G('next to the worst', at(C1.look, 80));
+const V3 = { boy: G('boy with a phone'), hands: G('hands that passed'), girl: G('one note out of place'), four: G('four hundred'),
+  grand: G('grandfather'), sleeve: G('sleeve'), down: G('all looking down'), see: G("more they could see") };
+const BR = { stone: G('stone from your chest'), storm: G('storm or the rain'), lower: G('lower my neck'), lift: G('lift you to see') };
+const C2s = end(BR.lift, 175);
+const C2 = { look: G('look from up here', C2s - 1), further: G('further than you think'), worstThing: G('worst thing that ever'),
+  smaller: G('smaller from the brink') };
+C2.look2 = G('Look from up here', at(C2.smaller, 188)); C2.morning = G('morning comes first', C2s - 1);
+C2.best = G('best of your life', C2s - 1); C2.worst = G('next to the worst', C2s - 1);
+
+// ------------------------------------------------------------------ the crane between the wall and the view from up here
+const UP1 = at(C1.look, 84) - 1.8, DN1 = end(C1.worst, 119.4) - 4.2;
+const UP2 = wt(BR.lift, 'lift you', 168) - 0.2, DN2 = end(C2.worst, 210.6) + 0.3;
+const CR = 3.2;
+const crane = (t) => ease(ramp(t, UP1, CR)) * (1 - ease(ramp(t, DN1, CR))) + ease(ramp(t, UP2, CR + 0.6)) * (1 - ease(ramp(t, DN2, CR)));
+
+// ------------------------------------------------------------------ Gigi on the wall: where she walks, how low her neck is
+const GS = 0.62, GY = 968;
+const HP = [];                                   // head offset (scale 1, facing 1) for neck 0..1
+for (let i = 0; i <= 40; i++) HP.push(gigiHeadPos({ x: 0, y: 0, scale: 1, neck: i / 40, t: 0, facing: 1 }));
+function neckFor(y) { // the neck that brings her head to height y
+  let best = 0, bd = 1e9;
+  for (let i = 0; i <= 40; i++) { const d = Math.abs(GY + HP[i].y * GS - y); if (d < bd) { bd = d; best = i; } }
+  return best / 40;
+}
+const hpAt = (n) => HP[Math.round(clamp(n) * 40)];
+// her feet x so her lowered head sits just beside a window (facing f)
+function besideX(fam, n, f, m = 1.2) { const w = wn[fam]; return f > 0 ? w.x - w.w * m - hpAt(n).x * GS : w.x + w.w * m + hpAt(n).x * GS; }
+const visitN = (fam) => neckFor(wn[fam].y + 6);
+
+const tPassStart = wt(nWalk, 'Gigi comes', 3.4), tChildren = wt(nWalk, 'The children', 8), tNone = wt(nWalk, 'None of them', 12);
+const XK = [], NK = [], FK = [];
+const mv = (arr, t0, t1, v) => arr.push({ t: (t0 + t1) / 2, d: Math.max(0.3, t1 - t0), v });
+// the entrance: walking in from the left, her head above the rooftops
+XK.push({ t: 0, v: -320 }); NK.push({ t: 0, v: 0.12 }); FK.push({ t: 0, v: 1 });
+mv(XK, 0.4, song.t0 + 6, 1680);
+// verse 1: standing among the houses
+mv(NK, at(V1.one, 48) - 1, at(V1.one, 48) + 1, 0.22);
+// verse 2: she looks down at them from above
+mv(NK, at(V2.wall, 57.7) - 1, at(V2.wall, 57.7) + 1, 0.3);
+mv(NK, end(V2.by, 80) - 1, end(V2.by, 80) + 1, 0.1);
+// chorus 1 happens up there; meanwhile she crosses to the Brazil window
+const bN = visitN('brazil'), jN = visitN('japan'), uN = visitN('us');
+mv(XK, DN1 - 6, DN1 - 1, besideX('brazil', bN, 1));
+// verse 3: "It bends to each window as it passes": the boy, the girl, the grandfather
+mv(NK, at(V3.boy, 119.8) - 1.2, at(V3.boy, 119.8) + 0.4, bN);
+mv(NK, end(V3.hands, 125.7) - 0.3, end(V3.hands, 125.7) + 0.9, 0.3);
+mv(XK, end(V3.hands, 125.7) - 0.6, at(V3.girl, 126.5) + 1.4, besideX('japan', jN, 1));
+mv(NK, at(V3.girl, 126.5) + 0.2, at(V3.girl, 126.5) + 1.4, jN);
+mv(NK, end(V3.four, 132.4) - 0.2, end(V3.four, 132.4) + 0.6, 0.35);
+mv(XK, end(V3.four, 132.4) - 0.4, at(V3.grand, 133.2) + 1.2, besideX('us', uN, 1));
+mv(NK, at(V3.grand, 133.2) + 0.2, at(V3.grand, 133.2) + 1.2, uN);
+mv(NK, at(V3.down, 139.3) - 0.3, at(V3.down, 139.3) + 1, 0.1);
+mv(XK, at(V3.down, 139.3) - 0.5, at(V3.down, 139.3) + 2.5, 1650);
+// bridge: the stone she can't lift, the storm she can't stop
+mv(XK, at(BR.stone, 147) - 0.6, at(BR.stone, 147) + 1.4, besideX('us', 0.55, 1));
+mv(NK, at(BR.stone, 147) - 0.2, at(BR.stone, 147) + 1.4, 0.55);
+mv(NK, at(BR.storm, 153.8) - 0.5, at(BR.storm, 153.8) + 1, 0.08);
+// "But I'll lower my neck to wherever you are": the turning point, down to Maisie
+const tLower = wt(BR.lower, 'lower my neck', 161), tLift = wt(BR.lift, 'lift you', 168);
+mv(XK, at(BR.lower, 160.1) - 0.8, tLower + 0.4, besideX('us', uN, 1, 0.55));
+mv(NK, tLower - 0.6, tLower + 2.2, uN);
+mv(NK, tLift - 0.2, tLift + 3.2, 0.06);           // and lifts her
+// outro: she brings Maisie back down, turns, and walks on bending to each window, then away
+const tBack = DN2 + 1.2;
+mv(NK, tBack - 1, tBack + 1.4, uN);
+mv(NK, tBack + 2.2, tBack + 3, 0.15);
+const tTurn = tBack + 3.4;
+mv(FK, tTurn - 0.5, tTurn + 0.5, -1);
+const PASS = ['japan', 'korea', 'peru', 'israel', 'oman', 'brazil'];
+const tPass0 = tTurn + 1.2, tPassEnd = Math.max(tPass0 + 8, at(nEnd, D - 5) + 2.6);
+const passT = (i) => lerp(tPass0, tPassEnd, (i + 0.5) / PASS.length);
+mv(XK, tTurn + 0.4, tPassEnd, besideX('brazil', 0.5, -1) - 200);
+for (const [i, f] of PASS.entries()) { const tp = passT(i), n = Math.min(0.9, visitN(f)); mv(NK, tp - 0.7, tp, n); mv(NK, tp + 0.1, tp + 0.7, 0.12); }
+mv(XK, tPassEnd, D - 0.4, -900);
+for (const a of [XK, NK, FK]) a.sort((p, q) => p.t - q.t);
+const tr = (keys, t) => track(keys.map((k) => ({ t: k.t, d: k.d, v: k.v })), t).v;
+function gigiAt(t) {
+  const x = tr(XK, t), n = tr(NK, t), f = tr(FK, t);
+  const vx = (tr(XK, t + 0.1) - x) / 0.1;
+  return { x, n: clamp(n), f: f >= 0 ? 1 : -1, sx: Math.max(0.12, Math.abs(f)), walking: Math.min(1, Math.abs(vx) / 60) };
+}
+function gigiHead(g, t) { const h = hpAt(g.n); return { x: g.x + h.x * GS * g.f * g.sx, y: GY + h.y * GS + (g.walking ? 0 : 0) }; }
+function drawGigiWall(c, g, t, extra = {}) {
+  const bob = g.walking * 5 * Math.abs(Math.sin(t * 3.2));
+  c.save(); c.translate(g.x, 0); c.scale(g.sx, 1); c.translate(-g.x, 0);
+  drawGigi(c, { x: g.x, y: GY - bob, scale: GS, t, neck: g.n, sing: stage.amp('gigi', t), lookX: extra.lookX ?? 0.3 * Math.sin(t * 0.4), facing: g.f });
+  c.restore();
+}
+
+// Maisie rides on Gigi's head from "lift you" until Gigi brings her back
+const rideOn = (t) => t >= tLift + 0.3 && t < tBack + 0.8;
+
+// ------------------------------------------------------------------ wall camera
+const gh = (t) => gigiHead(gigiAt(t), t);
+const onHead = (t, z, dy = 60) => { const h = gh(t); return { x: h.x, y: h.y + dy, zoom: z }; };
+const winK = (t, fam, z, dy = -10) => ({ t, x: wn[fam].x, y: wn[fam].y + dy, zoom: z });
+const camKeys = sortKeys([
+  { t: 0, ...WIDE },
+  { t: tChildren - 0.5, x: 700, y: 560, zoom: 1.35, d: 3 },
+  { t: tNone, x: 1000, y: 470, zoom: 1.25, d: 2.6 },
+  { t: song.t0 + 3, ...onHead(song.t0 + 4, 2.2), d: 3.5 },
+  { t: song.t0 + 9, x: 1000, y: 520, zoom: 1.15, d: 4 },
+  V1.lit && { t: at(V1.lit) - 0.6, x: 820, y: 360, zoom: 1.3, d: 2 },
+  V1.dust && { t: at(V1.dust), x: 900, y: 560, zoom: 1.1, d: 2.4 },
+  V1.road && { t: at(V1.road), x: 960, y: 560, zoom: 1.0, d: 2 },
+  V1.one && { t: at(V1.one), ...onHead(at(V1.one) + 1, 2.6, 40), d: 2.2 },
+  V2.wall && { ...winK(at(V2.wall) - 0.2, 'peru', 3.4, -30), d: 2.4 },
+  V2.door && { ...winK(at(V2.door), 'korea', 3.4, -10), d: 2 },
+  V2.lost && { ...winK(at(V2.lost), 'us', 3.0, -20), d: 2 },
+  V2.by && { t: at(V2.by), x: 960, y: 420, zoom: 1.15, d: 2 },
+  { t: UP1 - 1.4, ...onHead(UP1, 1.6, 120), d: 2 },
+  { t: DN1 + 1.6, x: 640, y: 640, zoom: 1.5, d: 3 },
+  V3.boy && { ...winK(at(V3.boy) + 0.4, 'brazil', 2.9, -20), d: 1.8 },
+  V3.hands && { t: at(V3.hands), x: 620, y: 700, zoom: 1.7, d: 1.6 },
+  V3.girl && { ...winK(at(V3.girl) + 0.4, 'japan', 2.9, -20), d: 1.6 },
+  V3.four && { t: at(V3.four), x: 1200, y: 480, zoom: 1.8, d: 1.4 },
+  V3.grand && { ...winK(at(V3.grand) + 0.4, 'us', 3.0, -15), d: 1.6 },
+  V3.sleeve && { ...winK(at(V3.sleeve) + 0.2, 'us', 3.8, 0), d: 1.6 },
+  V3.down && { t: at(V3.down), ...WIDE, d: 2 },
+  V3.see && { t: at(V3.see), x: 960, y: 420, zoom: 1.1, d: 2.4 },
+  BR.stone && { ...winK(at(BR.stone), 'us', 2.4, -30), d: 2 },
+  BR.storm && { t: at(BR.storm), x: 960, y: 500, zoom: 1.05, d: 2.4 },
+  BR.lower && { t: tLower, x: 1300, y: 560, zoom: 1.9, d: 3 },
+  { t: tLift + 0.6, ...onHead(tLift + 1.6, 1.5, 160), d: 2.6 },
+  { t: DN2 + 1, x: 1380, y: 580, zoom: 1.8, d: 2.6 },
+  { t: tBack + 2, x: 1300, y: 560, zoom: 1.5, d: 2 },
+  { t: tPass0 + 1, x: 1000, y: 560, zoom: 1.25, d: 3 },
+  { t: passT(3), x: 760, y: 600, zoom: 1.3, d: 3 },
+  { t: D - 2.4, ...WIDE, d: 3.2 },
+]);
+const edges = (t) => (1 - ramp(t, D - 3, 2.6)) * ramp(t, 0.2, 3);
+function wallCam(t) {
+  const c = track(camKeys, t), k = edges(t);
+  return { x: c.x + 8 * Math.sin(t * 0.23) * k, y: c.y + 5 * Math.sin(t * 0.17 + 1) * k, zoom: c.zoom * (1 + 0.014 * Math.sin(t * 0.31) * k) };
+}
+
+// ------------------------------------------------------------------ the families in their (blue) windows
+const FOLK = { us: ['walt', 'maisie', 'mom'], brazil: ['davi', 'bia', 'mae'], oman: ['salim', 'hamad', 'mariam'], japan: ['hana', 'fumiko'],
+  peru: ['rosa', 'inti', 'killa'], korea: ['minho', 'jun', 'seoyeon'], france: ['lea', 'theo'], israel: ['tamar', 'avi', 'eitan'] };
+const KID = { davi: 1, bia: 1, hamad: 1, mariam: 1, hana: 1, inti: 1, killa: 1, jun: 1, seoyeon: 1, lea: 1, theo: 1, tamar: 1, eitan: 1, maisie: 1, luke: 1 };
+const WIN_X = Object.fromEntries(CHORUS_ORDER.map((f) => [f, wn[f].x]));
+// the moment Gigi's head passes each window on her way in (they glance up, a beat too late)
+const passIn = {};
+for (const f of CHORUS_ORDER) {
+  let tp = null;
+  for (let t = 0; t < song.t0 + 8; t += 0.1) { if (gh(t).x >= WIN_X[f]) { tp = t; break; } }
+  passIn[f] = (tp ?? tChildren) + 0.5;
+}
+function folk(c, t) {
+  for (const [i, f] of CHORUS_ORDER.entries()) {
+    const fig = FOLK[f];
+    let glance = bump(t, passIn[f], passIn[f] + 1.8, 0.2);
+    for (let k = 0; k < PASS.length; k++) if (PASS[k] === f) glance = Math.max(glance, bump(t, passT(k) + 0.3, passT(k) + 2, 0.2));
+    const seeUp = V3.see ? bump(t, wt(V3.see, 'more they'), end(V3.see) + 1, 0.3) : 0;
+    const allDown = V3.down ? bump(t, at(V3.down) - 0.2, end(V3.down) + 0.2, 0.2) : 0;
+    const hide = (f === 'us' && rideOn(t)) ? 'maisie' : null;
+    windowFolk(c, f, t, fig.filter((w) => w !== hide).map((who, k, arr) => {
+      let pose = KID[who] ? 'sad' : 'stand';
+      if (glance > 0.5 || seeUp > 0.5) pose = 'lookUp';
+      if (allDown > 0.5) pose = 'sad';
+      if (who === 'maisie' && !(glance > 0.5)) pose = 'hug';
+      if (f === 'us' && who === 'walt') pose = 'sad';
+      if (f === 'us' && BR.lower && t > tLower - 0.3 && t < tLift + 0.3 && who === 'maisie') pose = 'lookUp';
+      return { who, scale: 0.15, dx: (k - (arr.length - 1) / 2) * 0.9, pose };
+    }), { cold: 1 });
+    // their screens, cold blue in every window
+    if (f !== 'israel') device(c, 'phone', wn[f].x + (i % 2 ? 10 : -10), wn[f].y + wn[f].h * 0.2, 0.3, t, 0.85, i);
+  }
+}
+
+// ------------------------------------------------------------------ wall-space events
+const ROAD = [[968, 830], [900, 780], [1060, 720], [1300, 690], [1440, 690], [1350, 600], [1262, 560], [1150, 470], [1200, 380], [1100, 300], [960, 270]];
+const ROAD2 = [[968, 830], [700, 780], [465, 735], [560, 650], [612, 630], [700, 520], [712, 470], [840, 380], [960, 280]];
+function polyAt(P, u) { // point at fraction u along a polyline
+  let len = 0; const seg = [];
+  for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); seg.push(l); len += l; }
+  let d = clamp(u) * len;
+  for (let i = 0; i < seg.length; i++) { if (d <= seg[i]) { const k = d / seg[i]; return [lerp(P[i][0], P[i + 1][0], k), lerp(P[i][1], P[i + 1][1], k)]; } d -= seg[i]; }
+  return P[P.length - 1];
+}
+function tracePath(c, P, u, col, w) {
+  if (u <= 0) return;
+  c.beginPath(); c.moveTo(P[0][0], P[0][1]);
+  for (let s = 1; s <= 60; s++) { const p = polyAt(P, (s / 60) * u); c.lineTo(p[0], p[1]); }
+  c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke();
+}
+const STAR = { x: 700, y: 90 };
+function wallEvents(c, t, g) {
+  // "I was there when the first light was lit": a star ignites above the hill
+  if (V1.lit) {
+    const a = ramp(t, wt(V1.lit, 'first light') - 0.2, 0.6) * (1 - ramp(t, end(V1.dust, 41) + 3, 2));
+    if (a > 0) {
+      const age = t - wt(V1.lit, 'first light');
+      glow(c, STAR.x, STAR.y, 70 + 30 * Math.sin(t * 2), 'rgba(255,236,190,1)', a);
+      c.fillStyle = `rgba(255,252,240,${a})`; c.beginPath(); c.arc(STAR.x, STAR.y, 5, 0, TAU); c.fill();
+      if (age > 0 && age < 2.5) { c.strokeStyle = `rgba(255,220,150,${0.8 * (1 - age / 2.5)})`; c.lineWidth = 3; c.beginPath(); c.arc(STAR.x, STAR.y, 10 + age * 160, 0, TAU); c.stroke(); }
+    }
+  }
+  // "When the stardust lay down to be stone": gold dust drifts down and settles on the hill as stones
+  if (V1.dust) {
+    const t0 = at(V1.dust), a = 1 - ramp(t, end(V1.road, 47) + 2, 2);
+    if (t > t0 - 0.3 && a > 0) for (let i = 0; i < 90; i++) {
+      const tx = 300 + hash(i * 3.1) * 1320, ty = 660 + 240 * hash(i * 7.7) - Math.abs(tx - 960) * 0.35;
+      const u = ease(clamp((t - t0 - hash(i) * 1.5) / 2.6));
+      if (u <= 0) continue;
+      const x = lerp(STAR.x, tx, u), y = lerp(STAR.y, ty, u) - Math.sin(u * Math.PI) * 60;
+      if (u < 1) { c.fillStyle = `rgba(255,220,150,${0.9 * a})`; c.fillRect(x, y, 2.4, 2.4); }
+      else { c.fillStyle = `rgba(150,140,130,${0.85 * a})`; c.beginPath(); c.ellipse(x, y, 4, 2.6, 0, 0, TAU); c.fill(); glow(c, x, y, 10, 'rgba(255,210,140,0.6)', a * 0.5 * (1 - clamp((t - t0 - 3) / 2))); }
+    }
+  }
+  // "I have walked every road since roads began": the paths between the homes light up under her footsteps
+  if (V1.road) {
+    const u = ease(ramp(t, at(V1.road) - 0.2, end(V1.road) - at(V1.road) + 0.6)), a = 1 - ramp(t, end(V1.one, 53) + 0.5, 2);
+    if (u > 0 && a > 0) {
+      c.save(); c.globalCompositeOperation = 'lighter';
+      tracePath(c, ROAD, u, `rgba(255,200,120,${0.55 * a})`, 5); tracePath(c, ROAD2, u, `rgba(255,200,120,${0.55 * a})`, 5);
+      for (let i = 0; i < 14; i++) { const k = i / 14; if (k > u) break; for (const P of [ROAD, ROAD2]) { const p = polyAt(P, k); c.fillStyle = `rgba(255,236,190,${0.8 * a})`; c.beginPath(); c.ellipse(p[0] + (i % 2 ? 4 : -4), p[1], 3.2, 2, 0, 0, TAU); c.fill(); } }
+      c.restore();
+    }
+  }
+  // "From down there, a wall is the world": the Peru window boxed in by a towering dark wall
+  if (V2.wall) {
+    const a = bump(t, at(V2.wall) - 0.2, end(V2.wall) + 0.4, 0.5), w = wn.peru;
+    if (a > 0) { c.save(); c.globalAlpha = a * 0.75; c.fillStyle = '#1a1626';
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const bx = w.x - 160 + i * 54 + (j % 2) * 27, by = w.y - w.h * 0.6 - 40 - j * 26 - ease(a) * 30;
+        if (Math.abs(bx + 25 - w.x) < w.w * 0.4 && j < 1) continue; c.fillRect(bx, by, 50, 22); }
+      c.restore(); }
+  }
+  // "a closed door is the sky": a door slides shut over the Korea window
+  if (V2.door) {
+    const a = bump(t, wt(V2.door, 'closed door') - 0.2, end(V2.door) + 0.6, 0.3), w = wn.korea;
+    if (a > 0) { const k = ease(ramp(t, wt(V2.door, 'closed door'), 1.1));
+      c.save(); c.globalAlpha = a; c.beginPath(); c.rect(w.x - w.w / 2, w.y - w.h / 2, w.w, w.h); c.clip();
+      c.fillStyle = '#3a2f4a'; c.fillRect(w.x + w.w / 2 - w.w * k, w.y - w.h / 2, w.w, w.h);
+      c.strokeStyle = '#5a4a6a'; c.lineWidth = 2; c.strokeRect(w.x + w.w / 2 - w.w * k + 6, w.y - w.h / 2 + 6, w.w - 12, w.h - 12); c.restore(); }
+  }
+  // "the thing that you lost": Grandma's empty chair glows beside the farmhouse window, then fades
+  if (V2.lost) {
+    const a = bump(t, wt(V2.lost, 'thing that you lost') - 0.2, end(V2.lost) + 1, 0.5), x = wn.us.x + 52, y = wn.us.y + 40;
+    if (a > 0) { c.save(); c.globalAlpha = a; c.strokeStyle = '#ffd98a'; c.lineWidth = 3; c.beginPath();
+      c.moveTo(x - 10, y - 34); c.lineTo(x - 10, y + 10); c.lineTo(x + 12, y + 10); c.lineTo(x + 12, y + 30); c.moveTo(x - 10, y + 10); c.lineTo(x - 10, y + 30); c.moveTo(x - 10, y - 20); c.lineTo(x - 2, y - 20); c.stroke(); c.restore();
+      glow(c, x, y, 60, 'rgba(255,200,120,0.8)', a * 0.6); }
+  }
+  // "And the things that went by": lights streak past across the sky
+  if (V2.by) {
+    for (let i = 0; i < 6; i++) { const t0 = at(V2.by) + i * 0.45, u = (t - t0) / 1.4; if (u < 0 || u > 1) continue;
+      const y = 80 + hash(i + 2) * 240, x = lerp(-100, 2020, u), col = i % 2 ? '255,220,160' : '160,190,255';
+      const g2 = c.createLinearGradient(x - 220, y + 40, x, y); g2.addColorStop(0, `rgba(${col},0)`); g2.addColorStop(1, `rgba(${col},0.9)`);
+      c.strokeStyle = g2; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 220, y + 40); c.lineTo(x, y); c.stroke(); glow(c, x, y, 20, `rgba(${col},1)`, 0.9); }
+  }
+  // "But not the hands that passed it along": a chain of gold hands passing the phone up the hill to Davi
+  if (V3.hands) {
+    const a = bump(t, at(V3.hands) - 0.2, end(V3.hands) + 1, 0.3), w = wn.brazil;
+    if (a > 0) {
+      const P = [[w.x + 260, w.y + 120], [w.x + 200, w.y + 90], [w.x + 140, w.y + 80], [w.x + 80, w.y + 50], [w.x + 30, w.y + 20]];
+      for (let i = 0; i < P.length; i++) { const p = P[i]; c.fillStyle = `rgba(255,214,140,${0.85 * a})`; c.beginPath(); c.ellipse(p[0], p[1] + 2 * Math.sin(t * 4 + i), 8, 5.5, -0.5, 0, TAU); c.fill(); glow(c, p[0], p[1], 22, 'rgba(255,200,120,0.8)', a * 0.6); }
+      const u = ramp(t, at(V3.hands), Math.max(1, end(V3.hands) - at(V3.hands))), p = polyAt(P, u);
+      c.fillStyle = `rgba(110,150,255,${a})`; c.fillRect(p[0] - 4, p[1] - 12, 8, 13);
+    }
+  }
+  // "a girl and one note out of place / And four hundred notes that weren't wrong"
+  if (V3.girl) {
+    const w = wn.japan, a = bump(t, at(V3.girl) - 0.1, end(V3.four, 132.4) + 1, 0.3);
+    if (a > 0) {
+      c.fillStyle = `rgba(230,50,50,${a})`; c.beginPath(); c.ellipse(w.x, w.y - w.h * 0.72 + 3 * Math.sin(t * 3), 5, 4, -0.4, 0, TAU); c.fill(); c.fillRect(w.x + 3.5, w.y - w.h * 0.72 - 14, 1.6, 14);
+      if (V3.four) { const u = ease(ramp(t, at(V3.four), 2.2));
+        for (let i = 0; i < 120; i++) { if (i / 120 > u + 0.02) break; const an = hash(i * 1.7) * TAU, r = 30 + hash(i * 3.3) * 150 * u;
+          const x = w.x + Math.cos(an) * r, y = w.y - 20 + Math.sin(an) * r * 0.6;
+          c.fillStyle = `rgba(255,214,140,${a * 0.9})`; c.beginPath(); c.ellipse(x, y, 3.2, 2.4, -0.4, 0, TAU); c.fill(); c.fillRect(x + 2.4, y - 8, 1, 8); } }
+    }
+  }
+  // "I see a grandfather quiet as stone": Walt's window goes grey and still; "I can't lift the stone": a stone at the door
+  if (BR.stone) {
+    const a = bump(t, at(BR.stone) - 0.3, end(BR.stone) + 1.6, 0.4), w = wn.us;
+    if (a > 0) { const push = Math.sin(clamp((t - at(BR.stone) - 1) / 2) * Math.PI) * 4;
+      c.save(); c.globalAlpha = a; c.fillStyle = '#6d6a72'; c.beginPath(); c.ellipse(w.x - 36 + push, w.y + w.h / 2 - 8, 22, 15, 0.1, 0, TAU); c.fill();
+      c.fillStyle = '#86838c'; c.beginPath(); c.ellipse(w.x - 41 + push, w.y + w.h / 2 - 13, 10, 6, 0.1, 0, TAU); c.fill(); c.restore(); }
+  }
+  // the turning point: her light floods Maisie's window as she lowers her neck to it
+  if (BR.lower) {
+    const a = bump(t, tLower - 0.2, tLift + 2.5, 0.8), w = wn.us;
+    if (a > 0) { glow(c, w.x, w.y, 160, 'rgba(255,200,110,0.9)', a * 0.4); sparks(c, w.x, w.y - 20, t - tLower, { n: 26, spread: 70, rise: 120, life: 2.2, seed: 33 }); }
+  }
+}
+
+// rain and storm clouds in screen space ("I can't stop the storm or the rain")
+function storm(c, t) {
+  if (!BR.storm) return;
+  const a = bump(t, at(BR.storm) - 0.6, tLower + 1.2, 1.2);
+  if (a <= 0) return;
+  c.save(); c.globalAlpha = a;
+  for (let i = 0; i < 7; i++) { const x = ((i * 330 + t * 30) % 2500) - 300, y = 40 + hash(i) * 120; const g = c.createRadialGradient(x, y, 20, x, y, 280);
+    g.addColorStop(0, 'rgba(20,22,40,0.85)'); g.addColorStop(1, 'rgba(20,22,40,0)'); c.fillStyle = g; c.fillRect(x - 280, y - 280, 560, 560); }
+  c.strokeStyle = 'rgba(170,190,230,0.45)'; c.lineWidth = 1.6; c.beginPath();
+  for (let i = 0; i < 170; i++) { const x = (hash(i * 2.3) * 2100 + t * 120) % 2100 - 90, y = (hash(i * 5.1) * 1080 + t * 1100) % 1180 - 100; c.moveTo(x, y); c.lineTo(x - 10, y + 34); }
+  c.stroke();
+  const tf = wt(BR.storm, 'storm'), fl = Math.max(bump(t, tf, tf + 0.12, 0.05), bump(t, tf + 0.35, tf + 0.45, 0.05) * 0.6, bump(t, wt(BR.storm, 'rain'), wt(BR.storm, 'rain') + 0.12, 0.05) * 0.7);
+  if (fl > 0) { c.fillStyle = `rgba(190,210,255,${0.22 * fl})`; c.fillRect(0, 0, W, H); }
+  c.restore();
+}
+
+// ------------------------------------------------------------------ the view from up here
+const UPSTARS = Array.from({ length: 300 }, (_, i) => ({ x: hash(i * 1.3) * 3200 - 640, y: hash(i * 2.9) * 1100 - 420, s: 0.8 + hash(i * 4.1) * 2, ph: hash(i * 6.7) * TAU }));
+const ROADUP = [[960, 1200], [900, 1040], [1080, 960], [1180, 900], [1060, 860], [1240, 820], [1420, 792], [1620, 772], [1800, 764]];
+function chorusOf(t) { return t < (UP2 - 2) ? C1 : C2; }
+const upKeys = sortKeys([
+  { t: UP1, x: 960, y: 700, z: 1.12 },
+  C1.look && { t: at(C1.look) + 0.6, x: 960, y: 560, z: 1, d: 3 },
+  C1.lift && { t: at(C1.lift), x: 900, y: 500, z: 1.05, d: 2 },
+  C1.road && { t: at(C1.road), x: 1100, y: 720, z: 1.25, d: 2 },
+  C1.notstuck && { t: at(C1.notstuck), x: 1450, y: 700, z: 1.2, d: 2 },
+  C1.morning && { t: at(C1.morning) - 0.3, x: 1500, y: 640, z: 1.3, d: 2 },
+  C1.best && { t: at(C1.best), x: 960, y: 380, z: 1.35, d: 2 },
+  C1.worst && { t: at(C1.worst) + 1, x: 960, y: 520, z: 1.05, d: 2.6 },
+  { t: UP2 + 0.2, x: 960, y: 700, z: 1.12, d: 0.4 },
+  C2.look && { t: at(C2.look) + 0.4, x: 760, y: 470, z: 1.35, d: 3 },
+  C2.further && { t: at(C2.further), x: 1000, y: 520, z: 0.86, d: 2.2 },
+  C2.worstThing && { t: at(C2.worstThing), x: 960, y: 840, z: 1.5, d: 2 },
+  C2.smaller && { t: at(C2.smaller) + 0.3, x: 960, y: 720, z: 1.05, d: 2.2 },
+  C2.morning && { t: at(C2.morning) - 0.3, x: 1480, y: 640, z: 1.3, d: 2 },
+  C2.best && { t: at(C2.best), x: 960, y: 400, z: 1.3, d: 2.4 },
+  C2.best && { t: at(C2.best) + 5, x: 820, y: 460, z: 1.2, d: 4 },
+  C2.worst && { t: at(C2.worst), x: 960, y: 520, z: 1.0, d: 2.2 },
+]);
+const UPG = { x: 320, scale: 1.25 };        // Gigi's head and neck rising into the view
+function drawUp(c, t) {
+  const ch = chorusOf(t), cam = track(upKeys, t);
+  const z = cam.z * (1 + 0.012 * Math.sin(t * 0.4));
+  c.save();
+  c.translate(W / 2, H / 2); c.scale(z, z); c.translate(-cam.x - 8 * Math.sin(t * 0.2), -cam.y);
+  // sky
+  const sk = c.createLinearGradient(0, -500, 0, 800);
+  sk.addColorStop(0, '#04030e'); sk.addColorStop(0.6, '#141a48'); sk.addColorStop(1, '#3a2a5a');
+  c.fillStyle = sk; c.fillRect(-1200, -1200, 4400, 3400);
+  const look = ramp(t, at(ch.look, 84) - 0.4, 1.5);
+  for (const s of UPSTARS) { c.fillStyle = `rgba(255,244,225,${(0.25 + 0.55 * look) * (0.5 + 0.5 * Math.sin(t * 1.8 + s.ph))})`; c.fillRect(s.x, s.y, s.s, s.s); }
+  // the morning that comes first: a rim of dawn on the far right of the horizon
+  const morn = 0.2 + 0.8 * bump(t, at(ch.morning, 103) - 0.4, at(ch.worst, 111) + 6, 1.2);
+  glow(c, 1900, 790, 700 * morn + 200, 'rgba(255,150,90,0.75)', morn);
+  glow(c, 1900, 780, 260, 'rgba(255,230,170,0.9)', morn * 0.9);
+  // the curve of the Earth
+  const R0 = 5200, cy = 770 + R0;
+  c.fillStyle = '#0b1020'; c.beginPath(); c.arc(960, cy, R0, 0, TAU); c.fill();
+  c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(120,170,255,${0.35 + 0.3 * morn})`; c.lineWidth = 4; c.beginPath(); c.arc(960, cy, R0, -Math.PI / 2 - 0.4, -Math.PI / 2 + 0.4); c.stroke();
+  c.strokeStyle = `rgba(255,190,120,${0.7 * morn})`; c.lineWidth = 6; c.beginPath(); c.arc(960, cy, R0, -Math.PI / 2 + 0.12, -Math.PI / 2 + 0.4); c.stroke(); c.restore();
+  if (morn > 0.6) { c.save(); c.beginPath(); c.rect(-1000, -1000, 4000, 1770 + 2); c.clip(); c.fillStyle = `rgba(255,220,150,${(morn - 0.6) * 2})`; c.beginPath(); c.arc(1880, 800, 46, 0, TAU); c.fill(); c.restore(); }
+  // far ridges ("It's further than you think": more of them keep appearing toward the horizon)
+  const further = C2.further ? ease(ramp(t, at(C2.further) - 0.2, 2.4)) : 0;
+  for (let r = 0; r < 5; r++) {
+    const a = r < 2 ? 1 : further, y0 = 800 + r * 70 - (r >= 2 ? 0 : 0);
+    if (a <= 0) continue;
+    c.fillStyle = `rgba(${16 + r * 6},${20 + r * 8},${44 + r * 6},${a})`;
+    c.beginPath(); c.moveTo(-1200, 1400);
+    for (let x = -1200; x <= 3200; x += 80) c.lineTo(x, y0 + 30 * Math.sin(x * 0.004 + r * 2) + 18 * Math.sin(x * 0.011 + r));
+    c.lineTo(3200, 1400); c.closePath(); c.fill();
+  }
+  // the road you're stuck on, which keeps going over the curve of the world
+  const roadU = ease(ramp(t, at(ch.road || ch.further, 92) - 0.2, 2.6));
+  if (roadU > 0) {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    tracePath(c, ROADUP, roadU, 'rgba(255,200,120,0.25)', 22); tracePath(c, ROADUP, roadU, 'rgba(255,220,160,0.8)', 4);
+    const fast = ch.notstuck ? 1 + 3 * bump(t, at(ch.notstuck), end(ch.notstuck) + 1, 0.4) : 1;
+    for (let i = 0; i < 10; i++) { const u = ((t * 0.06 * fast + i / 10) % 1) * roadU, p = polyAt(ROADUP, u); glow(c, p[0], p[1], 16, 'rgba(255,230,170,1)', 0.9); }
+    if (ch.notstuck) { const u = ramp(t, at(ch.notstuck), 2.4); if (u > 0 && u < 1) { const p = polyAt(ROADUP, u); glow(c, p[0], p[1], 50, 'rgba(255,240,200,1)', 1 - u * 0.5); } }
+    c.restore();
+  }
+  // the wall far below: eight cold blue windows on a little hill ("looks smaller from the brink")
+  const small = C2.smaller && t > UP2 ? 1 - 0.55 * ease(ramp(t, at(C2.smaller) - 0.2, 2.2)) : 1;
+  const worstGlow = C2.worstThing && t > UP2 ? bump(t, at(C2.worstThing) - 0.2, end(C2.smaller) + 0.6, 0.5) : 0;
+  c.save(); c.translate(960, 1060); c.scale(0.22 * small, 0.22 * small); c.translate(-960, -800);
+  c.fillStyle = '#20243c'; c.beginPath(); c.moveTo(150, 900); c.quadraticCurveTo(960, -200, 1770, 900); c.closePath(); c.fill();
+  for (const f of CHORUS_ORDER) { const w = wn[f]; c.fillStyle = '#7fa8ff'; c.fillRect(w.x - 20, w.y - 30, 40, 60); glow(c, w.x, w.y, 90, 'rgba(90,130,255,0.9)', 0.6 + 0.4 * worstGlow); }
+  c.restore();
+  if (worstGlow > 0) glow(c, 960, 1020, 260 * small, 'rgba(70,110,255,0.7)', worstGlow);
+  // the best of your life, right next to the worst: a gold light beside a blue one
+  const bw = bump(t, at(ch.best, 105.8) - 0.3, end(ch.worst, 119) + 0.5, 0.6);
+  if (bw > 0) {
+    const gold = 1 + 0.25 * Math.sin(t * 2) + 0.6 * ramp(t, at(ch.worst, 111.7), 3);
+    glow(c, 1000, 360, 150 * gold, 'rgba(255,210,120,0.95)', bw); c.fillStyle = `rgba(255,246,220,${bw})`; c.beginPath(); c.arc(1000, 360, 12 * gold, 0, TAU); c.fill();
+    const blue = ramp(t, at(ch.worst, 111.7) - 0.2, 0.8);
+    glow(c, 900, 372, 110, 'rgba(90,130,255,0.9)', bw * blue); c.fillStyle = `rgba(200,220,255,${bw * blue})`; c.beginPath(); c.arc(900, 372, 9, 0, TAU); c.fill();
+  }
+  // Gigi rising into the view (and, on the second chorus, Maisie riding on her head)
+  const neck = 0.05 + 0.04 * Math.sin(t * 0.5), lookX = 0.4 + 0.3 * Math.sin(t * 0.3);
+  const head = gigiHeadPos({ x: 0, y: 0, scale: UPG.scale, neck, t, facing: 1 });
+  const rise = ease(ramp(t, t < UP2 - 2 ? UP1 : UP2, CR + 0.5));
+  const gx = UPG.x, gy = 420 - head.y + lerp(500, 0, rise);
+  drawGigi(c, { x: gx, y: gy, scale: UPG.scale, t, neck, sing: stage.amp('gigi', t), lookX, facing: 1 });
+  if (t > UP2 - 2) {
+    const hx = gx + head.x, hy = gy + head.y;
+    person(c, 'maisie', { x: hx - 30, y: hy - 70, scale: 0.62, t, pose: 'lookUp', facing: 1 });
+  }
+  c.restore();
+}
+
+// ------------------------------------------------------------------ the frame
+stage.onFrame((t) => {
+  const p = crane(t);
+  const warm = {}; for (const f of CHORUS_ORDER) warm[f] = 0;
+  ctx.save();
+  if (p < 0.999) {
+    const cam = wallCam(t);
+    ctx.save(); ctx.translate(0, p * H);
+    drawWall(ctx, { t, warm, glow: 0, camera: cam, billboard: 0.3 });
+    ctx.save(); wallXform(ctx, cam);
+    folk(ctx, t);
+    const g = gigiAt(t);
+    wallEvents(ctx, t, g);
+    drawGigiWall(ctx, g, t, { lookX: g.n > 0.4 ? 0.6 : undefined });
+    // Maisie on Gigi's head, from "lift you to see it again" until she is set back at her window
+    if (rideOn(t)) {
+      const h = gigiHead(g, t), a = ramp(t, tLift + 0.3, 0.5) * (1 - ramp(t, tBack + 0.3, 0.5));
+      ctx.save(); ctx.globalAlpha = a; person(ctx, 'maisie', { x: h.x - 8 * g.f, y: h.y - 22, scale: 0.13, t, pose: t < tLift + 1.2 ? 'happy' : 'lookUp', facing: g.f }); ctx.restore();
+    }
+    ctx.restore();
+    ctx.restore();
+    storm(ctx, t);
+  }
+  if (p > 0.001) {
+    ctx.save(); ctx.translate(0, (p - 1) * H);
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    drawUp(ctx, t);
+    ctx.restore();
+  }
+  ctx.restore();
+});
+</script>
+</body>
+</html>
