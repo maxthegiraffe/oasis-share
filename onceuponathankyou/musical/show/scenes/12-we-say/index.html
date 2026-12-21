@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 12. We say...</title>
+</head>
+<body>
+<script type="module">
+// Scene 12. We say... (Act Two finale). Opens on the whole wall: five warm windows, three dark (korea, peru, us),
+// and across the river in Seoul one tower blazing on its own generator. A follow spot finds the three dark windows
+// one at a time, and the camera flies into each: Korea (hanji paper layers), Peru (the woven grid), the United
+// States (the patchwork quilt). Then back on the wall Gigi looks at the three dark windows and the company sings
+// the chorus with three holes in it. MORE's ghost promises they'll forget. Curtain; closes on the whole wall.
+import { createStage } from '../../shared/stage.js';
+import { drawWall, windowShot, windowCamera, windows, WORDS } from '../../shared/wall.js';
+import { drawGigi } from '../../shared/gigi.js';
+import { drawMore } from '../../shared/more.js';
+import * as KO from '../../shared/people/korea.js';
+import * as PE from '../../shared/people/peru.js';
+import * as US from '../../shared/people/us.js';
+import { W, H, TAU, clamp, lerp, smooth, easeIO, ramp, win, hash, noise1, rng, mkCanvas, cueKit, camAt, shotsToKeys,
+  applyCam, glow, rgbaF, archPath, star, lightWord, poseTrack, drawPosed } from '../../shared/kit-s4.js';
+
+const stage = await createStage({ scene: 12, canvas: true });
+const { ctx } = stage;
+const D = stage.duration, K = cueKit(stage), song = stage.cues.song || { t0: 146, t1: 208 };
+const F = (re, who, fb) => K.find(re, who) || fb || { t0: 0, t1: 0, text: '' };
+
+// ------------------------------------------------------------------ story times from the cues
+const fiveL = F('Five warm windows'), koreaL = F('Korea, five'), junL = F('Of course', 'jun'), shimmer = F('faint shimmer');
+const more1 = F('Even in the dark', 'more'), grabs = F('grabs his coat'), harab = F('Harabeoji rises');
+const peruL = F('Peru, nightfall'), killa1 = F('What are you doing', 'killa'), noAns = F('No answer'), killa2 = F('what if nothing grows', 'killa');
+const rosaL = F('before the sun', 'rosa'), moreWhat = F('What if, what if', 'more');
+const usL = F('The United States, night'), grandpaL = F('Grandpa puts on'), maisieL = F('Where are you going', 'maisie');
+const lukeL = F('Leave him', 'luke'), followL = F("She doesn't"), moreElec = F('needed electricity', 'more');
+const gigiL = F('Gigi stands at the center'), moreSung = F('never in the screens', 'more');
+const weSay = F('We say', 'company'), wObr = F('Obrigado', 'company'), wShu = F('Shukran', 'company'), wAri = F('Arigato', 'company');
+const wMer = F('Merci', 'company'), wTod = F('Toda', 'company');
+const silenceL = F('Silence where the American'), moreForget = F('forget every word', 'more'), curtainL = F('Curtain'), interL = F('Intermission');
+const tCurtain = K.wordT(curtainL, 'Curtain');
+
+// the three trips through the windows
+const KO_IN = [koreaL.t0 - 0.2, koreaL.t0 + 3.0], KO_OUT = [peruL.t0 - 0.4, peruL.t0 + 2.4];
+const PE_IN = [KO_OUT[1] + 0.1, KO_OUT[1] + 3.1], PE_OUT = [usL.t0 - 0.4, usL.t0 + 2.4];
+const US_IN = [PE_OUT[1] + 0.1, PE_OUT[1] + 3.1], US_OUT = [gigiL.t0 - 0.2, gigiL.t0 + 2.6];
+// the long held chord: peek into each dark window once more
+const holdA = wTod.t1 + 0.6, holdB = silenceL.t0 - 0.6, holdStep = (holdB - holdA) / 3;
+const PEEKS = ['us', 'peru', 'korea'].map((f, i) => ({ f, a: holdA + i * holdStep, b: holdA + (i + 1) * holdStep }));
+
+const WARM = { brazil: 1, japan: 1, oman: 1, france: 1, israel: 1 };
+const DARK = { us: 1, peru: 1, korea: 1 };
+const DOHYUN = { x: 1392, y0: 228, w: 30 };   // Do-hyun's tower on the wall, across the river beside the paper towers
+
+// ------------------------------------------------------------------ KOREA: hanji paper layers, the 22nd floor
+const KOW = { door: 420, shelf: 640, minho: 860, seoyeon: 1010, jun: 1360, win: { x0: 1130, x1: 1860, y0: 140, y1: 700 } };
+const FLOOR = 880;
+function fibreTile(seed, base, a = 0.1) {
+  const c = mkCanvas(128, 128), g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+  const r = rng(seed); g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 0.7;
+  for (let i = 0; i < 40; i++) { const x = r() * 128, y = r() * 128; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 8, y - 4, x + 18 * r(), y + 6 * r()); g.stroke(); }
+  g.fillStyle = `rgba(0,0,0,${a * 0.5})`; for (let i = 0; i < 60; i++) g.fillRect(r() * 128, r() * 128, 1.5, 1.5);
+  return c;
+}
+function paper(g, x, y, w, h, col, seed = 1, shadow = 8) {
+  g.save(); g.shadowColor = 'rgba(10,6,30,0.45)'; g.shadowBlur = shadow; g.shadowOffsetX = 4; g.shadowOffsetY = 5;
+  g.fillStyle = col; g.fillRect(x, y, w, h); g.restore();
+  g.save(); g.globalAlpha = 0.5; g.fillStyle = g.createPattern(fibreTile(seed, col, 0.12), 'repeat'); g.fillRect(x, y, w, h); g.restore();
+}
+function clampCam(c, x0, x1, y0, y1) { if (c.z < 1) return c; c.x = clamp(c.x, x0 + 960 / c.z, x1 - 960 / c.z); c.y = clamp(c.y, y0 + 540 / c.z, y1 - 540 / c.z); return c; }
+const KO_OUTSIDE = mkCanvas(W, H);
+const KO_TOW = (() => { const r = rng(5), out = []; for (let i = 0; i < 16; i++) out.push({ x: 1100 + i * 52 + r() * 20, w: 34 + r() * 26, top: 250 + r() * 200, col: ['#b9aed0', '#d6b8c4', '#a9c4b8', '#cdbfa8', '#a9b8d0'][i % 5] }); return out; })();
+const DH = { x: 1560, w: 80, top: 190 };      // Do-hyun's tower across the river, in the room's window
+{
+  const g = KO_OUTSIDE.getContext('2d');
+  const gr = g.createLinearGradient(0, 100, 0, 720); gr.addColorStop(0, '#0d0d26'); gr.addColorStop(1, '#2b2850');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const r = rng(3); for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(255,250,230,${0.3 + r() * 0.5})`; g.fillRect(1100 + r() * 800, 120 + r() * 200, 2, 2); }
+  for (const T of KO_TOW) { if (Math.abs(T.x - DH.x) < 60) continue; paper(g, T.x, T.top, T.w, 600, T.col, T.x | 0, 6); g.fillStyle = 'rgba(20,16,50,0.55)'; g.fillRect(T.x, T.top, T.w, 600); }
+  paper(g, 1080, 600, 840, 40, '#6f7aa0', 9, 4); // the river, a silver paper strip
+  g.fillStyle = 'rgba(255,255,255,0.18)'; for (let x = 1100; x < 1900; x += 40) g.fillRect(x, 616, 20, 2);
+  paper(g, DH.x, DH.top, DH.w, 420, '#cbbfd8', 77, 8); // Do-hyun's tower
+  paper(g, 1080, 640, 840, 200, '#2a2540', 11, 4);   // the near bank
+}
+const KO_ROOM = mkCanvas(W, 2100);
+{
+  const g = KO_ROOM.getContext('2d');
+  // the stairwell (left, a cut-away shaft going down twenty-two floors)
+  g.fillStyle = '#0b0a16'; g.fillRect(0, 0, KOW.door - 20, 2100);
+  for (let f = 0; f < 9; f++) {
+    const y = FLOOR - 40 + f * 170, dir = f % 2 ? -1 : 1;
+    g.save(); g.strokeStyle = 'rgba(200,190,230,0.35)'; g.lineWidth = 3; g.beginPath();
+    const xa = dir > 0 ? 330 : 60, xb = dir > 0 ? 60 : 330;
+    for (let s = 0; s <= 8; s++) { const x = lerp(xa, xb, s / 8), yy = y + s * 20; g.lineTo(x, yy); g.lineTo(x + (xb - xa) / 8, yy); }
+    g.stroke(); g.restore();
+    paper(g, 20, y + 166, 360, 10, '#3a3554', 20 + f, 3);
+    g.fillStyle = 'rgba(160,150,200,0.25)'; g.fillRect(10, y - 40, 3, 60);
+  }
+  // the floors below, seen in section
+  paper(g, KOW.door - 30, 1090, W, 1010, '#29233e', 64, 0);
+  for (let y = 1090 + 170; y < 2100; y += 170) { g.fillStyle = '#1c182c'; g.fillRect(KOW.door - 30, y, W, 14); }
+  // the room: pale hanji walls (night-toned), a lattice window, the floor
+  g.save(); g.beginPath(); g.rect(KOW.door - 20, 0, W, FLOOR); g.rect(KOW.win.x0, KOW.win.y0, KOW.win.x1 - KOW.win.x0, KOW.win.y1 - KOW.win.y0); g.clip('evenodd');
+  paper(g, KOW.door - 20, 0, W, FLOOR, '#6e6880', 31, 0);
+  g.fillStyle = 'rgba(16,12,40,0.35)'; g.fillRect(KOW.door - 20, 0, W, FLOOR);
+  // minhwa touches: a peony scroll on the wall
+  paper(g, 900, 180, 150, 330, '#d8cfb8', 41, 6);
+  for (let i = 0; i < 3; i++) { g.fillStyle = ['#d27a8c', '#e7a4b4', '#c45a70'][i]; g.beginPath(); g.arc(975 + (i - 1) * 30, 300 + i * 40, 26, 0, TAU); g.fill(); g.fillStyle = '#5c7f5c'; g.beginPath(); g.ellipse(960 + i * 12, 340 + i * 40, 26, 8, 0.6, 0, TAU); g.fill(); }
+  g.restore();
+  // window frame (changhoji lattice)
+  g.strokeStyle = '#3d2c22'; g.lineWidth = 16; g.strokeRect(KOW.win.x0, KOW.win.y0, KOW.win.x1 - KOW.win.x0, KOW.win.y1 - KOW.win.y0);
+  g.lineWidth = 6; g.beginPath(); for (let x = KOW.win.x0 + 182; x < KOW.win.x1; x += 182) { g.moveTo(x, KOW.win.y0); g.lineTo(x, KOW.win.y1); } g.moveTo(KOW.win.x0, 420); g.lineTo(KOW.win.x1, 420); g.stroke();
+  // the door to the stairwell
+  paper(g, KOW.door - 20, 250, 26, FLOOR - 250, '#3d2c22', 51, 2);
+  // the floor (ondol paper floor, yellowed)
+  paper(g, KOW.door - 20, FLOOR - 10, W, 230, '#8a7550', 61, 0);
+  g.strokeStyle = 'rgba(0,0,0,0.15)'; g.lineWidth = 1; for (let x = KOW.door; x < W; x += 90) { g.beginPath(); g.moveTo(x, FLOOR - 10); g.lineTo(x - 30, FLOOR + 220); g.stroke(); }
+  // the shelf with the family books, and a cushion
+  paper(g, KOW.shelf - 90, 340, 180, 300, '#5a4232', 71, 6);
+  for (let i = 0; i < 9; i++) { g.fillStyle = ['#8a3b3b', '#2f4f6f', '#6b7a3a', '#c9a36a', '#4a3a6a'][i % 5]; g.fillRect(KOW.shelf - 80 + i * 18, 360 + (i % 2) * 6, 14, 70); g.fillRect(KOW.shelf - 80 + i * 18, 470 + (i % 3) * 4, 14, 66); }
+  paper(g, KOW.minho - 70, FLOOR - 28, 140, 30, '#9b4a5a', 81, 3);
+  paper(g, KOW.seoyeon - 50, FLOOR - 22, 100, 24, '#4f7f9a', 82, 3);
+  // a radiator under the window (the heating that died)
+  paper(g, 1200, 740, 260, 100, '#9aa0b0', 91, 4);
+  g.fillStyle = 'rgba(0,0,0,0.2)'; for (let x = 1214; x < 1450; x += 24) g.fillRect(x, 750, 10, 80);
+}
+function koreaScene(g, t, camOverride, peekU = -1) {
+  const off = (w) => K.wordT(koreaL, w);
+  // camera
+  const cam = clampCam(camOverride || camAt(KO_KEYS, t, 0.6), 0, W, 0, 2000);
+  g.save(); applyCam(g, cam);
+  g.drawImage(KO_OUTSIDE, 0, 0);
+  // Do-hyun's tower blazes: windows light floor by floor on "one tower blazes with light"
+  const on = ramp(t, off('blazes') - 0.4, 1.6);
+  for (let j = 0; j < 22; j++) for (let i = 0; i < 4; i++) {
+    const k = clamp(on * 26 - j * 0.9 - i * 0.2); if (k <= 0) continue;
+    g.fillStyle = `rgba(255,${210 + (i * 7 + j * 3) % 30},120,${k * (0.85 + 0.15 * noise1(t * 2 + i + j))})`;
+    g.fillRect(DH.x + 8 + i * 18, DH.top + 12 + j * 18, 12, 11);
+  }
+  if (on > 0) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, DH.x + 40, DH.top + 200, 360, rgbaF(255, 200, 110), 0.35 * on); g.restore();
+    // Do-hyun himself in one lit window, playing on a glowing screen
+    KO.drawPerson(g, 'dohyun', { x: DH.x + 46, y: DH.top + 300, scale: 0.18, t, pose: 'happy', facing: -1 });
+    g.fillStyle = 'rgba(120,170,255,0.9)'; g.fillRect(DH.x + 48, DH.top + 262, 6, 4);
+  }
+  // reflection of the tower on the river
+  if (on > 0) { g.fillStyle = `rgba(255,210,120,${0.35 * on})`; for (let i = 0; i < 6; i++) g.fillRect(DH.x + 10 + Math.sin(t * 2 + i) * 6, 604 + i * 5, 60 - i * 8, 2); }
+  // MORE's ghost in the glass
+  const ghost = Math.max(win(t, K.wordT(shimmer, 'shimmer') - 0.3, more1.t1 + 1.5, 1.5, 1.5) * 0.45, stage.speaking('more', t) && t < 60 ? 0.6 : 0);
+  if (ghost > 0.01) { g.save(); g.globalAlpha = ghost; g.globalCompositeOperation = 'lighter'; drawMore(g, { x: 1470, y: 700, scale: 0.85, t, talk: stage.amp('more', t), glitch: 0.55 + 0.3 * noise1(t * 4), facing: -1 }); g.restore(); }
+  g.drawImage(KO_ROOM, 0, 0);
+  // frost creeping on the window edges, and the radiator going cold
+  const cold = ramp(t, off('cold') - 1, 6);
+  g.save(); g.globalAlpha = 0.28 * cold; g.fillStyle = '#dfe8ff';
+  for (let i = 0; i < 90; i++) { const e = i % 4, u = hash(i * 3.1); const x = e === 0 ? KOW.win.x0 + 10 : e === 1 ? KOW.win.x1 - 10 : lerp(KOW.win.x0, KOW.win.x1, u), y = e < 2 ? lerp(KOW.win.y0, KOW.win.y1, u) : e === 2 ? KOW.win.y0 + 10 : KOW.win.y1 - 10; const fx = x + (e === 0 ? 8 : e === 1 ? -8 : 0) * hash(i * 7), fy = y + (e === 2 ? 8 : e === 3 ? -8 : 0) * hash(i * 7); g.beginPath(); star(g, fx, fy, 3 + 7 * hash(i) * cold, 6, 0.3, i); g.fill(); }
+  g.restore();
+  const heat = 1 - ramp(t, off('heating'), 2.5);
+  if (heat > 0.01) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 1330, 790, 160, rgbaF(255, 120, 60), 0.5 * heat * (0.7 + 0.3 * Math.sin(t * 10))); g.restore(); }
+  // the door swings and slams on "slams"
+  const slamT = K.wordT(grabs, 'slams'), openD = win(t, slamT - 1.2, slamT + 0.05, 0.5, 0.12) + 0.6 * win(t, harab.t1 - 3, harab.t1 + 2, 0.8, 1);
+  g.save(); g.translate(KOW.door - 8, 250); g.scale(1 - 0.85 * openD, 1); paper(g, 0, 0, 120, FLOOR - 250, '#5a4232', 52, 4); g.fillStyle = '#c9a36a'; g.beginPath(); g.arc(100, 330, 7, 0, TAU); g.fill(); g.restore();
+  const shake = Math.max(0, 1 - Math.abs(t - slamT) * 3) * (t > slamT ? 1 : 0);
+  if (shake > 0) { g.fillStyle = `rgba(240,230,210,${0.5 * shake})`; for (let i = 0; i < 14; i++) g.fillRect(KOW.door + hash(i) * 200, 230 + ((t - slamT) * 300 + hash(i * 3) * 200) % 500, 3, 3); }
+  // people
+  const amp = (w) => stage.amp(w, t);
+  const jx = junX(t), onStairs = t > slamT;
+  if (!onStairs) drawPosed(g, KO, 'jun', { x: jx, y: FLOOR, scale: 1.1, t, talk: amp('jun'), facing: jx < KOW.jun - 20 ? -1 : 1 }, junPose(t));
+  else { // down the stairwell, flight after flight
+    const u = peekU >= 0 ? 1 + peekU * 2 : (t - slamT) * 0.6, f = Math.floor(u), fu = u - f, dir = f % 2 ? -1 : 1;
+    const x = dir > 0 ? lerp(330, 60, fu) : lerp(60, 330, fu), y = FLOOR - 40 + f * 170 + fu * 160 + 4;
+    if (f < 9) KO.drawPerson(g, 'jun', { x, y: y + 6, scale: 0.6, t, pose: 'walk', facing: dir > 0 ? -1 : 1 });
+  }
+  const sy = stage.speaking('seoyeon', t);
+  drawPosed(g, KO, 'seoyeon', { x: KOW.seoyeon, y: FLOOR - 8, scale: 1.05, t, talk: amp('seoyeon'), facing: -1 }, SEO_T(t));
+  void sy;
+  const cry = ramp(t, K.wordT(grabs, 'cry'), 0.8);
+  if (cry > 0) for (let i = 0; i < 3; i++) { const u = ((t * 0.9 + i / 3) % 1); g.fillStyle = `rgba(160,200,255,${0.8 * (1 - u)})`; g.beginPath(); g.ellipse(KOW.seoyeon - 22 + (i % 2) * 14, FLOOR - 165 + u * 60, 4, 6, 0, 0, TAU); g.fill(); }
+  const mx = minhoX(t);
+  drawPosed(g, KO, 'minho', { x: mx, y: FLOOR - 4, scale: 1.0, t, talk: amp('minho'), facing: mx < KOW.minho - 5 ? -1 : 1 }, MINHO_T(t));
+  // Harabeoji's flashlight and the cloth-bound book
+  const took = ramp(t, K.wordT(harab, 'flashlight'), 0.5);
+  if (took > 0) {
+    const hx = mx - 46, hy = FLOOR - 230;
+    paper(g, hx - 4, hy, 30, 38, '#7a2e3a', 99, 2);                                   // the book
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const bx = mx - 30, by = FLOOR - 250, aim = t > harab.t1 - 3 ? 0.9 : 0.4;
+    const gb = g.createRadialGradient(bx, by, 4, bx - 300, by + 300 * aim, 420);
+    gb.addColorStop(0, `rgba(255,240,200,${0.6 * took})`); gb.addColorStop(1, 'rgba(255,240,200,0)');
+    g.fillStyle = gb; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx - 420, by - 120 + 420 * aim); g.lineTo(bx - 300, by + 200 + 300 * aim); g.closePath(); g.fill();
+    g.restore();
+  }
+  // breath: little puffs of cold from every mouth
+  for (const [x, y, ph] of [[jx + 26, FLOOR - 250, 0], [KOW.seoyeon - 26, FLOOR - 190, 1.3], [mx - 30, FLOOR - 300, 2.1]]) {
+    const u = ((t * 0.35 + ph) % 1); if (cold <= 0) break;
+    g.fillStyle = `rgba(230,236,255,${0.35 * cold * Math.sin(Math.PI * u)})`; g.beginPath(); g.arc(x - u * 30, y - u * 30, 8 + u * 18, 0, TAU); g.fill();
+  }
+  g.restore();
+}
+const junWalkA = K.wordT(grabs, 'grabs'), junWalkB = K.wordT(grabs, 'slams') - 0.4;
+const junX = (t) => lerp(KOW.jun, KOW.door + 40, smooth(junWalkA + 0.4, junWalkB, t));
+function junPose(t) {
+  if (t > junWalkA + 0.4 && t < junWalkB) return { pose: 'walk' };
+  return JUN_T(t);
+}
+const JUN_T = poseTrack('lookUp', [
+  { a: junL.t0 - 0.2, b: K.wordT(junL, 'Even'), pose: 'point' }, { a: K.wordT(junL, 'Even'), b: junL.t1 + 0.8, pose: 'sad' },
+  { a: more1.t0, b: more1.t1 + 0.6, pose: 'sad' },
+]);
+const SEO_T = poseTrack('sit', [{ a: K.wordT(grabs, 'cry') - 0.2, b: harab.t1 + 4, pose: 'sad' }]);
+const minA = K.wordT(harab, 'rises'), minB = K.wordT(harab, 'follows');
+const MINHO_T = poseTrack('sit', [{ a: minA, b: D, pose: 'stand' }, { a: minA + 2.2, b: minB - 0.5, pose: 'walk' }, { a: minB, b: D, pose: 'walk' }]);
+function minhoX(t) { const a = lerp(KOW.minho, KOW.shelf + 70, smooth(minA + 2.2, minB - 0.5, t)); return lerp(a, KOW.door + 80, smooth(minB, minB + 6, t)); }
+const KO_KEYS = shotsToKeys([
+  { t: 0, x: 1250, y: 470, z: 1.15, move: 0 }, { t: KO_IN[1], x: 1250, y: 470, z: 1.15, move: 0 },
+  { t: K.wordT(koreaL, 'river') + 0.5, x: 1500, y: 420, z: 1.45, move: 3 },                 // the blazing tower
+  { t: koreaL.t1, x: 1530, y: 330, z: 2.0, move: 4 },                                         // Do-hyun's building
+  { t: junL.t0 + 1.2, x: 1360, y: 610, z: 2.1, move: 2.2 },                                   // Jun's face, gold on it
+  { t: shimmer.t0 + 2, x: 1440, y: 540, z: 1.5, move: 2.5 },                                  // MORE in the glass
+  { t: more1.t1, x: 1400, y: 600, z: 1.8, move: 2.5 },
+  { t: junWalkB, x: 760, y: 560, z: 1.25, move: 2.2 },
+  { t: K.wordT(grabs, 'floors') + 1, x: 300, y: 1130, z: 1.3, move: 2.2 },                     // twenty-two floors down
+  { t: K.wordT(grabs, 'cry') + 1.6, x: 980, y: 620, z: 1.7, move: 2.4 },                       // Seo-yeon cries
+  { t: harab.t0 + 2.5, x: 860, y: 560, z: 1.5, move: 2.5 },
+  { t: K.wordT(harab, 'book') + 1, x: 700, y: 540, z: 1.5, move: 2.5 },
+  { t: harab.t1, x: 560, y: 640, z: 1.2, move: 3 },
+]);
+
+// ------------------------------------------------------------------ PERU: everything on the woven grid
+const CELL = 8, PCW = W / CELL, PCH = H / CELL;
+const PLO = mkCanvas(PCW, PCH), plg = PLO.getContext('2d');
+const PHI = mkCanvas(W, H), phg = PHI.getContext('2d');
+const WEAVE = (() => { const c = mkCanvas(CELL * 2, CELL * 2), g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(0, CELL - 1, CELL * 2, 1); g.fillRect(0, CELL * 2 - 1, CELL * 2, 1); g.fillRect(CELL - 1, 0, 1, CELL); g.fillRect(CELL * 2 - 1, CELL, 1, CELL); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(1, 2, CELL - 3, 2); g.fillRect(CELL + 1, CELL + 2, CELL - 3, 2); return c; })();
+const ROSA = { x: 1120, y: 900 }, KILLA_END = 860;
+const P_STARS = Array.from({ length: 50 }, (_, i) => [hash(i * 1.3) * PCW, hash(i * 2.9) * PCH * 0.45, hash(i * 7.7) * TAU]);
+const SPROUTS = Array.from({ length: 26 }, (_, i) => [(i % 13) * 140 + 60 + (i > 12 ? 70 : 0), i > 12 ? 960 : 900]);
+function peruScene(g, t, camOverride) {
+  const g0 = plg; g0.setTransform(1 / CELL, 0, 0, 1 / CELL, 0, 0);
+  const night = ramp(t, K.wordT(peruL, 'sets') - 1, 7);
+  // sky: dusk bands to night
+  const bands = 7;
+  for (let i = 0; i < bands; i++) {
+    const day = ['#f2a81d', '#e0503a', '#c2185b', '#7a2a7a', '#3a2a6a', '#1e2050', '#14163a'][bands - 1 - i];
+    const nt = ['#0a0c22', '#0c0e28', '#10122e', '#141634', '#18183a', '#1c1a40', '#201c44'][i];
+    g0.fillStyle = night < 1 ? mixHex(day, nt, night) : nt;
+    g0.fillRect(0, i * 90, W, 92);
+  }
+  // the sun going down behind the mountains
+  const sunY = lerp(380, 760, ramp(t, peruL.t0, 9));
+  if (sunY < 760) { g0.fillStyle = '#ffd04a'; g0.beginPath(); g0.arc(1500, sunY, 70, 0, TAU); g0.fill(); }
+  // stars, every one (not a cloud)
+  for (const [x, y, ph] of P_STARS) { const a = night * (0.5 + 0.5 * Math.sin(t * 2 + ph)); if (a > 0.3) { g0.fillStyle = '#fff6d0'; g0.fillRect(Math.floor(x) * CELL, Math.floor(y) * CELL, CELL, CELL); } }
+  // mountains (Apus), stepped
+  g0.fillStyle = mixHex('#2e6b3a', '#0f2418', night); g0.beginPath(); g0.moveTo(0, 650); g0.lineTo(260, 380); g0.lineTo(520, 560); g0.lineTo(820, 300); g0.lineTo(1160, 600); g0.lineTo(1420, 420); g0.lineTo(1700, 560); g0.lineTo(1920, 400); g0.lineTo(1920, 760); g0.lineTo(0, 760); g0.fill();
+  g0.fillStyle = mixHex('#eef2f5', '#7a86a0', night); for (const [x, y] of [[820, 300], [260, 380], [1420, 420]]) { g0.beginPath(); g0.moveTo(x - 70, y + 70); g0.lineTo(x, y); g0.lineTo(x + 70, y + 70); g0.fill(); }
+  // distant lights down the valley road (where would we go?)
+  const road = win(t, K.wordT(killa2, 'Where'), killa2.t1 + 3, 0.6, 1.5);
+  if (road > 0.01) { g0.strokeStyle = `rgba(200,180,150,${road})`; g0.lineWidth = 16; g0.beginPath(); g0.moveTo(300, 1080); g0.quadraticCurveTo(200, 800, 600, 700); g0.stroke(); for (let i = 0; i < 8; i++) { g0.fillStyle = `rgba(255,220,140,${road * (0.5 + 0.5 * Math.sin(t * 3 + i))})`; g0.fillRect(560 + i * 30, 680 + (i % 3) * 10, 8, 8); } }
+  // the dry field: furrows, cracks
+  for (let i = 0; i < 5; i++) { g0.fillStyle = mixHex(i % 2 ? '#7a4a28' : '#5e3a20', i % 2 ? '#2e1d12' : '#24160e', night * 0.85); g0.fillRect(0, 760 + i * 70, W, 72); }
+  g0.strokeStyle = mixHex('#3a2412', '#120a06', night); g0.lineWidth = 8;
+  for (let i = 0; i < 14; i++) { const x = hash(i) * W, y = 790 + hash(i * 2) * 260; g0.beginPath(); g0.moveTo(x, y); g0.lineTo(x + 40, y + 16); g0.lineTo(x + 70, y + 4); g0.stroke(); }
+  // the little sprouts wilt on "what if nothing grows"
+  const wilt = ramp(t, K.wordT(killa2, 'nothing'), 2);
+  for (const [x, y] of SPROUTS) { g0.fillStyle = mixHex(mixHex('#6c9a2e', '#8a6a2a', wilt), '#1a2a10', night * 0.7); g0.fillRect(x, y - 24 + wilt * 16, 16, 24 - wilt * 16); g0.fillRect(x - 8, y - 16 + wilt * 12, 32, 8); }
+  // the farmhouse far up the slope; it shivers on "sell the farm"
+  const sell = win(t, K.wordT(killa2, 'sell'), K.wordT(killa2, 'Where'), 0.3, 0.6);
+  g0.fillStyle = '#b06a3a'; g0.fillRect(240 + sell * 8 * Math.sin(t * 30), 640, 120, 80); g0.fillStyle = '#6a3a20'; g0.beginPath(); g0.moveTo(220, 650); g0.lineTo(300, 590); g0.lineTo(380, 650); g0.fill();
+  g0.fillStyle = `rgba(255,200,110,${0.4 + 0.6 * night})`; g0.fillRect(280, 670, 24, 24);
+  // tocapu band along the foot of the field
+  for (let x = 0; x < W; x += 80) { const c = ['#c2185b', '#e0503a', '#f2a81d', '#1d6b4a'][(x / 80) % 4]; g0.fillStyle = mixHex(c, '#2a1a20', night * 0.5); g0.fillRect(x, 1040, 80, 40); g0.fillStyle = '#f7e7c0'; g0.fillRect(x + 24, 1048, 32, 24); g0.fillStyle = c; g0.fillRect(x + 32, 1056, 16, 8); }
+  // dust blowing on "No answer"
+  const dust = win(t, noAns.t0 - 0.2, noAns.t1 + 1.5, 0.3, 0.8);
+  if (dust > 0.01) for (let i = 0; i < 30; i++) { const x = ((t - noAns.t0) * 400 + hash(i) * W) % W, y = 760 + hash(i * 5) * 260; g0.fillStyle = `rgba(200,160,110,${dust})`; g0.fillRect(x, y, 16, 8); }
+  // weave it: upscale crisp
+  phg.setTransform(1, 0, 0, 1, 0, 0); phg.imageSmoothingEnabled = false; phg.drawImage(PLO, 0, 0, W, H);
+  phg.fillStyle = phg.createPattern(WEAVE, 'repeat'); phg.fillRect(0, 0, W, H);
+  const cam = clampCam(camOverride || camAt(PE_KEYS, t, 0.6), 0, W, 0, H);
+  g.save(); applyCam(g, cam);
+  const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(PHI, 0, 0); g.imageSmoothingEnabled = sm;
+  // the moonless sky glow, Rosa's candle-less dark; Killa walks in
+  const kx = lerp(-80, KILLA_END, smooth(K.wordT(peruL, 'Killa'), killa1.t0 - 0.2, t));
+  const kWalk = t > K.wordT(peruL, 'Killa') && t < killa1.t0 - 0.2;
+  PE.drawPerson(g, 'rosa', { x: ROSA.x, y: ROSA.y, scale: 1.15, t, talk: stage.amp('rosa', t), pose: ROSA_T(t), facing: -1 });
+  // the small bundle in her hands (coca leaves wrapped in a woven cloth)
+  g.save(); const bob = Math.sin(t * 1.2) * 2; g.fillStyle = '#c2185b'; g.fillRect(ROSA.x - 112, ROSA.y - 130 + bob, 48, 32); g.fillStyle = '#f2a81d'; g.fillRect(ROSA.x - 112, ROSA.y - 118 + bob, 48, 8); g.fillStyle = '#1d6b4a'; g.fillRect(ROSA.x - 96, ROSA.y - 138 + bob, 16, 10); g.restore();
+  PE.drawPerson(g, 'killa', { x: kx, y: 920, scale: 1.1, t, talk: stage.amp('killa', t), pose: kWalk ? 'walk' : KILLA_T(t), facing: 1 });
+  // MORE at Killa's shoulder: what if, what if, what if (three echoes)
+  const mw = win(t, moreWhat.t0 - 0.4, moreWhat.t1 + 0.6, 0.4, 0.6);
+  if (mw > 0.01) {
+    for (let i = 0; i < 3; i++) {
+      const e = ramp(t, moreWhat.t0 + i * 0.9, 0.3); if (e <= 0) continue;
+      g.save(); g.globalAlpha = mw * e * (0.55 - i * 0.12); g.globalCompositeOperation = 'lighter';
+      drawMore(g, { x: KILLA_END - 170 - i * 110, y: 900 - i * 20, scale: 0.6 - i * 0.07, t: t + i, talk: stage.amp('more', t), glitch: 0.6 + i * 0.12, facing: 1 });
+      g.restore();
+    }
+  }
+  g.restore();
+}
+function mixHex(a, b, k) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const m = (s) => Math.round(((pa >> s) & 255) * (1 - k) + ((pb >> s) & 255) * k);
+  return `rgb(${m(16)},${m(8)},${m(0)})`;
+}
+const ROSA_T_TRACK = (t) => 'kneel';
+const ROSA_T = (t) => (t > rosaL.t0 && t < rosaL.t1 ? 'lookUp' : ROSA_T_TRACK(t));
+const KILLA_T = (t) => (t > killa1.t0 - 0.2 && t < killa1.t1 + 0.5 ? 'point' : t > killa2.t0 && t < killa2.t1 + 0.5 ? 'sad' : t > moreWhat.t0 - 0.5 ? 'sad' : 'stand');
+const PE_KEYS = shotsToKeys([
+  { t: 0, x: 960, y: 540, z: 1, move: 0 }, { t: PE_IN[1], x: 960, y: 540, z: 1, move: 0 },
+  { t: K.wordT(peruL, 'sets') + 3, x: 1300, y: 520, z: 1.25, move: 4 },          // the sun goes down
+  { t: K.wordT(peruL, 'cloud') + 0.5, x: 960, y: 360, z: 1.2, move: 3 },         // a sky without one cloud
+  { t: K.wordT(peruL, 'kneeling') + 0.5, x: 1000, y: 700, z: 1.5, move: 3 },      // Rosa kneeling with the bundle
+  { t: killa1.t0 + 0.6, x: KILLA_END, y: 720, z: 1.9, move: 2 },
+  { t: noAns.t0 + 0.4, x: ROSA.x - 60, y: 720, z: 1.7, move: 2 },
+  { t: K.wordT(killa2, 'nothing') + 0.6, x: 900, y: 760, z: 1.3, move: 2 },
+  { t: K.wordT(killa2, 'Where') + 0.4, x: 650, y: 650, z: 1.4, move: 2 },
+  { t: rosaL.t0 + 0.8, x: ROSA.x - 40, y: 700, z: 2.0, move: 2.4 },
+  { t: moreWhat.t0 + 0.6, x: 700, y: 640, z: 1.5, move: 2.2 },
+]);
+
+// ------------------------------------------------------------------ UNITED STATES: the patchwork farmhouse by lamplight
+const UW = { table: 640, lamp: 640, luke: 1080, hook: 1440, door: 1600, orch: 1760 };
+function stitch(g, x, y, w, h, fill, thread = 'rgba(255,244,220,0.55)') {
+  g.fillStyle = fill; g.fillRect(x, y, w, h);
+  g.save(); g.setLineDash([7, 5]); g.strokeStyle = thread; g.lineWidth = 2; g.strokeRect(x + 5, y + 5, w - 10, h - 10); g.restore();
+}
+const US_BG = mkCanvas(3600, H);
+{
+  const g = US_BG.getContext('2d');
+  // kitchen walls: patchwork in barn red, mustard, denim, cream, toned down by lamplight
+  const pc = ['#a8322d', '#d9a23a', '#3e5f8a', '#f3e6c8', '#7a5536', '#7f9a6a', '#b5512c'];
+  for (let j = 0; j < 9; j++) for (let i = 0; i < 17; i++) stitch(g, i * 100, j * 100, 100, 100, pc[(i * 3 + j * 5) % 7]);
+  g.fillStyle = 'rgba(20,14,30,0.55)'; g.fillRect(0, 0, UW.orch, H);
+  // floor: gingham boards
+  for (let i = 0; i < 18; i++) stitch(g, i * 100, FLOOR - 10, 100, 220, i % 2 ? '#6b4428' : '#7a5536', 'rgba(255,244,220,0.35)');
+  // the window over the sink (dark orchard outside)
+  stitch(g, 140, 200, 260, 260, '#121827'); g.strokeStyle = '#f3e6c8'; g.lineWidth = 8; g.strokeRect(140, 200, 260, 260); g.beginPath(); g.moveTo(270, 200); g.lineTo(270, 460); g.moveTo(140, 330); g.lineTo(400, 330); g.stroke();
+  // a quilt over the couch where Luke sits, a coat hook, the back door frame
+  stitch(g, 960, 720, 260, 160, '#3e5f8a'); stitch(g, 990, 690, 200, 60, '#a8322d');
+  g.fillStyle = '#3a2418'; g.fillRect(UW.hook - 4, 300, 8, 20); g.fillRect(UW.hook - 30, 316, 60, 8);
+  // the back door opening (its door swings in front), the orchard beyond
+  g.fillStyle = '#0b1020'; g.fillRect(UW.door - 80, 250, 160, FLOOR - 250);
+  // the orchard outside: dark quilt patches, apple trees made of patches
+  for (let j = 0; j < 11; j++) for (let i = 0; i < 20; i++) { const x = UW.orch + i * 100, y = j * 100; stitch(g, x, y, 100, 100, j < 5 ? ['#141c36', '#18203c', '#101830'][(i + j) % 3] : ['#1a2a1e', '#16241a', '#1e2e22'][(i + j) % 3], 'rgba(200,210,255,0.18)'); }
+  g.fillStyle = '#e8e2c8'; g.beginPath(); g.arc(3000, 160, 40, 0, TAU); g.fill();
+  for (let i = 0; i < 9; i++) { const x = UW.orch + 140 + i * 190, y = 560 + (i % 2) * 40; g.fillStyle = '#3a2418'; g.fillRect(x - 10, y, 20, 300); g.fillStyle = '#24402a'; g.beginPath(); g.arc(x, y, 90, 0, TAU); g.fill(); g.save(); g.setLineDash([7, 5]); g.strokeStyle = 'rgba(200,210,255,0.25)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 82, 0, TAU); g.stroke(); g.restore(); g.fillStyle = '#6b1f1f'; for (let k = 0; k < 6; k++) g.fillRect(x - 60 + hash(i * 6 + k) * 110, y - 50 + hash(i * 3 + k) * 90, 12, 12); }
+  // the farmhouse wall edge
+  g.fillStyle = '#2a1a14'; g.fillRect(UW.orch - 20, 0, 40, H);
+  // the table
+  stitch(g, UW.table - 220, 700, 440, 40, '#7a5536'); g.fillStyle = '#5a3a26'; g.fillRect(UW.table - 200, 740, 22, 140); g.fillRect(UW.table + 178, 740, 22, 140);
+}
+const MAISIE_SEAT = UW.table - 120;
+const walkStart = K.wordT(grandpaL, 'walks'), outT = K.wordT(grandpaL, 'orchard');
+function waltX(t) { return t < walkStart ? UW.hook - 80 : lerp(UW.hook - 80, 2600, smooth(walkStart, walkStart + 9, t)); }
+function biscuitX(t) { return t < K.wordT(grandpaL, 'Biscuit') ? 820 : lerp(820, 2450, smooth(K.wordT(grandpaL, 'Biscuit'), K.wordT(grandpaL, 'Biscuit') + 8, t)); }
+const mFollow = K.wordT(followL, 'takes');
+function maisieX(t) { return t < mFollow ? MAISIE_SEAT : lerp(MAISIE_SEAT, 2300, smooth(mFollow, mFollow + 8.5, t)); }
+const WALT_T = poseTrack('stand', [{ a: grandpaL.t0, b: walkStart, pose: 'sad' }, { a: walkStart, b: D, pose: 'walk' }]);
+const MAISIE_T = poseTrack('sit', [{ a: maisieL.t0 - 0.4, b: maisieL.t1 + 1.5, pose: 'point' }, { a: lukeL.t0, b: mFollow, pose: 'sad' }, { a: mFollow, b: D, pose: 'walk' }]);
+const LUKE_T = poseTrack('sit', [{ a: lukeL.t0 - 0.2, b: lukeL.t1 + 0.6, pose: 'sad' }]);
+function usScene(g, t, camOverride) {
+  const cam = clampCam(camOverride || camAt(US_KEYS, t, 0.6), 0, 3600, 0, H);
+  g.save(); applyCam(g, cam);
+  g.drawImage(US_BG, 0, 0);
+  // lamplight
+  const lf = 0.85 + 0.15 * noise1(t * 3);
+  g.save(); g.globalCompositeOperation = 'lighter'; glow(g, UW.lamp, 640, 620 * lf, rgbaF(255, 190, 100), 0.32); glow(g, UW.lamp, 640, 120, rgbaF(255, 230, 160), 0.7 * lf); g.restore();
+  // a clock with no numbers: four hours gone
+  const ck = { x: 760, y: 220 }; g.fillStyle = '#f3e6c8'; g.beginPath(); g.arc(ck.x, ck.y, 46, 0, TAU); g.fill(); g.strokeStyle = '#3a2418'; g.lineWidth = 4; g.stroke();
+  const hrs = 4 * ramp(t, K.wordT(usL, 'Four'), 2.5);
+  g.lineWidth = 5; g.beginPath(); g.moveTo(ck.x, ck.y); g.lineTo(ck.x + Math.sin(hrs / 12 * TAU + 0.5) * 26, ck.y - Math.cos(hrs / 12 * TAU + 0.5) * 26); g.stroke();
+  g.lineWidth = 3; g.beginPath(); g.moveTo(ck.x, ck.y); g.lineTo(ck.x + Math.sin(hrs * TAU) * 36, ck.y - Math.cos(hrs * TAU) * 36); g.stroke();
+  // the coat on its hook (gone once Grandpa puts it on)
+  const coatOn = ramp(t, K.wordT(grandpaL, 'coat'), 0.6);
+  if (coatOn < 1) { g.save(); g.globalAlpha = 1 - coatOn; g.translate(UW.hook, 320); g.rotate(Math.sin(t * 2) * 0.03); stitch(g, -45, 0, 90, 170, '#7a5536'); g.fillStyle = '#a8322d'; g.fillRect(-45, 60, 90, 20); g.restore(); }
+  // the oil lamp on the table
+  g.fillStyle = '#d9a23a'; g.fillRect(UW.lamp - 18, 660, 36, 40); g.fillStyle = 'rgba(255,240,200,0.85)'; g.beginPath(); g.ellipse(UW.lamp, 640, 16, 26, 0, 0, TAU); g.fill();
+  // the recipe box and its cards, fanned open; the pie card
+  const box = ramp(t, K.wordT(usL, 'recipe'), 1.2), pie = win(t, K.wordT(usL, 'pie'), grandpaL.t0 + 2, 0.8, 1.2);
+  stitch(g, UW.table - 70, 650, 120, 52, '#a8322d');
+  for (let i = 0; i < 6; i++) { const k = clamp(box * 6 - i); if (k <= 0) continue; g.save(); g.translate(UW.table - 10 + (i - 2.5) * 34 * k, 650 - 40 * k); g.rotate((i - 2.5) * 0.12 * k); g.fillStyle = '#fbf4e2'; g.fillRect(-26, -34, 52, 66); g.strokeStyle = 'rgba(60,40,30,0.5)'; g.lineWidth = 1.5; for (let l = 0; l < 4; l++) { g.beginPath(); for (let s = 0; s <= 8; s++) g.lineTo(-20 + s * 5, -22 + l * 12 + Math.sin(s * 2 + l + i) * 2); g.stroke(); } g.restore(); }
+  // the back door: swings open for Grandpa, open again for Maisie
+  const dOpen = Math.max(win(t, walkStart + 2.2, walkStart + 6, 0.6, 0.8), win(t, mFollow + 2.5, mFollow + 7, 0.6, 0.8));
+  g.save(); g.translate(UW.door - 80, 250); g.scale(1 - 0.85 * dOpen, 1); stitch(g, 0, 0, 160, FLOOR - 250, '#a8322d'); g.fillStyle = '#d9a23a'; g.beginPath(); g.arc(136, 330, 8, 0, TAU); g.fill(); g.restore();
+  stitch(g, MAISIE_SEAT - 45, FLOOR - 120, 90, 120, '#3e5f8a');
+  // people
+  US.drawPerson(g, 'luke', { x: UW.luke, y: FLOOR - 40, scale: 1.0, t, talk: stage.amp('luke', t), pose: LUKE_T(t).pose || 'sit', facing: -1 });
+  const wx = waltX(t);
+  if (wx < 2700) drawPosed(g, US, 'walt', { x: wx, y: FLOOR, scale: 1.05, t, talk: 0, facing: 1 }, WALT_T(t));
+  if (coatOn > 0 && wx < 2700) { g.save(); g.globalAlpha = coatOn * 0.9; g.translate(wx, FLOOR); stitch(g, -48, -330, 96, 170, '#7a5536'); g.fillStyle = '#a8322d'; g.fillRect(-48, -270, 96, 18); g.restore(); }
+  const bx = biscuitX(t);
+  US.drawPerson(g, 'biscuit', { x: bx, y: FLOOR, scale: 0.95, t, pose: t > K.wordT(grandpaL, 'Biscuit') ? 'walk' : 'kneel', facing: 1 });
+  const mx = maisieX(t);
+  const MP = MAISIE_T(t), seated = MP.pose === 'sit' || (MP.from === 'sit' && MP.k < 0.5) || (MP.to === 'sit' && MP.k >= 0.5);
+  drawPosed(g, US, 'maisie', { x: mx, y: seated ? FLOOR - 40 : FLOOR, scale: 1.05, t, talk: stage.amp('maisie', t), facing: 1 }, MP);
+  // Grandpa's flashlight beam into the orchard
+  const took = ramp(t, K.wordT(grandpaL, 'flashlight'), 0.5);
+  if (took > 0 && wx < 2700) {
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const fx = wx + 40, fy = FLOOR - 230, sw = Math.sin(t * 0.9) * 60;
+    const gb = g.createRadialGradient(fx, fy, 4, fx + 380, fy + 80, 460); gb.addColorStop(0, `rgba(255,240,200,${0.55 * took})`); gb.addColorStop(1, 'rgba(255,240,200,0)');
+    g.fillStyle = gb; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + 520, fy - 120 + sw); g.lineTo(fx + 520, fy + 220 + sw); g.closePath(); g.fill(); g.restore();
+  }
+  // MORE in the dark orchard: "Did you think I needed electricity?"
+  const mg = win(t, moreElec.t0 - 0.5, moreElec.t1 + 1.2, 0.6, 0.8);
+  if (mg > 0.01) { g.save(); g.globalAlpha = 0.6 * mg; g.globalCompositeOperation = 'lighter'; drawMore(g, { x: 2620, y: FLOOR, scale: 1.0, t, talk: stage.amp('more', t), glitch: 0.6, facing: -1 }); g.restore(); }
+  // night at the edges of the lamplight
+  g.restore();
+}
+const US_KEYS = shotsToKeys([
+  { t: 0, x: 900, y: 540, z: 1, move: 0 }, { t: US_IN[1], x: 900, y: 540, z: 1, move: 0 },
+  { t: K.wordT(usL, 'Four') + 1, x: 760, y: 360, z: 1.5, move: 2.5 },               // four hours, by the clock
+  { t: K.wordT(usL, 'lamplight') + 1, x: 700, y: 560, z: 1.3, move: 2.5 },
+  { t: K.wordT(usL, 'recipe') + 1.2, x: 640, y: 600, z: 1.9, move: 2.5 },           // the recipe box
+  { t: K.wordT(usL, 'pie') + 0.8, x: 640, y: 580, z: 2.4, move: 2.5 },              // the pie card
+  { t: grandpaL.t0 + 1.2, x: 1360, y: 560, z: 1.6, move: 2.5 },                    // Grandpa, the coat
+  { t: walkStart + 3, x: 1700, y: 560, z: 1.2, move: 3 },
+  { t: maisieL.t0 + 0.4, x: MAISIE_SEAT + 40, y: 600, z: 1.8, move: 2 },
+  { t: lukeL.t0 + 0.3, x: UW.luke, y: 620, z: 1.8, move: 1.6 },
+  { t: mFollow + 1.5, x: 1100, y: 560, z: 1.2, move: 2.5 },
+  { t: mFollow + 6, x: 2100, y: 560, z: 1.2, move: 4.5 },                         // out into the dark
+  { t: moreElec.t1, x: 2400, y: 560, z: 1.3, move: 2.5 },
+]);
+
+// ------------------------------------------------------------------ the wall: overlays (Do-hyun's tower, spot, Gigi, MORE, words)
+const GIGI = { x: 175, y: 1040, s: 0.72 };
+const gigiIn = US_OUT[0] + 1, gigiOut = tCurtain + 1.5;
+const sungWords = [
+  { f: 'brazil', l: wObr }, { f: 'oman', l: wShu }, { f: 'japan', l: wAri }, { f: 'france', l: wMer }, { f: 'israel', l: wTod },
+];
+const holes = [
+  { f: 'us', a: weSay.t1, b: wObr.t0 }, { f: 'peru', a: wAri.t1, b: lerp(wAri.t1, wMer.t0, 0.5) }, { f: 'korea', a: lerp(wAri.t1, wMer.t0, 0.5), b: wMer.t0 },
+];
+function wallOverlay(g, t, cam) {
+  g.save(); applyCam(g, { x: cam.x, y: cam.y, z: cam.zoom });
+  // Do-hyun's tower: a narrow building with every window lit, its own generator
+  const fade = 1 - ramp(t, tCurtain, 2.5);
+  if (fade > 0.01) {
+    g.save(); g.globalAlpha = fade;
+    g.fillStyle = '#cfc4dd'; g.fillRect(DOHYUN.x, DOHYUN.y0, DOHYUN.w, 434 - DOHYUN.y0);
+    for (let j = 0; j < 15; j++) for (let i = 0; i < 3; i++) { g.fillStyle = `rgba(255,${214 + ((i + j) % 3) * 10},130,${0.85 + 0.15 * noise1(t + i * 3 + j)})`; g.fillRect(DOHYUN.x + 3 + i * 9, DOHYUN.y0 + 6 + j * 13, 6, 8); }
+    g.globalCompositeOperation = 'lighter'; glow(g, DOHYUN.x + 15, DOHYUN.y0 + 100, 130, rgbaF(255, 200, 110), 0.3);
+    g.restore();
+  }
+  // the follow spot that "finds" the dark windows one at a time
+  let spot = null;
+  const finds = ['us', 'peru', 'korea'];
+  const fA = K.wordT(fiveL, 'light finds'), fB = fiveL.t1 + 0.4;
+  if (t > fA - 0.5 && t < koreaL.t0 + 0.3) { const u = clamp((t - fA) / (fB - fA)) * 2.999; const i = Math.floor(u), k = smooth(0, 0.5, u - i); const a = windows[finds[Math.max(0, i - 1)]], b = windows[finds[i]]; spot = { x: i ? lerp(a.x, b.x, k) : b.x, y: i ? lerp(a.y, b.y, k) : b.y, a: win(t, fA - 0.5, koreaL.t0 + 0.3, 0.5, 0.5) }; }
+  for (const h of holes) if (t > h.a - 0.2 && t < h.b + 0.2) spot = { x: windows[h.f].x, y: windows[h.f].y, a: win(t, h.a - 0.2, h.b + 0.2, 0.2, 0.2) };
+  if (silenceL.t0 && t > silenceL.t0 && t < silenceL.t1) { const f = t < K.wordT(silenceL, "Peru's") ? 'us' : t < K.wordT(silenceL, "Korea's") ? 'peru' : 'korea'; spot = { x: windows[f].x, y: windows[f].y, a: win(t, silenceL.t0, K.wordT(silenceL, 'orchestra'), 0.4, 0.6) }; }
+  if (spot && spot.a > 0.01) {
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const sg = g.createLinearGradient(spot.x, -100, spot.x, spot.y); sg.addColorStop(0, `rgba(220,230,255,${0.02 * spot.a})`); sg.addColorStop(1, `rgba(220,230,255,${0.16 * spot.a})`);
+    g.fillStyle = sg; g.beginPath(); g.moveTo(spot.x - 30, -100); g.lineTo(spot.x + 30, -100); g.lineTo(spot.x + 70, spot.y + 40); g.lineTo(spot.x - 70, spot.y + 40); g.fill();
+    glow(g, spot.x, spot.y, 90, rgbaF(220, 230, 255), 0.25 * spot.a);
+    g.restore();
+  }
+  // silence rings: in the holes, a ring of dark eats the light around the dark window
+  for (const h of holes) {
+    const u = (t - h.a) / Math.max(0.6, h.b - h.a + 1.2); if (u < 0 || u > 1) continue;
+    const wn = windows[h.f];
+    g.save(); g.strokeStyle = `rgba(4,6,16,${0.75 * (1 - u)})`; g.lineWidth = 16 * (1 - u) + 2; g.beginPath(); g.arc(wn.x, wn.y, 30 + u * 140, 0, TAU); g.stroke(); g.restore();
+  }
+  // the hold: the three dark windows keep their silence (slow breathing dark rings)
+  const holdK = win(t, wTod.t1, D, 1, 1) * (1 - ramp(t, tCurtain + 1, 2));
+  if (holdK > 0.01) for (const f of ['us', 'peru', 'korea']) { const wn = windows[f], u = (t * 0.3 + hash(wn.x)) % 1; g.strokeStyle = `rgba(150,170,230,${0.22 * holdK * (1 - u)})`; g.lineWidth = 2; g.beginPath(); g.arc(wn.x, wn.y, 40 + u * 70, 0, TAU); g.stroke(); }
+  // the sung words: each warm window flares and its word rises big in the air
+  for (const w of sungWords) {
+    if (!w.l.t0) continue;
+    const u = (t - w.l.t0) / 4.2; if (u < -0.05 || u > 1) continue;
+    const wn = windows[w.f], WD = WORDS[w.f], a = smooth(-0.05, 0.08, u) * (1 - smooth(0.6, 1, u));
+    g.save(); g.globalCompositeOperation = 'lighter'; glow(g, wn.x, wn.y, 160 + 60 * Math.sin(Math.PI * clamp(u * 2)), rgbaF(255, 190, 100), 0.5 * a); g.restore();
+    lightWord(g, WD.text, wn.x, wn.y - 95 - u * 50, 44 + 10 * smooth(0, 0.2, u), a, { font: WD.font });
+    for (let i = 0; i < 12; i++) { const ang = hash(i + w.l.t0) * TAU, d = u * (60 + hash(i * 3) * 120); g.fillStyle = `rgba(255,220,150,${a * (1 - u)})`; g.fillRect(wn.x + Math.cos(ang) * d, wn.y - 20 + Math.sin(ang) * d, 3, 3); }
+  }
+  // "you'll forget every word": cold glitch bars flicker across the five warm words
+  const fg = win(t, K.wordT(moreForget, 'forget') - 0.2, moreForget.t1 + 0.4, 0.15, 0.4);
+  if (fg > 0.01) for (const f of ['brazil', 'oman', 'japan', 'france', 'israel']) { const wn = windows[f]; for (let i = 0; i < 4; i++) { if (noise1(t * 12 + i * 7 + wn.x) < 0.45) continue; g.fillStyle = `rgba(110,168,255,${0.5 * fg})`; g.fillRect(wn.x - 80 + hash(i + Math.floor(t * 10)) * 40, wn.y - 82 + i * 7, 120, 3); } }
+  // Gigi, at the edge of the world, her head raised toward the three dark windows
+  const gk = win(t, gigiIn, gigiOut, 2.5, 1.5);
+  if (gk > 0.01) {
+    const lift = ramp(t, weSay.t0 - 4, 3);
+    const neck = lerp(0.35, 0.0, lift) + 0.18 * win(t, holdA, holdB, 2, 2);
+    g.save(); g.globalAlpha = gk;
+    drawGigi(g, { x: GIGI.x - (1 - gk) * 260, y: GIGI.y, scale: GIGI.s, t, neck, sing: 0.2 * win(t, weSay.t0, wTod.t1, 0.6, 2), lookX: 0.9, facing: 1 });
+    g.restore();
+  }
+  // MORE: a ghost of himself, everywhere and nowhere
+  const mg = Math.max(win(t, moreSung.t0 - 1, moreSung.t1 + 1.5, 1.2, 1.5), win(t, moreForget.t0 - 0.6, moreForget.t1 + 1, 0.8, 1));
+  if (mg > 0.01) {
+    g.save(); g.globalAlpha = 0.42 * mg; g.globalCompositeOperation = 'lighter';
+    drawMore(g, { x: 1230, y: 1000, scale: 1.55, t, talk: stage.amp('more', t), glitch: 0.5 + 0.25 * noise1(t * 3), facing: -1 });
+    g.restore();
+    // on "I'm in you": cold threads into the three dark windows
+    const into = win(t, K.wordT(moreSung, "I'm in you"), moreSung.t1 + 1.5, 0.5, 1);
+    if (into > 0.01) { g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(110,168,255,${0.6 * into})`; g.lineWidth = 3; g.setLineDash([10, 10]); g.lineDashOffset = -t * 60; for (const f of ['us', 'peru', 'korea']) { const wn = windows[f]; g.beginPath(); g.moveTo(1230, 520); g.quadraticCurveTo((1230 + wn.x) / 2, 380, wn.x, wn.y); g.stroke(); } g.restore(); }
+  }
+  g.restore();
+}
+// the curtain: velvet drapes swing in on "Curtain", part again for "Intermission"
+function drapes(g, t) {
+  const c = win(t, tCurtain - 0.2, D - 0.15, 2.4, Math.max(1, D - 0.15 - interL.t0));
+  if (c <= 0.002) return;
+  const ww = 440 * easeIO(c);
+  for (const side of [-1, 1]) {
+    const x0 = side < 0 ? 0 : W - ww;
+    const cg = g.createLinearGradient(x0, 0, x0 + ww, 0);
+    for (let k = 0; k <= 8; k++) cg.addColorStop(k / 8, k % 2 ? '#4e0a12' : '#861822');
+    g.fillStyle = cg; g.beginPath();
+    if (side < 0) { g.moveTo(0, 0); g.lineTo(ww, 0); g.quadraticCurveTo(ww * 0.7 + Math.sin(t * 2) * 6, 500, ww * 0.9, H); g.lineTo(0, H); }
+    else { g.moveTo(W, 0); g.lineTo(W - ww, 0); g.quadraticCurveTo(W - ww * 0.7 + Math.sin(t * 2 + 1) * 6, 500, W - ww * 0.9, H); g.lineTo(W, H); }
+    g.fill();
+    g.fillStyle = 'rgba(214,170,90,0.6)'; g.fillRect(side < 0 ? ww * 0.9 - 4 : W - ww * 0.9, H - 30, 4, 30);
+  }
+}
+// the wall's own camera: wide, with pushes toward each dark window as the narrator names its silence
+const WALL_KEYS = shotsToKeys([
+  { t: 0, x: 960, y: 540, z: 1, move: 0 }, { t: 2.8, x: 960, y: 540, z: 1, move: 0 },
+  { t: K.wordT(fiveL, 'light finds') + 1.5, x: 1150, y: 560, z: 1.25, move: 3 },
+  { t: KO_IN[0], x: 960, y: 540, z: 1, move: 1.8 },
+  { t: US_OUT[1] + 1, x: 960, y: 540, z: 1, move: 0 },
+  { t: gigiL.t1, x: 760, y: 520, z: 1.18, move: 5 },                                   // Gigi and the three dark windows
+  { t: moreSung.t0 + 2, x: 1100, y: 600, z: 1.12, move: 4 },
+  { t: weSay.t0, x: 960, y: 540, z: 1.0, move: 3 },
+  { t: wObr.t0 + 0.6, x: 880, y: 570, z: 1.06, move: 2 }, { t: wShu.t0 + 0.6, x: 900, y: 560, z: 1.08, move: 2 },
+  { t: wAri.t0 + 0.6, x: 1050, y: 540, z: 1.08, move: 2 }, { t: wMer.t0 + 0.4, x: 960, y: 450, z: 1.08, move: 1.8 },
+  { t: wTod.t0 + 0.6, x: 900, y: 480, z: 1.08, move: 2 }, { t: holdA, x: 960, y: 540, z: 1, move: 2 },
+  { t: holdB + 0.2, x: 960, y: 540, z: 1, move: 0 },
+  { t: K.wordT(silenceL, 'American') + 0.6, x: 1380, y: 620, z: 1.8, move: 2.4 },
+  { t: K.wordT(silenceL, "Peru's") + 0.6, x: 990, y: 730, z: 1.8, move: 2.4 },
+  { t: K.wordT(silenceL, "Korea's") + 0.6, x: 1220, y: 380, z: 1.8, move: 2.4 },
+  { t: K.wordT(silenceL, 'unresolved'), x: 960, y: 540, z: 1.04, move: 3 },
+  { t: moreForget.t0 + 1.5, x: 1100, y: 560, z: 1.12, move: 3 },
+  { t: tCurtain + 0.5, x: 960, y: 540, z: 1, move: 3 },
+]);
+
+// ------------------------------------------------------------------ frame
+stage.onFrame((t) => {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const opts = { t, warm: WARM, dark: DARK, glow: 0, billboard: 0 };
+  // where are we: inside a window, flying through one, or on the wall?
+  let fam = null, k = 0, inner = null;
+  const seg = (a, b) => ramp(t, a[0], a[1] - a[0]) * (1 - ramp(t, b[0], b[1] - b[0]));
+  if (t >= KO_IN[0] && t < KO_OUT[1]) { fam = 'korea'; k = seg(KO_IN, KO_OUT); inner = koreaScene; }
+  else if (t >= PE_IN[0] && t < PE_OUT[1]) { fam = 'peru'; k = seg(PE_IN, PE_OUT); inner = peruScene; }
+  else if (t >= US_IN[0] && t < US_OUT[1]) { fam = 'us'; k = seg(US_IN, US_OUT); inner = usScene; }
+  else for (const p of PEEKS) if (t >= p.a && t < p.b) {
+    fam = p.f; k = 0.58 * win(t, p.a, p.b, holdStep * 0.38, holdStep * 0.38);
+    const at = p.f === 'us' ? (g) => usScene(g, t, { x: 2350, y: 560, z: 1.25 }) : p.f === 'peru' ? (g) => peruScene(g, t, { x: 1000, y: 700, z: 1.4 }) : (g) => koreaScene(g, t, { x: 400, y: 1000, z: 2.4 }, clamp((t - p.a) / holdStep));
+    inner = (g) => at(g);
+  }
+  if (fam && k > 0.0005) {
+    windowShot(ctx, fam, k, (g) => inner(g, t), opts);
+    if (k < 0.45) { ctx.save(); ctx.globalAlpha = 1 - smooth(0, 0.45, k); wallOverlay(ctx, t, windowCamera(fam, k)); ctx.restore(); }
+  } else {
+    const c = camAt(WALL_KEYS, t, 0);
+    const cam = { x: c.x, y: c.y, zoom: c.z };
+    drawWall(ctx, { ...opts, camera: cam });
+    wallOverlay(ctx, t, cam);
+  }
+  drapes(ctx, t);
+});
+</script>
+</body>
+</html>

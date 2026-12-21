@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 11. Israel: recognize the good</title>
+</head>
+<body>
+<script type="module">
+// Scene 11. Israel: recognize the good. A Jewish papercut Shabbat table in Jerusalem: lace silhouettes cut from
+// paper, candle gold on deep blue. Opens by flying into the Israel window on the wall, closes by pulling back out
+// as the window turns warm. Story vignettes (the video, Leah and Yehudah, the garden, the stairs) are papercut
+// medallions that unfold above the table.
+import { createStage } from '../../shared/stage.js';
+import { windowShot } from '../../shared/wall.js';
+import { drawGigi } from '../../shared/gigi.js';
+import * as IL from '../../shared/people/israel.js';
+import { W, H, TAU, clamp, lerp, smooth, easeIO, ramp, win, hash, noise1, rng, mkCanvas, cueKit, camAt, shotsToKeys,
+  applyCam, glow, rgbaF, archPath, star, lightWord, poseTrack, drawPosed } from '../../shared/kit-s4.js';
+
+const stage = await createStage({ scene: 11, canvas: true });
+const { ctx } = stage;
+const D = stage.duration, K = cueKit(stage), song = stage.cues.song || { t0: 114, t1: 276 };
+const F = (re, who, fb) => K.find(re, who) || fb || { t0: 0, t1: 0, text: '' };
+
+// ------------------------------------------------------------------ story times (all from the cue text)
+const titleL = F('Scene eleven'), jerus = F('Jerusalem. The Shabbat'), aviWorld = F('whole world is keeping', 'avi');
+const imaAbba = F(/^Abba/, 'ima'), chairs = F('extra chairs', 'avi'), enter = F('Tamar comes in'), six = F('Six days', 'abba');
+const video = F('posted a video', 'tamar'), funny = F('It was funny', 'eitan'), forWho = F('For who', 'tamar');
+const game = F('We play the game', 'avi'), looks = F('looks to her left'), no = F(/^No\.?$/, 'tamar');
+const leah = F('Leah has her fourth', 'avi'), deserve = F("doesn't deserve", 'tamar'), notOnly = F('not only what he did', 'avi');
+const sunDown = F('sun goes down', 'avi'), loud = F('loud world', 'avi'), twoLights = F('two lights', 'avi'), whoHere = F('who is here', 'avi');
+const wine = F('before the wine', 'avi'), oldest = F('oldest thing', 'avi'), nameGood = F('name the good', 'avi'), whose = F('whose it is', 'avi');
+const hak1 = F('Hakarat hatov', 'avi'), garden1 = F('person is a garden', 'avi'), weed1 = F('one weed', 'avi'), free1 = F("then you're free", 'avi');
+const tall = F('tall', 'tamar'), editing = F('editing', 'tamar'), horse = F('horse', 'tamar');
+const costume = F('costume box', 'tamar'), flights = F('four flights', 'tamar'), never = F('never told', 'tamar'), forgot = F('I forgot', 'tamar');
+const famLines = K.all((l) => l.who === 'family');
+const famA = famLines.length ? famLines[0].t0 : 225, famB = famLines.length ? famLines[famLines.length - 1].t1 : 242;
+const famGarden = F('person is a garden', 'family', { t0: 234, t1: 236 });
+const todaT = F(/^Toda\.?$/, 'tamar'), todaE = F('Toda raba', 'eitan');
+const gigiN = F("Gigi's head"), grudge = F('Grudgingly'), thanks = F('Thank you', 'eitan'), truth = F('tells the truth');
+const deleted = F('I deleted', 'eitan'), kiddush = F('lifts the cup'), wallL = F('Toda raba', 'wall', { t0: D - 2.5, t1: D - 0.3 });
+const tWarm = K.wordT(kiddush, 'window turns warm');
+const tKiddush = K.wordT(kiddush, 'lifts the cup');
+const OPEN_A = 0.5, OPEN_B = Math.max(3.2, titleL.t1 + 0.2);
+const CLOSE_A = tWarm - 1.6, CLOSE_B = Math.min(wallL.t0 - 0.1, tWarm + 1.6);
+const gigi1A = free1.t1 + 0.6, gigi1B = famA - 0.2;       // the turning point, in the song
+const gigi2A = gigiN.t0, gigi2B = grudge.t0 + 1.5;          // the narrator retells it
+
+// ------------------------------------------------------------------ the room (inner stage space 1920x1080)
+const FLOOR = 880, TABLE = { x0: 470, x1: 1530, top: 700, bot: 845 };
+const DOOR = { x: 210, y: 545, w: 236, h: 680 };            // the balcony door (arched), centre and size
+const SEAT = { tamar: 560, abba: 790, avi: 1010, ima: 1230, eitan: 1440 };
+const SC = { avi: 0.95, ima: 0.95, abba: 0.95, tamar: 1.08, eitan: 1.08 };
+const KIDY = 800;                                            // the kids sit on cushions (their seats are higher)
+const BLUE = '#13214d', DEEP = '#0d1838', GOLD = '#e8b44a', PAPER = '#f6ecd4', CANDLE = '#ffd77a';
+
+function cut(g, path, fill, { gold = GOLD, edge = 1.6, shadow = 5 } = {}) {
+  g.save(); g.shadowColor = 'rgba(2,6,20,0.5)'; g.shadowBlur = shadow; g.shadowOffsetX = 2; g.shadowOffsetY = 3;
+  path(); g.fillStyle = gold; g.fill(); g.restore();
+  g.save(); g.translate(-edge * 0.5, -edge * 0.5); path(); g.fillStyle = fill; g.fill(); g.restore();
+}
+function holes(g, fn) { g.save(); g.globalCompositeOperation = 'destination-out'; fn(); g.restore(); }
+function star6(g, x, y, R) { star(g, x, y, R, 6, 0.58); }
+function scallops(g, x0, x1, y, r, dir = 1) { for (let x = x0; x < x1; x += r * 2) { g.moveTo(x, y); g.arc(x + r, y, r, Math.PI, 0, dir < 0); } }
+
+// --- outside the balcony door: Jerusalem by night, cut paper
+const OUT = mkCanvas(W, H);
+{
+  const g = OUT.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0a1430'); gr.addColorStop(1, '#22306a');
+  g.fillStyle = gr; g.fillRect(0, 0, 600, H);
+  for (let i = 0; i < 26; i++) { const x = 60 + hash(i * 2.3) * 340, y = 220 + hash(i * 4.1) * 380; g.fillStyle = GOLD; g.beginPath(); star6(g, x, y, 3 + hash(i) * 4); g.fill(); }
+  cut(g, () => { g.beginPath(); g.moveTo(0, 760); g.lineTo(0, 640); g.lineTo(60, 640); g.lineTo(60, 590); g.lineTo(75, 570); g.lineTo(90, 590); g.lineTo(90, 640); g.lineTo(130, 640); g.arc(185, 640, 55, Math.PI, 0); g.lineTo(260, 640); g.lineTo(260, 610); g.lineTo(320, 610); g.lineTo(320, 650); g.lineTo(360, 650); g.lineTo(360, 560); g.lineTo(372, 545); g.lineTo(384, 560); g.lineTo(384, 650); g.lineTo(600, 650); g.lineTo(600, 760); g.closePath(); }, DEEP);
+  // the balcony floor and lace rail outside
+  g.fillStyle = '#c9b88f'; g.fillRect(0, 820, 600, 80);
+  cut(g, () => { g.beginPath(); g.rect(0, 742, 600, 80); }, PAPER);
+  holes(g, () => { for (let x = 20; x < 600; x += 34) { g.beginPath(); star6(g, x, 772, 11); g.fill(); g.beginPath(); g.arc(x + 17, 804, 4, 0, TAU); g.fill(); } });
+}
+// --- the room: deep-blue wall, lace valance, the mizrach medallion, the door frame (with its opening cut out)
+const ROOM = mkCanvas(W, H);
+{
+  const g = ROOM.getContext('2d');
+  g.fillStyle = BLUE; g.fillRect(0, 0, W, H);
+  // faint wall pattern: rows of tiny cut stars
+  g.fillStyle = 'rgba(232,180,74,0.08)';
+  for (let y = 120; y < 700; y += 64) for (let x = 0; x < W; x += 64) { g.beginPath(); star6(g, x + ((y / 64) % 2) * 32, y, 6); g.fill(); }
+  // floor
+  const fg = g.createLinearGradient(0, FLOOR - 30, 0, H); fg.addColorStop(0, '#3a2a40'); fg.addColorStop(1, '#1a1222');
+  g.fillStyle = fg; g.fillRect(0, FLOOR - 20, W, H);
+  // lace valance along the top
+  cut(g, () => { g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, 70); for (let x = W; x > 0; x -= 48) g.arc(x - 24, 70, 24, 0, Math.PI); g.lineTo(0, 0); g.closePath(); }, PAPER);
+  holes(g, () => { for (let x = 24; x < W; x += 48) { g.beginPath(); star6(g, x, 50, 9); g.fill(); g.beginPath(); g.arc(x + 24, 26, 5, 0, TAU); g.fill(); } });
+  // the mizrach medallion over the table: a lace circle with the walls of Jerusalem
+  const mx = 1000, my = 250, R = 150;
+  cut(g, () => { g.beginPath(); g.arc(mx, my, R, 0, TAU); }, PAPER);
+  holes(g, () => {
+    g.beginPath(); g.arc(mx, my, R - 18, 0, TAU); g.arc(mx, my, R - 30, 0, TAU, true); g.fill();
+    for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU; g.beginPath(); g.arc(mx + Math.cos(a) * (R - 9), my + Math.sin(a) * (R - 9), 4, 0, TAU); g.fill(); }
+    g.beginPath(); g.moveTo(mx - 100, my + 60); g.lineTo(mx - 100, my + 10); for (let x = mx - 100; x < mx + 100; x += 20) { g.lineTo(x, my); g.lineTo(x + 10, my); g.lineTo(x + 10, my + 10); g.lineTo(x + 20, my + 10); }
+    g.lineTo(mx + 100, my + 60); g.closePath(); g.fill();
+    g.beginPath(); g.arc(mx, my - 20, 34, Math.PI, 0); g.lineTo(mx + 34, my); g.lineTo(mx - 34, my); g.fill();
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(mx + s * 70, my - 40, 8, 26, 0, 0, TAU); g.fill(); }
+  });
+  g.fillStyle = BLUE; g.beginPath(); star6(g, mx, my - 82, 18); g.fill();
+  // the right wall: a lace curtain window and three extra chairs stacked against it
+  cut(g, () => { g.beginPath(); archPath(g, 1760, 360, 200, 330); }, '#0a1430');
+  cut(g, () => { g.beginPath(); g.moveTo(1660, 195); g.quadraticCurveTo(1720, 360, 1680, 525); g.lineTo(1660, 525); g.closePath(); g.moveTo(1860, 195); g.quadraticCurveTo(1800, 360, 1840, 525); g.lineTo(1860, 525); g.closePath(); }, PAPER);
+  // the balcony door frame (its glass is cut away below)
+  cut(g, () => { g.beginPath(); archPath(g, DOOR.x, DOOR.y, DOOR.w + 44, DOOR.h + 44); }, '#5a3a22');
+  holes(g, () => { g.beginPath(); archPath(g, DOOR.x, DOOR.y + 6, DOOR.w, DOOR.h); g.fill(); });
+}
+// --- the extra chairs (they light up when Saba mentions them)
+function chairShape(g, x, y, s) { g.beginPath(); g.rect(x - 28 * s, y - 150 * s, 10 * s, 150 * s); g.rect(x + 18 * s, y - 150 * s, 10 * s, 150 * s); g.rect(x - 28 * s, y - 150 * s, 56 * s, 14 * s); g.rect(x - 28 * s, y - 70 * s, 56 * s, 12 * s); g.rect(x - 34 * s, y - 64 * s, 68 * s, 10 * s); }
+// --- the table: white cloth with a lace hem
+const TABLE_C = mkCanvas(W, H);
+{
+  const g = TABLE_C.getContext('2d');
+  cut(g, () => { g.beginPath(); g.rect(TABLE.x0, TABLE.top, TABLE.x1 - TABLE.x0, TABLE.bot - TABLE.top); }, '#fbf7ee');
+  holes(g, () => {
+    g.beginPath(); scallops(g, TABLE.x0, TABLE.x1, TABLE.bot, 15, -1); g.fill();
+    for (let x = TABLE.x0 + 30; x < TABLE.x1 - 20; x += 30) { g.beginPath(); star6(g, x, TABLE.bot - 30, 7); g.fill(); g.beginPath(); g.arc(x + 15, TABLE.bot - 52, 3, 0, TAU); g.fill(); }
+  });
+  g.fillStyle = 'rgba(232,180,74,0.6)'; g.fillRect(TABLE.x0, TABLE.top, TABLE.x1 - TABLE.x0, 4);
+  for (const x of [TABLE.x0 + 40, TABLE.x1 - 40]) { g.fillStyle = '#3a2418'; g.fillRect(x - 8, TABLE.bot, 16, FLOOR - TABLE.bot); }
+  // plates
+  for (const k of Object.keys(SEAT)) { g.fillStyle = '#e7dcc4'; g.beginPath(); g.ellipse(SEAT[k], TABLE.top + 14, 46, 9, 0, 0, TAU); g.fill(); g.strokeStyle = GOLD; g.lineWidth = 1.5; g.stroke(); }
+  // challah under its embroidered cover, and the wine bottle
+  cut(g, () => { g.beginPath(); g.ellipse(900, TABLE.top - 8, 62, 26, 0, Math.PI, 0); g.lineTo(962, TABLE.top + 6); g.lineTo(838, TABLE.top + 6); g.closePath(); }, '#2f5fae');
+  holes(g, () => { g.beginPath(); star6(g, 900, TABLE.top - 14, 10); g.fill(); });
+  cut(g, () => { g.beginPath(); g.rect(680, TABLE.top - 70, 24, 72); g.rect(686, TABLE.top - 96, 12, 28); }, '#6b1f35');
+}
+function drawCup(g, x, y, s) { cut(g, () => { g.beginPath(); g.moveTo(x - 18 * s, y - 44 * s); g.lineTo(x + 18 * s, y - 44 * s); g.quadraticCurveTo(x + 16 * s, y - 14 * s, x + 4 * s, y - 12 * s); g.lineTo(x + 4 * s, y - 4 * s); g.lineTo(x + 14 * s, y); g.lineTo(x - 14 * s, y); g.lineTo(x - 4 * s, y - 4 * s); g.lineTo(x - 4 * s, y - 12 * s); g.quadraticCurveTo(x - 16 * s, y - 14 * s, x - 18 * s, y - 44 * s); g.closePath(); }, '#d9dde6', { shadow: 3 }); }
+const CANDLES = [1125, 1185];
+function drawCandles(g, t, flare) {
+  for (const x of CANDLES) {
+    cut(g, () => { g.beginPath(); g.rect(x - 9, TABLE.top - 92, 18, 92); }, PAPER, { shadow: 3 });
+    cut(g, () => { g.beginPath(); g.rect(x - 16, TABLE.top - 8, 32, 10); }, '#c8c8d0', { shadow: 2 });
+  }
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const x of CANDLES) {
+    const fl = 1 + 0.15 * noise1(t * 6 + x) + flare * 0.8;
+    glow(g, x, TABLE.top - 108, 170 * fl, rgbaF(255, 200, 110), 0.35);
+    glow(g, x, TABLE.top - 108, 40 * fl, rgbaF(255, 230, 160), 0.7);
+  }
+  g.restore();
+  for (const x of CANDLES) {
+    const sw = Math.sin(t * 7 + x) * 2;
+    g.fillStyle = CANDLE; g.beginPath(); g.moveTo(x, TABLE.top - 92); g.quadraticCurveTo(x - 9, TABLE.top - 104, x + sw, TABLE.top - 126 - 6 * noise1(t * 5 + x)); g.quadraticCurveTo(x + 9, TABLE.top - 104, x, TABLE.top - 92); g.fill();
+    g.fillStyle = '#fff6d8'; g.beginPath(); g.ellipse(x, TABLE.top - 100, 3, 6, 0, 0, TAU); g.fill();
+  }
+}
+
+// ------------------------------------------------------------------ people: where they are and how they stand
+const walkX = (t, a, b, x0, x1) => lerp(x0, x1, smooth(a, b, t));
+const tTogetherA = famGarden.t0 - 0.5, tTogetherB = famGarden.t0 + 6;       // Tamar walks to Eitan in the family chorus
+const tDoorA = todaE.t1 + 12, tDoorB = todaE.t1 + 18.5;                    // later both go to the balcony door
+const TAMAR_BY_EITAN = SEAT.eitan - 120;
+function tamarX(t) {
+  if (t < enter.t0 + 0.4) return 300;
+  if (t < tTogetherA) return walkX(t, enter.t0 + 0.4, enter.t0 + 3.4, 300, SEAT.tamar);
+  if (t < tDoorA) return walkX(t, tTogetherA, tTogetherB, SEAT.tamar, TAMAR_BY_EITAN);
+  return walkX(t, tDoorA, tDoorB, TAMAR_BY_EITAN, 330);
+}
+function eitanX(t) { return t < tDoorA ? SEAT.eitan : walkX(t, tDoorA + 0.4, tDoorB + 0.8, SEAT.eitan, 450); }
+const walking = (t, a, b) => t > a && t < b;
+const tamarWalks = (t) => walking(t, enter.t0 + 0.4, enter.t0 + 3.4) || walking(t, tTogetherA, tTogetherB) || walking(t, tDoorA, tDoorB);
+const eitanWalks = (t) => walking(t, tDoorA + 0.4, tDoorB + 0.8);
+const tamarStands = (t) => t < enter.t0 + 3.4 || t > tTogetherA;
+const eitanStands = (t) => t > todaT.t0 - 0.5;
+
+const T = {};
+T.avi = poseTrack('sit', [
+  { a: jerus.t0 + 6, b: aviWorld.t0, pose: 'happy' },
+  { a: aviWorld.t0 + 2, b: aviWorld.t1 - 1, pose: 'point' },
+  { a: game.t0 + 3, b: game.t1, pose: 'point' },
+  { a: song.t0 + 10, b: free1.t1 + 1.5, pose: 'sing' },
+  { a: hak1.t0, b: free1.t1 + 1.5, pose: 'happy' },
+  { a: famA, b: famB + 1, pose: 'sing' },
+  { a: todaE.t1 + 3, b: todaE.t1 + 10, pose: 'happy' },
+  { a: tKiddush - 0.3, b: D + 1, pose: 'lookUp' },
+]);
+T.ima = poseTrack('sit', [
+  { a: imaAbba.t0 - 0.2, b: imaAbba.t1 + 0.8, pose: 'point' },
+  { a: forgot.t0 - 1, b: forgot.t0 + 0.8, pose: 'point' },
+  { a: famA, b: famB + 1, pose: 'sing' },
+]);
+T.abba = poseTrack('sit', [
+  { a: six.t0, b: six.t1 + 0.4, pose: 'point' },
+  { a: famA, b: famB + 1, pose: 'sing' },
+]);
+const tamarWins = [
+  { a: video.t0, b: video.t1, pose: 'sad' }, { a: forWho.t0 - 0.2, b: forWho.t1 + 1.2, pose: 'point' },
+  { a: no.t0 - 0.3, b: no.t1 + 2.5, pose: 'sad' }, { a: deserve.t0 - 0.2, b: deserve.t1 + 0.8, pose: 'sad' },
+  { a: tall.t0, b: editing.t1, pose: 'point' }, { a: horse.t0, b: horse.t1 + 0.5, pose: 'happy' },
+  { a: costume.t0, b: forgot.t1, pose: 'sad' }, { a: famA, b: famB, pose: 'sing' },
+  { a: todaT.t0 - 0.2, b: todaE.t1 + 6, pose: 'hug' },
+  { a: gigi2A + 1.5, b: grudge.t0, pose: 'lookUp' }, { a: grudge.t0, b: grudge.t1 + 1, pose: 'point' },
+  { a: truth.t0, b: truth.t1, pose: 'sad' }, { a: deleted.t1 - 1, b: deleted.t1 + 4, pose: 'hug' },
+];
+T.tamarSit = poseTrack('sit', tamarWins);
+T.tamarStand = poseTrack('stand', [{ a: gigi1A + 1, b: tall.t0, pose: 'lookUp' }, ...tamarWins]);
+T.eitan = poseTrack('sit', [
+  { a: funny.t0 - 0.2, b: funny.t1 + 0.8, pose: 'happy' },
+  { a: tall.t0, b: tall.t1 + 0.8, pose: 'happy' }, { a: horse.t0 + 1, b: horse.t1 + 1, pose: 'happy' },
+  { a: famA, b: todaT.t0 - 0.5, pose: 'sing' },
+]);
+T.eitanStand = poseTrack('stand', [
+  { a: todaT.t0 - 0.2, b: todaE.t1 + 6, pose: 'hug' }, { a: thanks.t0 - 0.2, b: thanks.t1 + 1, pose: 'happy' },
+  { a: deleted.t0, b: deleted.t1 - 1, pose: 'sad' }, { a: deleted.t1 - 1, b: deleted.t1 + 4, pose: 'hug' },
+  { a: gigi2A + 1.5, b: grudge.t0, pose: 'lookUp' },
+]);
+
+// ------------------------------------------------------------------ camera (inside the room)
+const WIDE = { x: 960, y: 540, z: 1 };
+const med = (x, z = 1.55, y = 560) => ({ x, y, z });
+const shots = [
+  { t: 0, ...WIDE, move: 0 }, { t: OPEN_B + 0.3, ...WIDE, move: 0 },
+  { t: jerus.t1 - 1, x: 1000, y: 470, z: 1.15, move: 6 },          // the candles, the table
+  { t: aviWorld.t0 + 1, ...med(SEAT.avi, 1.7), move: 2.5 },
+  { t: aviWorld.t1 - 1.5, x: 700, y: 520, z: 1.25, move: 4 },        // "the whole world": toward the dark city
+  { t: imaAbba.t0 + 0.3, ...med(SEAT.ima, 2.1, 580), move: 1.6 },
+  { t: chairs.t0 + 2.5, x: 1500, y: 540, z: 1.45, move: 2.5 },       // the extra chairs
+  { t: enter.t0 + 1.5, x: 520, y: 560, z: 1.45, move: 2.2 },         // Tamar comes in from the balcony
+  { t: enter.t1, x: 1000, y: 560, z: 1.05, move: 2.6 },             // as far from Eitan as the table allows
+  { t: six.t0 + 1.2, ...med(SEAT.abba, 1.6), move: 2 },
+  { t: video.t0 + 1.2, x: 640, y: 480, z: 1.55, move: 2 },
+  { t: funny.t0 + 0.6, ...WIDE, y: 560, move: 1.8 },
+  { t: game.t0 + 1.5, ...med(SEAT.avi, 1.6), move: 2 },
+  { t: game.t1 - 2, x: 1000, y: 520, z: 1.02, move: 4 },
+  { t: looks.t0 + 1, ...med(SEAT.tamar, 2.2, 600), move: 1.5 },
+  { t: looks.t1 + 0.2, ...med(SEAT.eitan, 1.9, 600), move: 2 },
+  { t: no.t0 + 0.3, ...med(SEAT.tamar, 2.0, 600), move: 1.8 },
+  { t: leah.t0 + 3, x: 1000, y: 420, z: 1.3, move: 3 },
+  { t: leah.t0 + 12, x: 1000, y: 300, z: 1.9, move: 6 },             // the Leah medallion, close
+  { t: leah.t0 + 22, x: 1000, y: 360, z: 1.6, move: 6 },
+  { t: deserve.t0 + 0.5, ...med(SEAT.tamar, 1.8, 580), move: 2 },
+  { t: notOnly.t0 + 2, x: 1240, y: 480, z: 1.4, move: 2.5 },
+  { t: song.t0 + 4, ...WIDE, move: 5 },
+  { t: sunDown.t0 + 0.6, x: 600, y: 470, z: 1.25, move: 3.5 },     // the sun going down beyond the door
+  { t: loud.t1, x: 1500, y: 560, z: 1.4, move: 3 },                // the phones put away
+  { t: twoLights.t1, x: 1120, y: 540, z: 1.9, move: 3 },           // two lights
+  { t: whoHere.t0 + 0.4, x: 700, y: 560, z: 1.5, move: 2 },        // looking around the table
+  { t: whoHere.t1 + 0.2, x: 1320, y: 560, z: 1.5, move: 2.6 },
+  { t: wine.t1, x: 1040, y: 560, z: 1.7, move: 3 },
+  { t: oldest.t1, x: 1000, y: 330, z: 1.5, move: 3 },
+  { t: nameGood.t1, ...med(SEAT.avi, 1.7), move: 3 },
+  { t: whose.t1 + 0.2, x: 1000, y: 520, z: 1.0, move: 3 },
+  { t: garden1.t0 + 1, ...med(SEAT.eitan, 1.6, 520), move: 2.6 },  // a garden, not the one weed
+  { t: free1.t1, ...WIDE, move: 3 },
+  { t: gigi1A + 3.5, x: 430, y: 520, z: 1.5, move: 3 },             // Gigi at the door, low, to Tamar
+  { t: tall.t0 + 0.5, x: 1000, y: 540, z: 1.05, move: 2.4 },
+  { t: editing.t1, ...med(SEAT.eitan, 1.6, 520), move: 2.5 },
+  { t: horse.t1 + 0.5, x: 1000, y: 480, z: 1.2, move: 3 },
+  { t: costume.t0 + 1, x: 1000, y: 330, z: 1.55, move: 2.5 },      // the stairs, the box
+  { t: never.t0 + 0.5, ...med(SEAT.eitan, 1.8, 580), move: 2.5 },
+  { t: forgot.t0 + 1, ...med(SEAT.tamar, 2.0, 600), move: 2.5 },
+  { t: famA + 1.5, ...WIDE, move: 2.6 },
+  { t: famGarden.t1 + 2, x: 1300, y: 560, z: 1.5, move: 4 },
+  { t: todaT.t0 + 0.2, x: 1370, y: 600, z: 2.1, move: 1.5 },
+  { t: todaE.t1 + 5, x: 1000, y: 520, z: 1.1, move: 4 },
+  { t: todaE.t1 + 10, ...med(SEAT.avi, 1.6), move: 4 },
+  { t: tDoorB, x: 420, y: 540, z: 1.35, move: 5 },
+  { t: gigi2A + 3, x: 380, y: 500, z: 1.6, move: 3 },
+  { t: gigiN.t1, x: 700, y: 400, z: 1.2, move: 3 },
+  { t: grudge.t0 + 1, x: 390, y: 600, z: 1.9, move: 2.5 },
+  { t: truth.t0 + 2, x: 700, y: 360, z: 1.3, move: 3 },
+  { t: deleted.t0 + 1, x: 390, y: 600, z: 1.9, move: 2.5 },
+  { t: deleted.t1, x: 560, y: 470, z: 1.35, move: 4 },
+  { t: tKiddush + 0.5, x: 1000, y: 520, z: 1.25, move: 3 },
+  { t: CLOSE_A, ...WIDE, move: 2.5 },
+];
+const camKeys = shotsToKeys(shots);
+
+// ------------------------------------------------------------------ vignettes (papercut medallions)
+function medallion(g, x, y, R, a, inner) {
+  if (a <= 0.01) return;
+  g.save(); g.globalAlpha *= a;
+  const s = 0.6 + 0.4 * easeIO(a);
+  g.translate(x, y); g.scale(s, s);
+  cut(g, () => { g.beginPath(); g.arc(0, 0, R + 14, 0, TAU); }, PAPER);
+  g.fillStyle = '#0f1b42'; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+  g.fillStyle = BLUE; for (let i = 0; i < 20; i++) { const an = (i / 20) * TAU; g.beginPath(); g.arc(Math.cos(an) * (R + 7), Math.sin(an) * (R + 7), 3, 0, TAU); g.fill(); }
+  g.save(); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip(); inner(g); g.restore();
+  g.restore();
+}
+function paperGirl(g, x, y, s, col = '#d9798a', rot = 0) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
+  cut(g, () => { g.beginPath(); g.arc(0, -46, 10, 0, TAU); g.moveTo(-14, 0); g.lineTo(0, -36); g.lineTo(14, 0); g.closePath(); }, col, { shadow: 2, edge: 1 });
+  g.restore();
+}
+function paperBoy(g, x, y, s, rot = 0) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s);
+  cut(g, () => { g.beginPath(); g.arc(0, -46, 10, 0, TAU); g.rect(-9, -36, 18, 24); g.rect(-8, -12, 6, 12); g.rect(2, -12, 6, 12); }, '#7fb0dc', { shadow: 2, edge: 1 });
+  g.restore();
+}
+function stairsScene(g, t, t0) { // four flights of stairs, Eitan climbing with the costume box
+  for (let f = 0; f < 4; f++) {
+    const y0 = 90 - f * 52, dir = f % 2 ? -1 : 1;
+    g.fillStyle = PAPER; for (let i = 0; i < 6; i++) g.fillRect(dir > 0 ? -90 + i * 26 : 66 - i * 26, y0 - i * 8, 26, 8 + i * 8 > 0 ? 8 : 8);
+    g.fillStyle = 'rgba(232,180,74,0.6)'; g.fillRect(-100, y0 + 8, 200, 2);
+  }
+  const u = ((t - t0) * 0.22) % 1, fl = Math.floor(u * 4), fu = (u * 4) % 1, dir = fl % 2 ? -1 : 1;
+  const bx = dir > 0 ? -80 + fu * 150 : 80 - fu * 150, by = 86 - fl * 52 - fu * 44;
+  paperBoy(g, bx, by, 0.6 + 0.02 * Math.sin(t * 8));
+  cut(g, () => { g.beginPath(); g.rect(bx - 12, by - 48, 24, 16); }, '#9b2d48', { shadow: 2, edge: 1 }); // the box held high
+  // the stage at the top
+  g.fillStyle = '#9b2d48'; g.fillRect(-110, -110, 220, 16); g.fillStyle = GOLD; g.fillRect(-110, -96, 220, 3);
+}
+function phoneScene(g, t, t0, gone = 0) { // the family group: a phone with the video of Tamar falling
+  cut(g, () => { g.beginPath(); g.roundRect(-58, -100, 116, 200, 14); }, '#2b2f3c');
+  g.fillStyle = '#7fb0dc'; g.fillRect(-48, -84, 96, 150);
+  g.fillStyle = '#9b2d48'; g.fillRect(-48, 20, 96, 14); // the school stage
+  const u = ((t - t0) * 0.5) % 1;
+  if (gone < 1) { g.save(); g.globalAlpha *= 1 - gone; paperGirl(g, -10 + u * 34, 18 + Math.max(0, u - 0.5) * 70, 0.7, '#d9798a', u > 0.5 ? (u - 0.5) * 3 : 0); g.restore(); }
+  // the family group's faces watching (little cut circles) and hearts
+  for (let i = 0; i < 5; i++) { g.fillStyle = ['#e8b44a', '#d9798a', '#2f8f8a', '#7fb0dc', '#fbf7ee'][i]; g.beginPath(); g.arc(-40 + i * 20, 52, 7, 0, TAU); g.fill(); }
+  if (gone > 0) { // deleted: the video flutters away as paper confetti
+    for (let i = 0; i < 26; i++) { const a = hash(i) * TAU, d = gone * (40 + hash(i * 3) * 120); g.fillStyle = [GOLD, PAPER, '#d9798a'][i % 3]; g.save(); g.translate(Math.cos(a) * d, -20 + Math.sin(a) * d + gone * gone * 60); g.rotate(t * 3 + i); g.fillRect(-4, -2, 8, 4); g.restore(); }
+  }
+}
+function leahScene(g, t) { // Leah with her fourth son; then the shared letters of Yehudah and toda
+  const u = t - leah.t0, k1 = win(u, 0, 11.2, 1, 1.2), k2 = ramp(u, 11, 2), k3 = ramp(u, 19, 2.5);
+  if (k1 > 0.01) {
+    g.save(); g.globalAlpha *= k1;
+    cut(g, () => { g.beginPath(); g.arc(0, -40, 22, 0, TAU); g.moveTo(-50, 80); g.quadraticCurveTo(0, -30, 50, 80); g.closePath(); }, '#2f8f8a');
+    cut(g, () => { g.beginPath(); g.ellipse(14 + Math.sin(t * 1.5) * 2, 10, 22, 14, -0.4, 0, TAU); }, PAPER, { shadow: 2 }); // the baby in her arms
+    for (let i = 0; i < 3; i++) { const a = -2.3 + i * 0.5; g.fillStyle = GOLD; g.beginPath(); star6(g, Math.cos(a) * 80, -40 + Math.sin(a) * 60, 5); g.fill(); }
+    g.restore();
+  }
+  if (k2 > 0.01) {
+    lightWord(g, 'יְהוּדָה', 0, -36, 46, k2 * (1 - k3 * 0.25), { font: '600 SIZEpx "Arial Hebrew", "Times New Roman", serif' });
+    lightWord(g, 'תּוֹדָה', 0, 34, 46 + 6 * k3, k3, { font: '600 SIZEpx "Arial Hebrew", "Times New Roman", serif' });
+  }
+  const k4 = ramp(u, 24, 2);
+  if (k4 > 0.01) { // two hands meeting: I needed you
+    g.save(); g.globalAlpha *= k4; const m = 30 * (1 - k4);
+    cut(g, () => { g.beginPath(); g.ellipse(-26 - m, 92, 22, 12, 0.3, 0, TAU); }, '#dba57d', { shadow: 2 });
+    cut(g, () => { g.beginPath(); g.ellipse(26 + m, 92, 22, 12, -0.3, 0, TAU); }, '#e6b48f', { shadow: 2 });
+    g.restore();
+  }
+}
+function weekScene(g, t, t0) { // her week from above: the rehearsals, the stairs, the stage
+  const ph = Math.floor(((t - t0) / 3.2)) % 3;
+  if (ph === 0) { g.fillStyle = '#9b2d48'; g.fillRect(-110, 30, 220, 20); for (let i = 0; i < 5; i++) paperGirl(g, -80 + i * 40, 30, 0.55, i === 2 ? '#d9798a' : '#7fb0dc', Math.sin(t * 4 + i) * 0.15); }
+  else if (ph === 1) stairsScene(g, t, t0);
+  else { g.fillStyle = '#9b2d48'; g.fillRect(-110, 30, 220, 20); paperGirl(g, 0, 30, 0.8, '#d9798a'); g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 0, -10, 80, rgbaF(255, 214, 140), 0.5); g.restore(); for (let i = 0; i < 7; i++) { g.fillStyle = '#0d1838'; g.beginPath(); g.arc(-90 + i * 30, 96, 11, 0, TAU); g.fill(); } }
+}
+// the garden that grows around the table ("a person is a garden, not the one weed")
+const FLOWERS = (() => { const r = rng(91), out = []; for (let i = 0; i < 46; i++) { const side = i % 3; const x = side === 0 ? 1600 + r() * 300 : side === 1 ? 1570 + r() * 330 : 470 + r() * 1060; const y = side === 2 ? 800 + r() * 50 : 380 + r() * 480; out.push({ x, y, s: 0.6 + r() * 0.8, c: ['#e8b44a', '#d9798a', '#fbf7ee', '#7fb0dc', '#2f8f8a'][i % 5], d: r() }); } return out; })();
+function flower(g, x, y, s, c, t, open) {
+  g.save(); g.translate(x, y); g.scale(s * open, s * open); g.rotate(Math.sin(t * 1.3 + x) * 0.08);
+  g.strokeStyle = '#2f8f8a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -46); g.stroke();
+  g.fillStyle = '#2f8f8a'; g.beginPath(); g.ellipse(-8, -20, 9, 4, 0.5, 0, TAU); g.fill();
+  cut(g, () => { g.beginPath(); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + t * 0.2; g.moveTo(0, -50); g.ellipse(Math.cos(a) * 9, -50 + Math.sin(a) * 9, 8, 4, a, 0, TAU); } }, c, { shadow: 2, edge: 1 });
+  g.fillStyle = BLUE; g.beginPath(); g.arc(0, -50, 3, 0, TAU); g.fill();
+  g.restore();
+}
+function gardenAmount(t) {
+  return Math.max(ramp(t, hak1.t0, 6) * (1 - ramp(t, free1.t1 + 3, 4)) * 0.85, ramp(t, famA, 5) * (1 - ramp(t, CLOSE_A - 6, 4) * 0.5));
+}
+
+// ------------------------------------------------------------------ the room, drawn at time t
+function drawRoom(g, t) {
+  const cam = camAt(camKeys, t, win(t, OPEN_B, CLOSE_A, 2, 2));
+  if (cam.z >= 1) { cam.x = clamp(cam.x, 960 / cam.z, W - 960 / cam.z); cam.y = clamp(cam.y, 540 / cam.z, H - 540 / cam.z); }
+  g.save();
+  applyCam(g, cam);
+  // outside the door: sky, the dark city, Tamar on the balcony, the sun on "the sun goes down", Gigi
+  g.save(); g.beginPath(); archPath(g, DOOR.x, DOOR.y + 6, DOOR.w, DOOR.h); g.clip();
+  g.drawImage(OUT, 0, 0);
+  const sunK = win(t, sunDown.t0 - 0.5, loud.t1 + 2, 1, 2), sunY = lerp(560, 700, ramp(t, sunDown.t0, 5));
+  if (sunK > 0.01) { g.save(); g.globalAlpha = sunK; g.fillStyle = '#f2a83a'; g.beginPath(); g.arc(240, sunY, 46, 0, TAU); g.fill(); g.globalCompositeOperation = 'lighter'; glow(g, 240, sunY, 160, rgbaF(255, 160, 80), 0.4); g.restore(); g.drawImage(OUT, 0, 540, 600, 300, 0, 540, 600, 300); }
+  // the city's last lights going out, early on ("the power was off at this table anyway")
+  const off = K.wordT(jerus, 'power');
+  for (let i = 0; i < 10; i++) { const a = 1 - ramp(t, off - 3 + i * 0.25, 0.2); if (a <= 0) continue; g.fillStyle = `rgba(255,220,150,${a * 0.9})`; g.fillRect(20 + hash(i * 3.7) * 380, 650 + hash(i * 1.3) * 70, 5, 5); }
+  for (let i = 0; i < 12; i++) { const x = 60 + hash(i * 5.1) * 340, y = 200 + hash(i * 6.2) * 360; g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y, 10, rgbaF(255, 215, 122), 0.25 + 0.25 * Math.sin(t * 2 + i)); g.restore(); }
+  // a shooting star in the outro, and paper doves
+  const ss = (t - (todaE.t1 + 16)) / 1.2; if (ss > 0 && ss < 1) { g.strokeStyle = `rgba(255,240,200,${Math.sin(Math.PI * ss)})`; g.lineWidth = 3; g.beginPath(); g.moveTo(60 + ss * 300, 240 + ss * 120); g.lineTo(ss * 300, 216 + ss * 120); g.stroke(); }
+  if (t < enter.t0 + 0.6) IL.drawPerson(g, 'tamar', { x: 300, y: 860, scale: 0.95, t, pose: 'stand', facing: -1 });
+  const gk = Math.max(win(t, gigi1A, gigi1B, 2.5, 2.5), win(t, gigi2A - 0.5, gigi2B + 2, 2.5, 2.5));
+  if (gk > 0.01) {
+    const gs = 1.3, neck = 0.6 + 0.4 * gk;
+    drawGigi(g, { x: DOOR.x - 560 * gs + (1 - gk) * -300, y: FLOOR + 40, scale: gs, t, neck, sing: 0.3 * gk, lookX: 0.8, facing: 1 });
+  }
+  g.restore();
+  g.drawImage(ROOM, 0, 0);
+  // the extra chairs on the right wall, lit when Saba offers them
+  const ch = win(t, chairs.t0 + 1, chairs.t1 + 2.5, 0.6, 1.2);
+  for (let i = 0; i < 3; i++) {
+    cut(g, () => { chairShape(g, 1640 + i * 70, FLOOR, 1.05); }, '#6b4a2a', { shadow: 4 });
+    if (ch > 0.01) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 1640 + i * 70, FLOOR - 90, 110, rgbaF(255, 214, 140), 0.35 * ch * (0.7 + 0.3 * Math.sin(t * 5 + i))); g.restore(); }
+  }
+  // six days: six little cut moons above the two children
+  const sx = win(t, six.t0, six.t1 + 2.5, 0.4, 1);
+  if (sx > 0.01) for (let i = 0; i < 6; i++) { const a = sx * ramp(t, six.t0 + i * 0.45, 0.4); if (a <= 0) continue; g.save(); g.globalAlpha = a; g.fillStyle = PAPER; g.beginPath(); g.arc(780 + i * 80, 420 - Math.sin(i / 5 * Math.PI) * 30, 16, 0, TAU); g.fill(); g.fillStyle = BLUE; g.beginPath(); g.arc(787 + i * 80, 415 - Math.sin(i / 5 * Math.PI) * 30, 14, 0, TAU); g.fill(); g.restore(); }
+
+  // people behind the table (the order is back to front)
+  const amp = (w) => Math.max(stage.amp(w, t), stage.amp('family', t));
+  const person = (who, x, y, P, face = 1) => drawPosed(g, IL, who, { x, y, scale: SC[who] || 1, t, talk: amp(who), facing: face }, P);
+  const aviStand = t > song.t0 + 10 && t < free1.t1 + 1.5 || t > tKiddush - 0.3;
+  person('abba', SEAT.abba, FLOOR, T.abba(t), 1);
+  person('avi', SEAT.avi, aviStand ? FLOOR + 12 : FLOOR, T.avi(t), t > game.t0 && t < game.t1 ? -1 : 1);
+  person('ima', SEAT.ima, FLOOR, T.ima(t), -1);
+  // Eitan
+  const ex = eitanX(t), eStand = eitanStands(t);
+  const eP = eitanWalks(t) ? { pose: 'walk' } : (eStand ? T.eitanStand(t) : T.eitan(t));
+  const eHop = !eStand && tall.t0 < t && t < tall.t1 + 1 ? 30 * Math.sin(Math.PI * clamp((t - tall.t0) / (tall.t1 + 1 - tall.t0))) : 0;
+  person('eitan', ex, (eStand ? FLOOR : KIDY) - eHop, eP, t > tDoorA ? (eitanWalks(t) ? -1 : (t > gigi2A ? -1 : 1)) : -1);
+  // Tamar
+  if (t >= enter.t0 + 0.6) {
+    const tx = tamarX(t), stand = tamarStands(t);
+    let face = 1;
+    if (tamarWalks(t)) face = t > tDoorA ? -1 : 1;
+    else if (t > tDoorB) face = t > gigi2A + 1 && t < grudge.t0 ? -1 : 1;
+    else if (t > tTogetherB) face = 1;
+    else if (t > gigi1A + 1 && t < tall.t0) face = -1;                  // she turns to Gigi at the door
+    const tp = tamarWalks(t) ? { pose: 'walk' } : (stand ? T.tamarStand(t) : T.tamarSit(t));
+    person('tamar', tx, stand ? FLOOR : KIDY, tp, face);
+  }
+  // the table and what is on it
+  g.drawImage(TABLE_C, 0, 0);
+  const flare = Math.max(win(t, twoLights.t0, twoLights.t1 + 2, 0.5, 1.5), 0.5 * win(t, todaE.t1 + 8, todaE.t1 + 12, 1, 2), 0.6 * win(t, tKiddush, D, 1, 2));
+  drawCandles(g, t, flare);
+  const cupUp = win(t, tKiddush, D + 5, 1.6, 1);
+  const cupX = lerp(1060, SEAT.avi + 40, cupUp), cupY = lerp(TABLE.top + 4, TABLE.top - 150, cupUp);
+  drawCup(g, cupX, cupY, 1.1);
+  const wb = win(t, wine.t0, wine.t1 + 1.5, 0.5, 1);
+  if (wb > 0.01) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 1060, TABLE.top - 20, 90, rgbaF(255, 214, 140), 0.6 * wb * ramp(t, wine.t0, 0.5)); glow(g, 900, TABLE.top - 20, 90, rgbaF(255, 214, 140), 0.6 * wb * ramp(t, K.wordT(wine, 'bread'), 0.5)); g.restore(); }
+  // the phones put away ("we put the whole loud world away"): a basket on the right, phones dropping in
+  const ph = win(t, loud.t0 - 0.5, twoLights.t0 + 4, 0.5, 1.5);
+  if (ph > 0.01) {
+    g.save(); g.globalAlpha = ph;
+    for (let i = 0; i < 4; i++) { const u = ramp(t, loud.t0 + i * 0.5, 0.8); const y = lerp(560, 800, u); g.save(); g.translate(1590 + i * 14, y); g.rotate(0.3 * (1 - u) * (i % 2 ? 1 : -1)); cut(g, () => { g.beginPath(); g.roundRect(-12, -20, 24, 40, 4); }, '#2b2f3c', { shadow: 2, edge: 1 }); g.restore(); }
+    cut(g, () => { g.beginPath(); g.moveTo(1550, 790); g.lineTo(1680, 790); g.lineTo(1662, FLOOR); g.lineTo(1568, FLOOR); g.closePath(); }, '#c9a36a');
+    const lid = ramp(t, twoLights.t0, 1);
+    cut(g, () => { g.beginPath(); g.rect(1546, lerp(700, 782, lid), 138, 10); }, '#a8824a');
+    g.restore();
+  }
+  // the garden
+  const gA = gardenAmount(t);
+  if (gA > 0.01) {
+    for (let i = 0; i < FLOWERS.length; i++) {
+      const fl = FLOWERS[i], open = smooth(fl.d * 0.6, fl.d * 0.6 + 0.4, gA);
+      if (open > 0.01) flower(g, fl.x, fl.y + 40, fl.s, fl.c, t, open);
+    }
+    // the one weed by Eitan, shrinking as the garden grows
+    const weedA = Math.max(win(t, weed1.t0 - 0.3, free1.t1 + 2, 0.4, 1.5), win(t, famGarden.t0 + 1.5, famB + 1, 0.4, 1.5));
+    if (weedA > 0.01) {
+      const shrink = 1 - 0.75 * Math.max(ramp(t, weed1.t1, 3), ramp(t, famGarden.t1 + 2, 3));
+      g.save(); g.translate(SEAT.eitan + 60, TABLE.top + 10); g.scale(shrink, shrink); g.globalAlpha = weedA;
+      g.strokeStyle = '#3b3f4c'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-10, -40, 14, -60, 0, -100 + Math.sin(t * 2) * 4); g.stroke();
+      g.fillStyle = '#3b3f4c'; for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse((i % 2 ? 12 : -12), -24 - i * 20, 14, 5, i % 2 ? -0.6 : 0.6, 0, TAU); g.fill(); }
+      g.restore();
+    }
+  }
+  // threads of the game: each person to the one on their left, around the table
+  const gm = win(t, K.wordT(game, 'each person'), looks.t0 + 0.5, 0.5, 0.8);
+  if (gm > 0.01) {
+    const order = ['eitan', 'ima', 'avi', 'abba', 'tamar', 'eitan'];
+    const u = clamp((t - K.wordT(game, 'each person')) / 4.5) * 5;
+    g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    for (let i = 0; i < 5; i++) {
+      const k = clamp(u - i); if (k <= 0) continue;
+      const x0 = SEAT[order[i]], x1 = SEAT[order[i + 1]], wrap = i === 4;
+      const yA = 560, mx = (x0 + x1) / 2, my = wrap ? 300 : 470;
+      g.strokeStyle = `rgba(255,214,140,${0.75 * gm})`; g.lineWidth = 4; g.setLineDash([12, 8]); g.lineDashOffset = -t * 30;
+      g.beginPath(); for (let s = 0; s <= 1.001; s += 0.05) { const q = s * k; const x = (1 - q) * (1 - q) * x0 + 2 * q * (1 - q) * mx + q * q * x1, y = (1 - q) * (1 - q) * yA + 2 * q * (1 - q) * my + q * q * yA; s ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    }
+    g.restore();
+  }
+  // "say whose it is": a gold thread from Saba to each one in turn
+  const wz = win(t, nameGood.t0, whose.t1 + 1.5, 0.6, 1);
+  if (wz > 0.01) {
+    g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = `rgba(255,214,140,${0.7 * wz})`; g.lineWidth = 3;
+    const who = ['ima', 'abba', 'tamar', 'eitan'][Math.floor((t - nameGood.t0) / 1.8) % 4];
+    g.beginPath(); g.moveTo(SEAT.avi, 520); g.quadraticCurveTo((SEAT.avi + SEAT[who]) / 2, 380, SEAT[who], 520); g.stroke();
+    glow(g, SEAT[who], 520, 60, rgbaF(255, 214, 140), 0.6 * wz); g.restore();
+  }
+  // medallions above the table
+  medallion(g, 640, 360, 120, win(t, video.t0 - 0.2, forWho.t1 + 1.5, 0.6, 0.8), (m) => phoneScene(m, t, video.t0));
+  medallion(g, 1000, 250, 150, win(t, leah.t0 + 1, leah.t1 + 0.5, 1.5, 1.5), (m) => leahScene(m, t));
+  medallion(g, 1000, 250, 150, win(t, oldest.t0, oldest.t1 + 1.5, 0.6, 1), (m) => { for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + t * 0.3; m.fillStyle = i % 2 ? GOLD : PAPER; m.beginPath(); star6(m, Math.cos(a) * 80, Math.sin(a) * 80, 16); m.fill(); } m.fillStyle = GOLD; m.beginPath(); star6(m, 0, 0, 44); m.fill(); });
+  medallion(g, 700, 290, 135, Math.max(win(t, gigi1A + 2, tall.t0 + 0.4, 1, 0.8), win(t, gigiN.t0 + 4, gigiN.t1 + 1, 1, 1)), (m) => weekScene(m, t, gigi1A + 2));
+  medallion(g, 1000, 250, 150, win(t, costume.t0, never.t1 + 0.5, 0.8, 1), (m) => stairsScene(m, t, costume.t0));
+  medallion(g, 700, 280, 135, win(t, truth.t0 + 1, truth.t1 + 0.6, 0.8, 1), (m) => stairsScene(m, t, truth.t0));
+  medallion(g, 640, 330, 120, win(t, deleted.t0, deleted.t1 + 2.5, 0.6, 1), (m) => phoneScene(m, t, deleted.t0, ramp(t, K.wordT(deleted, 'deleted') + 1, 3)));
+  medallion(g, 1360, 340, 110, win(t, editing.t0, editing.t1 + 1, 0.5, 0.8), (m) => { // a film strip unrolling
+    const u = ramp(t, editing.t0, 2.5); m.fillStyle = '#2b2f3c'; m.fillRect(-100, -30, 200 * u, 60); m.fillStyle = PAPER; for (let x = -96; x < -100 + 200 * u; x += 16) { m.fillRect(x, -26, 8, 6); m.fillRect(x, 20, 8, 6); }
+    for (let i = 0; i < 3; i++) if (-90 + i * 64 < -100 + 200 * u) paperBoy(m, -66 + i * 64, 16, 0.5, Math.sin(t * 3 + i) * 0.2);
+  });
+  // "eats like a horse, laughs like a goat": a paper horse and goat leap across above Eitan
+  const hg = win(t, horse.t0, horse.t1 + 1.2, 0.3, 0.6);
+  if (hg > 0.01) {
+    const u = clamp((t - horse.t0) / (horse.t1 + 1.2 - horse.t0));
+    for (const [k, col, dy] of [[0, '#c9a36a', 0], [1, '#fbf7ee', 60]]) {
+      const x = lerp(1720, 1060, clamp(u * 1.2 - k * 0.2)), y = 420 + dy - Math.abs(Math.sin(t * 6 + k)) * 40;
+      g.save(); g.globalAlpha = hg; g.translate(x, y); g.scale(-1, 1);
+      cut(g, () => { g.beginPath(); g.ellipse(0, 0, 40 - k * 12, 18 - k * 4, 0, 0, TAU); g.ellipse(38 - k * 10, -22, 14 - k * 3, 9, -0.5, 0, TAU); g.rect(-30 + k * 8, 10, 7, 30 - k * 8); g.rect(22 - k * 6, 10, 7, 30 - k * 8); }, col, { shadow: 3 });
+      g.restore();
+    }
+  }
+  // paper doves out of the door in the outro
+  const dv = win(t, todaE.t1 + 4, todaE.t1 + 16, 1, 2);
+  if (dv > 0.01) for (let i = 0; i < 5; i++) {
+    const u = ((t - todaE.t1 - 4) * 0.12 + i * 0.2) % 1, x = lerp(1400, 120, u), y = 300 + Math.sin(u * 7 + i) * 60 - i * 20, fl = Math.sin(t * 9 + i);
+    g.save(); g.globalAlpha = dv * Math.sin(Math.PI * u); g.translate(x, y);
+    cut(g, () => { g.beginPath(); g.ellipse(0, 0, 18, 8, 0, 0, TAU); g.moveTo(-4, 0); g.lineTo(6, -24 * fl); g.lineTo(14, 0); g.moveTo(-18, 0); g.lineTo(-30, -6); g.lineTo(-28, 6); }, PAPER, { shadow: 2, edge: 1 });
+    g.restore();
+  }
+  // a warm wash of candlelight over everything
+  g.save(); g.globalCompositeOperation = 'lighter'; glow(g, 1150, 600, 900, rgbaF(255, 170, 80), 0.09 + 0.05 * flare); g.restore();
+  g.restore();
+}
+
+// ------------------------------------------------------------------ frame: fly in, live inside, fly out
+const WARM0 = { brazil: 1, japan: 1, oman: 1, france: 1 };
+stage.onFrame((t) => {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const warm = { ...WARM0, israel: t >= tWarm ? 1 : 0 };
+  const dark = { us: 1, peru: 1, korea: 1, israel: t >= tWarm ? 0 : 1 };
+  const k = t < OPEN_B + 0.01 ? ramp(t, OPEN_A, OPEN_B - OPEN_A) : 1 - ramp(t, CLOSE_A, CLOSE_B - CLOSE_A);
+  windowShot(ctx, 'israel', k, (g) => drawRoom(g, t), { t, warm, dark, glow: 0, billboard: 0 });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 10. Under the same sky</title>
+</head>
+<body>
+<script type="module">
+// Scene 10. Under the same sky.
+// Opens on the whole wall (power out: brazil, japan, oman, france warm by candle; the rest dark). As the narrator
+// names each child, that family's window grows into an arched panel: the child in their own place, drawn in their
+// family's art style. Eight panels float under ONE shared night sky; Gigi will stand in the gap in the middle.
+// The song moves from solo panels to the whole sky; in the big chorus the panels' skies dissolve into the one sky.
+// It closes by shrinking every panel back into its window on the wall.
+import { createStage } from '../../shared/stage.js';
+import { drawWall, windows } from '../../shared/wall.js';
+import { drawGigi } from '../../shared/gigi.js';
+import * as US from '../../shared/people/us.js';
+import * as BR from '../../shared/people/brazil.js';
+import * as OM from '../../shared/people/oman.js';
+import * as JP from '../../shared/people/japan.js';
+import * as PE from '../../shared/people/peru.js';
+import * as KO from '../../shared/people/korea.js';
+import * as FR from '../../shared/people/france.js';
+import * as IL from '../../shared/people/israel.js';
+import { W, H, TAU, clamp, lerp, smooth, easeIO, ramp, win, hash, noise1, rng, mkCanvas, cueKit, camAt, shotsToKeys,
+  applyCam, viewOf, inView, glow, rgbaF, archPath, star, lightWord, poseTrack, drawPosed } from '../../shared/kit-s4.js';
+
+const stage = await createStage({ scene: 10, canvas: true });
+const { ctx } = stage;
+const D = stage.duration, K = cueKit(stage), song = stage.cues.song || { t0: 37, t1: 193 };
+const WARM = { brazil: 1, japan: 1, oman: 1, france: 1 };
+const DARK = { us: 1, peru: 1, korea: 1, israel: 1 };
+
+// ------------------------------------------------------------------ the eight panels
+const PW = 330, PH = 300, RES = 2.6;
+const P = {
+  israel: { cx: 225, cy: 270, kid: 'tamar', mod: IL, face: 1, name: 'Tamar', acc: '#e8b44a', hello: 'שָׁלוֹם', font: '600 SIZEpx "Arial Hebrew", "Times New Roman", serif' },
+  france: { cx: 585, cy: 270, kid: 'lea', mod: FR, face: 1, name: 'Léa', acc: '#9fb7e8', hello: 'bonjour' },
+  brazil: { cx: 225, cy: 610, kid: 'davi', mod: BR, face: 1, name: 'Davi', acc: '#f6c833', hello: 'olá' },
+  oman: { cx: 585, cy: 610, kid: 'mariam', mod: OM, face: 1, name: 'Mariam', acc: '#c9d4f0', hello: 'مرحبا', font: '600 SIZEpx "Geeza Pro", "Damascus", Arial, serif' },
+  korea: { cx: 1335, cy: 270, kid: 'jun', mod: KO, face: -1, name: 'Jun', acc: '#e7c6dc', hello: '안녕', font: '600 SIZEpx "Apple SD Gothic Neo", sans-serif' },
+  japan: { cx: 1695, cy: 270, kid: 'hana', mod: JP, face: -1, name: 'Hana', acc: '#c8a24a', hello: 'こんにちは', font: '600 SIZEpx "Hiragino Mincho ProN", serif' },
+  peru: { cx: 1335, cy: 610, kid: 'killa', mod: PE, face: -1, name: 'Killa', acc: '#e0503a', hello: 'hola' },
+  us: { cx: 1695, cy: 610, kid: 'maisie', mod: US, face: -1, name: 'Maisie', acc: '#a8322d', hello: 'hello' },
+};
+const FAMS = Object.keys(P);
+const KIDS = FAMS.map((f) => P[f].kid);
+const famOfKid = Object.fromEntries(FAMS.map((f) => [P[f].kid, f]));
+
+// ------------------------------------------------------------------ timing from the cues
+const nameT = {};
+for (const f of FAMS) nameT[f] = K.when(P[f].name, 'narrator', 3 + FAMS.indexOf(f) * 3);
+const noneLine = K.find('None of them knows');
+const seesAll = noneLine ? K.wordT(noneLine, 'audience') : 33;
+const sung = K.all((l) => l.kind === 'sung');
+const solos = sung.filter((l) => famOfKid[l.who]);
+const chorus = sung.filter((l) => l.who === 'children');
+const chorus1 = chorus.filter((l) => l.t0 < (K.find("don't know your name") || { t0: 125 }).t0);
+const chorus2 = chorus.filter((l) => !chorus1.includes(l));
+const ch2a = chorus2.length ? chorus2[0].t0 : 148, ch2b = chorus2.length ? chorus2[chorus2.length - 1].t1 : 181;
+const ch1a = chorus1.length ? chorus1[0].t0 : 102, ch1b = chorus1.length ? chorus1[chorus1.length - 1].t1 : 120;
+const sameStar = K.find('same star') || { t0: 116, t1: 120 };
+const lookLine1 = K.find('looking up too', 'children') || { t0: 105, t1: 108 };
+const lookLine2 = K.find("Somebody's looking up", 'children') || { t0: 156, t1: 159 };
+const aloneLine = K.find("I'm not alone", 'children') || { t0: 169, t1: 181 };
+const whoeverLine = K.find('whoever', 'children') || { t0: 162, t1: 165 };
+const wishLine = K.find('wishing', 'children') || { t0: 109, t1: 113 };
+const outLine = K.find('anybody out there', 'children') || { t0: 102, t1: 104 };
+const holesLine = K.find('holes in the dark', 'maisie'), throughLine = K.find('gets through', 'maisie');
+const moonLine = K.find("moon's in the blue", 'killa'), waitLine = K.find('waiting for night', 'killa');
+const blackLine = K.find('gone black', 'jun'), groundLine = K.find('far from the ground', 'jun');
+const brotherLine = K.find('brother ten feet', 'tamar'), moonFarLine = K.find('further away than the moon', 'tamar');
+const gigiLine = K.find('Gigi walks') || { t0: 194, t1: 201 };
+const lookAllLine = K.find('look up at the same moment') || { t0: 202, t1: 206 };
+const helloLine = K.find('hello') || { t0: 207, t1: 220 };
+const tCloseA = D - 4.3, tCloseB = D - 0.4;              // the pull back to the wall
+
+// hellos and Gigi's bows: left side first (she faces left), then she turns and greets the right side
+const BOW_ORDER = ['brazil', 'oman', 'france', 'israel', 'us', 'japan', 'peru', 'korea'];
+const helloA = helloLine.t0 + 1.8, helloB = tCloseA - 0.3;
+const BOW_STEP = (helloB - helloA) / 8.5;
+const bowT = {}; BOW_ORDER.forEach((f, i) => { bowT[f] = helloA + i * BOW_STEP + (i >= 4 ? BOW_STEP * 0.5 : 0); });
+const turnT = helloA + 4 * BOW_STEP;                    // Gigi turns from left to right
+
+// ------------------------------------------------------------------ poses
+const BASE = { tamar: 'stand', lea: 'sit', davi: 'stand', mariam: 'sit', jun: 'stand', hana: 'stand', killa: 'stand', maisie: 'sit' };
+const SINGPOSE = (k) => (BASE[k] === 'sit' ? 'sit' : 'sing');
+const tracks = {};
+for (const f of FAMS) {
+  const k = P[f].kid, wins = [];
+  const i = FAMS.indexOf(f);
+  // the intro: each child looks up at the sky in turn
+  wins.push({ a: song.t0 + 2 + i * 1.6, b: song.t0 + 4.4 + i * 1.6, pose: 'lookUp' });
+  for (const l of solos.filter((l) => l.who === k)) wins.push({ a: l.t0 - 0.2, b: l.t1 + 0.4, pose: SINGPOSE(k) });
+  wins.push({ a: lookLine1.t0, b: lookLine1.t1 + 0.6, pose: 'lookUp' });
+  wins.push({ a: sameStar.t0, b: sameStar.t1 + 1.5, pose: 'lookUp' });
+  wins.push({ a: lookLine2.t0, b: lookLine2.t1 + 0.4, pose: 'lookUp' });
+  wins.push({ a: aloneLine.t0, b: aloneLine.t1 + 1.5, pose: 'happy' });
+  if (k === 'killa' && moonLine) wins.push({ a: moonLine.t0 + 0.6, b: moonLine.t1 + 0.5, pose: 'point' });
+  if (k === 'jun' && groundLine) wins.push({ a: groundLine.t0, b: groundLine.t1 + 0.6, pose: 'sad' });
+  if (k === 'tamar' && moonFarLine) wins.push({ a: moonFarLine.t0, b: moonFarLine.t1 + 0.6, pose: 'sad' });
+  // Gigi: everyone looks up and stays looking up, then is happy when greeted
+  wins.push({ a: lookAllLine.t0 + 0.3, b: D + 1, pose: 'lookUp' });
+  wins.push({ a: bowT[f] - 0.2, b: bowT[f] + BOW_STEP * 1.6, pose: 'happy' });
+  tracks[k] = poseTrack(BASE[k], wins);
+}
+
+// ------------------------------------------------------------------ camera
+const C0 = { x: W / 2, y: H / 2, z: 1 };
+const towards = (f, k, z, dy = 0) => ({ x: lerp(960, P[f].cx, k), y: lerp(540, P[f].cy + dy, k), z });
+const shots = [{ t: 0, ...C0, move: 0 }, { t: 2.6, ...C0, move: 0 }];
+for (const f of FAMS.slice().sort((a, b) => nameT[a] - nameT[b])) shots.push({ t: nameT[f] + 1.6, ...towards(f, 0.32, 1.16), move: 2.4 });
+shots.push({ t: seesAll + 1.2, x: 960, y: 500, z: 1.0, move: 3 });
+shots.push({ t: song.t0 + 6, x: 960, y: 470, z: 1.1, move: 5 });
+{ // solos: close on the singer, a small push on their second line
+  const seen = {};
+  for (const l of solos) {
+    const f = famOfKid[l.who], quick = l.t1 - l.t0 < 3.2 && l.t0 > ch1b;
+    if (quick) { shots.push({ t: l.t0 + 0.6, ...towards(f, 0.5, 1.45, 10), move: 2.0 }); continue; }
+    if (!seen[f]) { shots.push({ t: l.t0 + 0.2, x: P[f].cx, y: P[f].cy + 8, z: 2.7, move: Math.min(3.2, l.t0 - 0.5 - (shots[shots.length - 1].t)) }); seen[f] = 1; }
+    else shots.push({ t: l.t1, x: P[f].cx + 20 * P[f].face, y: P[f].cy - 8, z: 3.05, move: l.t1 - l.t0 });
+  }
+}
+shots.push({ t: ch1a + 1.2, x: 960, y: 470, z: 1.0, move: 3 });
+shots.push({ t: wishLine.t0 + 1, x: 960, y: 430, z: 1.03, move: 3 });
+shots.push({ t: sameStar.t1, x: 960, y: 360, z: 1.3, move: 3 });
+shots.push({ t: ch2a + 1.0, x: 960, y: 480, z: 0.98, move: 3.5 });
+shots.push({ t: lookLine2.t0 + 1, x: 960, y: 380, z: 1.12, move: 3 });
+shots.push({ t: whoeverLine.t1, x: 960, y: 500, z: 1.0, move: 3.5 });
+shots.push({ t: aloneLine.t1, x: 960, y: 470, z: 1.08, move: 6 });
+shots.push({ t: song.t1 - 1, x: 960, y: 520, z: 1.0, move: 8 });
+shots.push({ t: gigiLine.t0 + 4, x: 1150, y: 470, z: 1.15, move: 4 });
+shots.push({ t: gigiLine.t1, x: 960, y: 360, z: 1.3, move: 3 });
+shots.push({ t: lookAllLine.t1, x: 960, y: 520, z: 1.0, move: 4 });
+for (const f of BOW_ORDER) shots.push({ t: bowT[f] + 0.5, ...towards(f, 0.22, 1.08), move: BOW_STEP * 0.95 });
+shots.push({ t: tCloseB, ...C0, move: tCloseB - tCloseA + 0.6 });
+shots.sort((a, b) => a.t - b.t);
+const camKeys = shotsToKeys(shots);
+const camera = (t) => camAt(camKeys, t, win(t, 0.5, D - 0.5, 3, 3));
+
+// ------------------------------------------------------------------ panel opening / closing
+function openness(f, t) { return ramp(t, nameT[f] - 0.4, 2.0) * (1 - ramp(t, tCloseA + (7 - BOW_ORDER.indexOf(f)) * 0.15, 2.8)); }
+function rectOf(f, t) {
+  const o = easeIO(openness(f, t)), wn = windows[f], p = P[f];
+  return { x: lerp(wn.x, p.cx, o), y: lerp(wn.y, p.cy, o), w: lerp(wn.w, PW, o), h: lerp(wn.h, PH, o), o };
+}
+
+// ------------------------------------------------------------------ panel art (local units: x -165..165, y -150..150)
+function cache(drawFn) {
+  const c = mkCanvas(PW * RES, PH * RES), g = c.getContext('2d');
+  g.setTransform(RES, 0, 0, RES, (PW / 2) * RES, (PH / 2) * RES);
+  drawFn(g); return c;
+}
+const ART = {};
+function stitchRect(g, x, y, w, h, fill, thread = 'rgba(255,244,220,0.8)') {
+  g.fillStyle = fill; g.fillRect(x, y, w, h);
+  g.save(); g.setLineDash([3, 2.4]); g.strokeStyle = thread; g.lineWidth = 0.8; g.strokeRect(x + 2, y + 2, w - 4, h - 4); g.restore();
+}
+function gingham(g, x, y, w, h, a, b, s = 6) {
+  g.fillStyle = a; g.fillRect(x, y, w, h); g.fillStyle = b;
+  for (let i = x; i < x + w; i += s * 2) g.fillRect(i, y, s, h);
+  for (let j = y; j < y + h; j += s * 2) g.fillRect(x, j, w, s);
+}
+// --- United States: patchwork quilt at dusk
+ART.us = {
+  sky: cache((g) => {
+    const bands = ['#2a3556', '#3e5f8a', '#5e5a86', '#a8505a', '#d9773a', '#e9a84a'];
+    const r = rng(11);
+    bands.forEach((c, j) => { for (let x = -165; x < 165; x += 41) stitchRect(g, x + (j % 2 ? -18 : 0), -150 + j * 30, 41, 30, c); });
+    for (let j = 6; j < 10; j++) for (let x = -165; x < 165; x += 41) stitchRect(g, x, -150 + j * 30, 41, 30, '#efb85c');
+    void r;
+  }),
+  land: cache((g) => {
+    // far orchard rows (patches) on the hill
+    g.fillStyle = '#3d4d2e'; g.beginPath(); g.moveTo(-165, 40); g.quadraticCurveTo(-40, 0, 165, 30); g.lineTo(165, 150); g.lineTo(-165, 150); g.fill();
+    for (let i = 0; i < 7; i++) { const x = -150 + i * 30, y = 28 - Math.sin(i * 0.6) * 10; g.fillStyle = '#5c7a3e'; g.beginPath(); g.arc(x, y, 11, 0, TAU); g.fill(); g.fillStyle = '#a8322d'; g.fillRect(x - 2, y - 2, 3, 3); g.fillRect(x + 4, y + 2, 3, 3); }
+    // the house on the right: quilt patches, a dark window (no power)
+    const pc = ['#a8322d', '#d9a23a', '#3e5f8a', '#f3e6c8', '#7a5536', '#7f9a6a'];
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 4; i++) stitchRect(g, 60 + i * 27, -80 + j * 27, 27, 27, pc[(i * 3 + j * 5) % 6]);
+    g.fillStyle = '#121827'; g.fillRect(84, -40, 50, 56); g.strokeStyle = '#f3e6c8'; g.lineWidth = 3; g.strokeRect(84, -40, 50, 56); g.beginPath(); g.moveTo(109, -40); g.lineTo(109, 16); g.moveTo(84, -12); g.lineTo(134, -12); g.stroke();
+    // roof edge of the porch, barn red
+    stitchRect(g, 40, -108, 125, 28, '#a8322d');
+    // porch posts and floor (gingham)
+    stitchRect(g, 44, -80, 14, 200, '#f3e6c8');
+    gingham(g, -165, 118, 330, 32, '#e8d9b5', 'rgba(168,50,45,0.35)', 5);
+    g.save(); g.setLineDash([3, 2.4]); g.strokeStyle = '#fff4dc'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-165, 121); g.lineTo(165, 121); g.stroke(); g.restore();
+    // porch steps
+    stitchRect(g, -60, 100, 120, 20, '#7a5536');
+    // the porch lamp (unlit)
+    g.fillStyle = '#3a2418'; g.fillRect(36, -60, 3, 12); g.fillStyle = '#c9b68a'; g.beginPath(); g.arc(37, -44, 7, 0, TAU); g.fill();
+  }),
+  dynSky(g, t) {
+    // stars as holes in the dark: little holes in the quilt with light pouring through (Maisie's verse)
+    const holes = holesLine ? ramp(t, holesLine.t0 + 1.2, 2) : 0, through = throughLine ? ramp(t, throughLine.t0, 2.5) : 0;
+    const night = ramp(t, nameT.us, 30) * 0.55 + holes * 0.3;
+    g.fillStyle = `rgba(14,18,40,${night})`; g.fillRect(-165, -150, 330, 230);
+    const r = rng(5);
+    for (let i = 0; i < 18; i++) {
+      const x = -150 + r() * 300, y = -140 + r() * 120, ph = r() * TAU;
+      const tw = 0.6 + 0.4 * Math.sin(t * 2 + ph);
+      const a = clamp(ramp(t, nameT.us + i * 0.6, 2) * 0.5 + holes * 0.5);
+      if (a <= 0) continue;
+      g.fillStyle = `rgba(10,10,20,${a})`; g.beginPath(); g.arc(x, y, 2.6, 0, TAU); g.fill();
+      g.fillStyle = `rgba(255,236,190,${a * tw})`; g.beginPath(); g.arc(x, y, 1.6, 0, TAU); g.fill();
+      if (through > 0) { // light from the other side, coming through in rays
+        g.save(); g.globalCompositeOperation = 'lighter';
+        const L = 26 + 18 * Math.sin(t * 1.3 + ph);
+        const gr = g.createLinearGradient(x, y, x - L * 0.4, y + L);
+        gr.addColorStop(0, `rgba(255,214,140,${0.55 * through * tw})`); gr.addColorStop(1, 'rgba(255,214,140,0)');
+        g.fillStyle = gr; g.beginPath(); g.moveTo(x - 1.5, y); g.lineTo(x + 1.5, y); g.lineTo(x - L * 0.4 + 7, y + L); g.lineTo(x - L * 0.4 - 7, y + L); g.fill();
+        g.restore();
+      }
+    }
+    // Grandma June, in warm memory light, beyond the holes
+    const june = through * (1 - ramp(t, (throughLine ? throughLine.t1 : 63) + 3, 3));
+    if (june > 0.01) {
+      g.save(); g.globalAlpha = 0.45 * june; g.globalCompositeOperation = 'lighter';
+      glow(g, -70, -70, 70, rgbaF(255, 200, 120), 0.6);
+      US.drawPerson(g, 'june', { x: -70, y: 0, scale: 0.28, t, pose: 'happy', facing: 1 });
+      g.restore();
+    }
+  },
+  extras(g, t, kidX) {
+    US.drawPerson(g, 'biscuit', { x: kidX - 80, y: 132, scale: 0.42, t, pose: t > lookAllLine.t0 ? 'lookUp' : 'kneel', facing: 1 });
+  },
+  kidAt: { x: 0, y: 128, s: 0.6 },
+};
+// --- Brazil: flat colour blocks, the wave pavement, a sunset
+ART.brazil = {
+  sky: cache((g) => {
+    const bands = ['#2b3d8f', '#5a4aa0', '#b04f9a', '#f06aa0', '#f08a24', '#f6c833'];
+    bands.forEach((c, i) => { g.fillStyle = c; g.fillRect(-165, -150 + i * 32, 330, 33); });
+    g.fillStyle = '#f6c833'; g.fillRect(-165, 42, 330, 120);
+  }),
+  land: cache((g) => {
+    // the Sugarloaf, flat
+    g.fillStyle = '#11693c'; g.beginPath(); g.moveTo(-165, 30); g.bezierCurveTo(-150, -40, -110, -60, -95, -10); g.bezierCurveTo(-80, -30, -60, -20, -40, 30); g.fill();
+    g.fillStyle = '#1d5fbf'; g.fillRect(-165, 22, 330, 30); // the bay
+    g.fillStyle = '#6fc3ea'; for (let i = 0; i < 6; i++) g.fillRect(-150 + i * 55, 34, 26, 2);
+    // the hillside of houses: colour blocks, dark windows (no power)
+    const r = rng(23), cols = ['#1f9a5a', '#f6c833', '#f06aa0', '#1d5fbf', '#f08a24', '#fbf7ee', '#d63b2f'];
+    for (let row = 0; row < 4; row++) for (let i = 0; i < 9; i++) {
+      const x = -170 + i * 38 + (row % 2) * 16, y = 40 + row * 22 - (i % 3) * 4, w = 34, h = 26;
+      g.fillStyle = cols[(i + row * 3) % 7]; g.fillRect(x, y, w, h);
+      g.fillStyle = '#1b1b1b'; g.fillRect(x + 6, y + 8, 7, 8); if (r() > 0.4) g.fillRect(x + 20, y + 8, 7, 8);
+    }
+    // our rooftop slab and the Copacabana wave on its edge
+    g.fillStyle = '#e9dcc0'; g.fillRect(-165, 112, 330, 40);
+    g.fillStyle = '#fbf7ee'; g.fillRect(-165, 104, 330, 12);
+    g.fillStyle = '#1b1b1b'; g.beginPath(); g.moveTo(-165, 116);
+    for (let x = -165; x <= 165; x += 2) g.lineTo(x, 110 + Math.sin(x * 0.12) * 4);
+    g.lineTo(165, 116); g.closePath(); g.fill();
+    g.fillStyle = '#1f9a5a'; g.fillRect(110, 70, 8, 40); g.fillStyle = '#1d5fbf'; g.fillRect(104, 62, 30, 12); // water tank
+  }),
+  dynSky(g, t) {
+    // the sun going down into the bay
+    const k = ramp(t, nameT.brazil - 2, 120);
+    const sy = lerp(-40, 40, k);
+    g.fillStyle = '#ffe07a'; g.beginPath(); g.arc(70, sy, 26, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(214,59,47,0.5)'; g.beginPath(); g.arc(70, sy, 26, 0.2, Math.PI - 0.2); g.fill();
+    // dusk deepening
+    g.fillStyle = `rgba(20,24,70,${0.55 * k})`; g.fillRect(-165, -150, 330, 200);
+    // a kite
+    const kx = -40 + Math.sin(t * 0.7) * 14, ky = -90 + Math.sin(t * 1.1) * 8;
+    g.fillStyle = '#d63b2f'; g.beginPath(); g.moveTo(kx, ky - 12); g.lineTo(kx + 9, ky); g.lineTo(kx, ky + 12); g.lineTo(kx - 9, ky); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(kx, ky + 12); g.quadraticCurveTo(kx - 10, ky + 70, -10, 120); g.stroke();
+  },
+  extras(g, t) { // bunting across the roof, swaying
+    const cols = ['#f6c833', '#1f9a5a', '#f06aa0', '#1d5fbf'];
+    for (let i = 0; i < 11; i++) { const x = -150 + i * 28, y = 66 + Math.sin(i * 0.55) * 8 + Math.sin(t * 2 + i) * 1.5; g.fillStyle = cols[i % 4]; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 14, y); g.lineTo(x + 7, y + 11 + Math.sin(t * 3 + i) * 1.5); g.fill(); }
+  },
+  kidAt: { x: -20, y: 134, s: 0.6 },
+};
+// --- Oman: Islamic geometric night, stone terrace, the falaj
+function star8(g, x, y, R) { for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, r = i % 2 ? R * 0.7654 : R; i ? g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); }
+ART.oman = {
+  sky: cache((g) => {
+    const gr = g.createLinearGradient(0, -150, 0, 60); gr.addColorStop(0, '#0d1436'); gr.addColorStop(1, '#283a7a');
+    g.fillStyle = gr; g.fillRect(-165, -150, 330, 300);
+    g.strokeStyle = 'rgba(200,212,240,0.14)'; g.lineWidth = 0.8;
+    for (let y = -150; y < 40; y += 36) for (let x = -165; x < 180; x += 36) { g.beginPath(); star8(g, x + ((y / 36) % 2 ? 18 : 0), y, 13); g.stroke(); }
+    g.fillStyle = '#eef2ff'; g.beginPath(); g.arc(-90, -100, 16, 0, TAU); g.fill(); g.fillStyle = '#1a2558'; g.beginPath(); g.arc(-83, -104, 14, 0, TAU); g.fill();
+  }),
+  land: cache((g) => {
+    g.fillStyle = '#3a3150'; g.beginPath(); g.moveTo(-165, 10); g.lineTo(-110, -40); g.lineTo(-60, 0); g.lineTo(0, -55); g.lineTo(70, 5); g.lineTo(120, -30); g.lineTo(165, 0); g.lineTo(165, 150); g.lineTo(-165, 150); g.fill();
+    // stone houses up the slope
+    for (const [x, y, w, h] of [[-140, -10, 40, 30], [-96, -24, 34, 40], [60, -14, 44, 34], [108, -4, 40, 26]]) {
+      g.fillStyle = '#b99d77'; g.fillRect(x, y, w, h); g.fillStyle = '#d7c19a'; g.fillRect(x, y, w, 4);
+      g.fillStyle = '#ffcf7a'; g.fillRect(x + w / 2 - 4, y + 10, 8, 10); // candle windows (warm)
+    }
+    // palms
+    for (const [x, y] of [[-120, 60], [130, 54]]) { g.strokeStyle = '#4b3b2a'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y + 40); g.quadraticCurveTo(x + 4, y + 10, x, y - 20); g.stroke(); g.fillStyle = '#2f5a3a'; for (let i = 0; i < 6; i++) { const a = i * 1.05; g.beginPath(); g.ellipse(x + Math.cos(a) * 14, y - 22 + Math.sin(a) * 5, 16, 4, a, 0, TAU); g.fill(); } }
+    // the terrace: sand stone blocks
+    for (let row = 0; row < 3; row++) for (let x = -170 + (row % 2) * 14; x < 170; x += 28) { g.fillStyle = row ? '#c9ad85' : '#dcc39b'; g.fillRect(x, 96 + row * 18, 27, 17); }
+    // the falaj channel, silver
+    g.fillStyle = '#9fb0d0'; g.fillRect(-165, 88, 330, 8); g.fillStyle = '#5b6a90'; g.fillRect(-165, 94, 330, 2);
+    // an eight-point star tile band
+    for (let x = -150; x < 170; x += 30) { g.fillStyle = '#2b3d8f'; g.beginPath(); star8(g, x, 141, 8); g.fill(); g.fillStyle = '#e8c35a'; g.beginPath(); g.arc(x, 141, 2.5, 0, TAU); g.fill(); }
+  }),
+  dynSky(g, t) {
+    for (let i = 0; i < 14; i++) { const x = -150 + hash(i * 3.1) * 300, y = -140 + hash(i * 7.7) * 120; g.fillStyle = `rgba(240,240,255,${0.4 + 0.5 * Math.abs(Math.sin(t * 1.4 + i))})`; g.beginPath(); g.arc(x, y, 1.3, 0, TAU); g.fill(); }
+  },
+  extras(g, t, kidX) {
+    for (let i = 0; i < 12; i++) { const x = ((i * 31 + t * 22) % 340) - 170; g.fillStyle = `rgba(235,240,255,${0.5 + 0.5 * Math.sin(t * 3 + i)})`; g.fillRect(x, 90, 6, 1.4); }
+    OM.drawPerson(g, 'goat', { x: kidX + 85, y: 122, scale: 0.5, t, pose: 'stand', facing: -1 });
+  },
+  kidAt: { x: -10, y: 128, s: 0.62 },
+};
+// --- Japan: sumi-e ink on paper, a round window
+function inkStroke(g, pts, w, col, r) {
+  g.strokeStyle = col; g.lineCap = 'round';
+  for (let k = 0; k < 4; k++) { g.lineWidth = w * (1 - k * 0.2); g.globalAlpha = 0.25 + k * 0.12; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0] + (r() - 0.5) * 2, p[1] + (r() - 0.5) * 2) : g.moveTo(p[0], p[1]))); g.stroke(); }
+  g.globalAlpha = 1;
+}
+function paperGrain(g, x, y, w, h, seed, a = 0.06) {
+  const r = rng(seed);
+  for (let i = 0; i < (w * h) / 30; i++) { g.fillStyle = r() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`; g.fillRect(x + r() * w, y + r() * h, 1 + r() * 2, 0.6); }
+}
+ART.japan = {
+  sky: cache((g) => {
+    const gr = g.createRadialGradient(-40, -90, 10, -40, -90, 260); gr.addColorStop(0, '#6d6a66'); gr.addColorStop(1, '#1f1e22');
+    g.fillStyle = gr; g.fillRect(-165, -150, 330, 300);
+    paperGrain(g, -165, -150, 330, 300, 3, 0.05);
+    g.fillStyle = '#eee6d2'; g.beginPath(); g.arc(-40, -90, 20, 0, TAU); g.fill();
+    const r = rng(9);
+    inkStroke(g, [[-165, -20], [-100, -40], [-50, -30], [10, -60]], 5, '#0d0c10', r);
+    for (let i = 0; i < 9; i++) { const x = -150 + i * 18, y = -40 + Math.sin(i) * 12; g.fillStyle = 'rgba(10,10,14,0.55)'; g.beginPath(); g.ellipse(x, y, 10, 4, -0.3, 0, TAU); g.fill(); }
+    // roofs of Kyoto, ink silhouettes
+    g.fillStyle = '#121116'; for (let i = 0; i < 5; i++) { const x = -150 + i * 70, y = 40 - (i % 2) * 14; g.beginPath(); g.moveTo(x - 40, y); g.quadraticCurveTo(x, y - 26, x + 40, y); g.lineTo(x + 34, y + 70); g.lineTo(x - 34, y + 70); g.fill(); }
+  }),
+  land: cache((g) => {
+    g.save(); g.beginPath(); g.rect(-165, -150, 330, 300); g.arc(-10, -40, 108, 0, TAU, true); g.clip('evenodd');
+    g.fillStyle = '#6c6250'; g.fillRect(-165, -150, 330, 300);
+    paperGrain(g, -165, -150, 330, 300, 4, 0.07);
+    // wooden posts
+    g.fillStyle = '#2c2218'; g.fillRect(-165, -150, 14, 300); g.fillRect(151, -150, 14, 300);
+    g.restore();
+    const r = rng(12);
+    g.save(); for (let k = 0; k < 3; k++) { g.strokeStyle = `rgba(12,10,8,${0.5 - k * 0.12})`; g.lineWidth = 9 - k * 2.5; g.beginPath(); g.arc(-10 + (r() - 0.5) * 2, -40 + (r() - 0.5) * 2, 110 + k, 0, TAU); g.stroke(); } g.restore();
+    // tatami floor
+    g.fillStyle = '#8a7d55'; g.fillRect(-165, 112, 330, 38); g.strokeStyle = '#2c2218'; g.lineWidth = 2; g.strokeRect(-165, 112, 165, 38); g.strokeRect(0, 112, 165, 38);
+    // the piano corner (a dark shape) and a vase with a branch
+    g.fillStyle = '#16131a'; g.fillRect(95, 40, 60, 72); g.fillStyle = '#efe9da'; g.fillRect(95, 66, 60, 5);
+  }),
+  dynSky(g, t) {
+    g.save(); g.globalCompositeOperation = 'lighter'; glow(g, -40, -90, 60 + 6 * Math.sin(t * 0.8), rgbaF(220, 210, 180), 0.35); g.restore();
+    for (let i = 0; i < 6; i++) { const u = (t * 0.05 + i / 6) % 1; g.fillStyle = `rgba(230,170,180,${0.7 * Math.sin(Math.PI * u)})`; g.beginPath(); g.ellipse(-120 + i * 40 + Math.sin(t + i) * 10, -130 + u * 200, 3, 2, t + i, 0, TAU); g.fill(); }
+  },
+  kidAt: { x: 30, y: 134, s: 0.6 },
+};
+// --- Peru: everything on the woven grid (low-res cells, upscaled crisp)
+const CELL = 5, PC = { w: PW / CELL, h: PH / CELL };
+function lowres(drawFn) {
+  const lo = mkCanvas(PC.w, PC.h), lg = lo.getContext('2d');
+  lg.setTransform(1 / CELL, 0, 0, 1 / CELL, PC.w / 2, PC.h / 2); drawFn(lg);
+  return cache((g) => { g.imageSmoothingEnabled = false; g.drawImage(lo, -165, -150, 330, 300); weave(g); });
+}
+function weave(g) {
+  g.save(); g.globalCompositeOperation = 'source-atop';
+  g.strokeStyle = 'rgba(0,0,0,0.13)'; g.lineWidth = 0.6;
+  g.beginPath(); for (let x = -165; x <= 165; x += CELL) { g.moveTo(x, -150); g.lineTo(x, 150); } for (let y = -150; y <= 150; y += CELL) { g.moveTo(-165, y); g.lineTo(165, y); } g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,0.07)'; g.beginPath(); for (let y = -150; y <= 150; y += CELL) { g.moveTo(-165, y + 1.5); g.lineTo(165, y + 1.5); } g.stroke();
+  g.restore();
+}
+ART.peru = {
+  sky: lowres((g) => {
+    const b = ['#4f8fd6', '#5d9de0', '#6aa8e6', '#7fb6ea', '#93c4ee'];
+    b.forEach((c, i) => { g.fillStyle = c; g.fillRect(-165, -150 + i * 30, 330, 31); });
+    g.fillStyle = '#93c4ee'; g.fillRect(-165, 0, 330, 150);
+  }),
+  land: lowres((g) => {
+    // mountains, stepped
+    g.fillStyle = '#2e6b3a'; g.beginPath(); g.moveTo(-165, 10); g.lineTo(-120, -50); g.lineTo(-80, -10); g.lineTo(-20, -70); g.lineTo(40, -15); g.lineTo(100, -60); g.lineTo(165, 0); g.lineTo(165, 150); g.lineTo(-165, 150); g.fill();
+    g.fillStyle = '#e8eef5'; for (const [x, y] of [[-20, -70], [100, -60]]) { g.beginPath(); g.moveTo(x - 18, y + 18); g.lineTo(x, y); g.lineTo(x + 18, y + 18); g.fill(); }
+    // terraces
+    for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#c99a2e' : '#a8761e'; g.fillRect(-165, 10 + i * 14, 330, 12); }
+    // the potato field: furrows, dry
+    for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#7a4a28' : '#5e3a20'; g.fillRect(-165, 80 + i * 12, 330, 12); }
+    for (let x = -160; x < 165; x += 20) for (let i = 0; i < 4; i++) { g.fillStyle = '#6c7d2e'; g.fillRect(x + (i % 2) * 10, 78 + i * 12, 10, 6); }
+    // tocapu band
+    for (let x = -165; x < 165; x += 30) { const c = ['#c2185b', '#e0503a', '#f2a81d', '#1d6b4a'][((x + 165) / 30) % 4]; g.fillStyle = c; g.fillRect(x, 130, 30, 20); g.fillStyle = '#f7e7c0'; g.fillRect(x + 10, 135, 10, 10); g.fillStyle = c; g.fillRect(x + 13, 138, 4, 4); }
+  }),
+  dynSky(g, t) {
+    // the pale moon in the blue, drawn as cells; it brightens on Killa's line, and the sky leans toward evening
+    const lit = moonLine ? ramp(t, moonLine.t0, 2) : 0, eve = waitLine ? ramp(t, waitLine.t0, 6) : 0;
+    g.fillStyle = `rgba(240,140,90,${0.22 * eve})`; g.fillRect(-165, -40, 330, 50);
+    g.fillStyle = `rgba(40,50,120,${0.2 * eve})`; g.fillRect(-165, -150, 330, 110);
+    const mx = -95 + Math.sin(t * 0.2) * 3, my = -100, R = 4;
+    for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+      if (i * i + j * j > R * R + 1) continue;
+      const shade = i + j > 2 ? 0.75 : 1;
+      g.fillStyle = `rgba(${Math.round(245 * shade)},${Math.round(244 * shade)},${Math.round(236 * shade)},${0.45 + 0.45 * lit})`;
+      g.fillRect(Math.round(mx / CELL + i) * CELL, Math.round(my / CELL + j) * CELL, CELL, CELL);
+    }
+    if (lit > 0) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, mx, my, 40, rgbaF(255, 255, 240), 0.25 * lit); g.restore(); }
+    // a condor gliding
+    const cx = ((t * 14) % 420) - 210, cy = -60 + Math.sin(t * 0.5) * 8;
+    g.fillStyle = '#1b1b24'; g.fillRect(Math.round(cx / CELL) * CELL, Math.round(cy / CELL) * CELL, CELL * 5, CELL); g.fillRect(Math.round(cx / CELL + 2) * CELL, Math.round(cy / CELL - 1) * CELL, CELL, CELL);
+  },
+  kidAt: { x: -10, y: 128, s: 0.62 },
+};
+// --- Korea: hanji paper towers, 22 floors up
+const TOW = (() => { const r = rng(31), out = []; for (let i = 0; i < 11; i++) out.push({ x: -170 + i * 32 + r() * 10, w: 22 + r() * 18, top: -40 + r() * 70, col: ['#d9cdea', '#f2d3d8', '#cfe6d8', '#f6e6cf', '#d6e2f0'][i % 5], d: r() }); return out; })();
+ART.korea = {
+  sky: cache((g) => {
+    const gr = g.createLinearGradient(0, -150, 0, 100); gr.addColorStop(0, '#141432'); gr.addColorStop(1, '#3a3462');
+    g.fillStyle = gr; g.fillRect(-165, -150, 330, 300);
+    const r = rng(8); g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 0.6; g.beginPath();
+    for (let i = 0; i < 80; i++) { const x = -165 + r() * 330, y = -150 + r() * 300; g.moveTo(x, y); g.quadraticCurveTo(x + 6, y - 3, x + 12 * r(), y + 4 * r()); } g.stroke();
+    // the river far below, a silver paper strip
+    g.fillStyle = '#7b86a8'; g.fillRect(-165, 70, 330, 12);
+    // paper towers, layered with shadows (dark: the grid is down)
+    for (const T of TOW) {
+      g.fillStyle = 'rgba(10,8,25,0.35)'; g.fillRect(T.x + 3, T.top + 3, T.w, 150);
+      g.fillStyle = T.col; g.fillRect(T.x, T.top, T.w, 150);
+      g.fillStyle = 'rgba(40,30,80,0.55)'; g.fillRect(T.x, T.top, T.w, 150);
+      g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 0.5; for (let y = T.top + 6; y < 100; y += 6) { g.beginPath(); g.moveTo(T.x, y); g.lineTo(T.x + T.w, y); g.stroke(); }
+    }
+  }),
+  land: cache((g) => {
+    // the window frame of the 22nd floor (inside), and the room's floor
+    g.save(); g.beginPath(); g.rect(-165, -150, 330, 300); g.rect(-140, -128, 280, 200); g.clip('evenodd');
+    g.fillStyle = '#4a4058'; g.fillRect(-165, -150, 330, 300); paperGrain(g, -165, -150, 330, 300, 5, 0.06); g.restore();
+    g.fillStyle = '#2e2738'; g.fillRect(-4, -128, 8, 200); g.fillRect(-140, -30, 280, 6);
+    g.strokeStyle = '#e7c6dc'; g.lineWidth = 2; g.strokeRect(-140, -128, 280, 200);
+    g.fillStyle = '#6b5a4a'; g.fillRect(-165, 104, 330, 46); g.strokeStyle = 'rgba(0,0,0,0.25)'; for (let x = -165; x < 165; x += 22) { g.beginPath(); g.moveTo(x, 104); g.lineTo(x - 10, 150); g.stroke(); }
+    g.fillStyle = '#3a3048'; g.fillRect(-165, 72, 330, 34); // the sill wall
+  }),
+  dynSky(g, t) {
+    // the last few lights in the city (emergency lamps) go out on "gone black"
+    const off = blackLine ? K.wordT(blackLine, 'black') : 82;
+    for (let i = 0; i < 26; i++) {
+      const T = TOW[i % TOW.length], x = T.x + 3 + hash(i * 5.3) * (T.w - 6), y = T.top + 6 + hash(i * 2.9) * 50;
+      const out = ramp(t, off + hash(i * 1.7) * 1.4, 0.15);
+      const a = (1 - out) * (0.5 + 0.4 * noise1(t * 3 + i));
+      if (a > 0.02) { g.fillStyle = `rgba(255,230,160,${a})`; g.fillRect(x, y, 3, 3); }
+    }
+  },
+  kidAt: { x: 30, y: 134, s: 0.6 },
+};
+// --- France: impressionist dabs, Montmartre roofs, Sacré-Cœur
+const FR_SAMPLES = [];
+function dabCache(paint, isSky) {
+  const s = mkCanvas(PW, PH), sg = s.getContext('2d'); sg.translate(PW / 2, PH / 2); paint(sg);
+  const m = mkCanvas(PW, PH), mg = m.getContext('2d'); mg.translate(PW / 2, PH / 2); frLand(mg, '#000');
+  const img = sg.getImageData(0, 0, PW, PH).data, mask = mg.getImageData(0, 0, PW, PH).data;
+  return cache((g) => {
+    const r = rng(isSky ? 71 : 72);
+    for (let y = -150; y < 150; y += 3.2) for (let x = -165; x < 165; x += 3.2) {
+      const px = x + (r() - 0.5) * 3, py = y + (r() - 0.5) * 3;
+      const ix = clamp(Math.round(px + 165), 0, PW - 1), iy = clamp(Math.round(py + 150), 0, PH - 1), i = (iy * PW + ix) * 4;
+      const land = mask[i + 3] > 128;
+      if (land === isSky) continue;
+      const v = 0.85 + r() * 0.3;
+      g.fillStyle = `rgb(${img[i] * v | 0},${img[i + 1] * v | 0},${img[i + 2] * v | 0})`;
+      g.beginPath(); g.ellipse(px, py, 2.6 + r() * 1.4, 1.3 + r() * 0.6, -0.5 + (r() - 0.5) * 0.8, 0, TAU); g.fill();
+      if (isSky && r() < 0.04) FR_SAMPLES.push([px, py, img[i], img[i + 1], img[i + 2]]);
+    }
+  });
+}
+function frLand(g, mono) {
+  const c = (x) => mono || x;
+  // Sacré-Cœur, pale, on its hill
+  g.fillStyle = c('#2a3550'); g.beginPath(); g.moveTo(-165, 30); g.quadraticCurveTo(-60, -30, 70, 20); g.lineTo(165, 40); g.lineTo(165, 150); g.lineTo(-165, 150); g.fill();
+  g.fillStyle = c('#d9dde6'); g.fillRect(-90, -40, 70, 40); g.beginPath(); g.ellipse(-55, -44, 22, 30, 0, Math.PI, 0); g.fill();
+  g.beginPath(); g.ellipse(-85, -30, 10, 14, 0, Math.PI, 0); g.fill(); g.beginPath(); g.ellipse(-25, -30, 10, 14, 0, Math.PI, 0); g.fill();
+  g.fillRect(-57, -92, 4, 20);
+  // zinc roofs and chimney pots
+  for (let i = 0; i < 6; i++) { const x = -165 + i * 60; g.fillStyle = c(i % 2 ? '#5d6e8a' : '#4a5a78'); g.beginPath(); g.moveTo(x - 10, 110); g.lineTo(x + 20, 50 + (i % 3) * 10); g.lineTo(x + 60, 50 + (i % 3) * 10); g.lineTo(x + 75, 110); g.fill(); g.fillStyle = c('#b5603a'); g.fillRect(x + 30, 36 + (i % 3) * 10, 8, 16); g.fillRect(x + 42, 40 + (i % 3) * 10, 6, 12); }
+  g.fillStyle = c('#3d4a66'); g.fillRect(-165, 104, 330, 46); // our roof
+}
+ART.france = {
+  sky: dabCache((g) => { const gr = g.createLinearGradient(0, -150, 0, 60); gr.addColorStop(0, '#16224a'); gr.addColorStop(1, '#4a6fa5'); g.fillStyle = gr; g.fillRect(-165, -150, 330, 300); g.fillStyle = '#f5c76a'; for (let i = 0; i < 16; i++) { g.beginPath(); g.arc(-150 + hash(i) * 300, -140 + hash(i + 9) * 130, 2, 0, TAU); g.fill(); } }, true),
+  land: dabCache((g) => frLand(g), false),
+  dynSky(g, t) {
+    for (let i = 0; i < FR_SAMPLES.length; i++) { const s = FR_SAMPLES[i], a = 0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.3); g.fillStyle = `rgba(${s[2] * 1.3 | 0},${s[3] * 1.3 | 0},${Math.min(255, s[4] * 1.3) | 0},${a * 0.8})`; g.beginPath(); g.ellipse(s[0] + Math.sin(t + i) * 1.2, s[1], 2.8, 1.3, -0.4, 0, TAU); g.fill(); }
+  },
+  extras(g, t) { // lamplight dabs from the windows below, flickering
+    for (let i = 0; i < 10; i++) { const x = -150 + hash(i * 4.1) * 300, y = 70 + hash(i * 2.2) * 30; g.fillStyle = `rgba(245,199,106,${0.4 + 0.4 * noise1(t * 2 + i)})`; g.beginPath(); g.ellipse(x, y, 3, 1.6, -0.4, 0, TAU); g.fill(); }
+  },
+  kidAt: { x: 10, y: 126, s: 0.6 },
+};
+// --- Israel: papercut, candle gold on deep blue, the balcony
+function cutEdge(g, path, fill, gold = '#e8b44a') {
+  g.save(); g.translate(1.2, 1.2); path(); g.fillStyle = gold; g.fill(); g.restore();
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.4)'; g.shadowBlur = 4; g.shadowOffsetY = 2; path(); g.fillStyle = fill; g.fill(); g.restore();
+}
+ART.israel = {
+  sky: cache((g) => {
+    g.fillStyle = '#13214d'; g.fillRect(-165, -150, 330, 300);
+    for (let i = 0; i < 9; i++) { const x = -150 + hash(i * 3.3) * 300, y = -140 + hash(i * 1.9) * 110, R = 4 + hash(i) * 3; g.fillStyle = '#e8b44a'; g.beginPath(); star(g, x, y, R, 6, 0.55); g.fill(); }
+  }),
+  land: cache((g) => {
+    // Jerusalem's skyline, cut from dark paper
+    cutEdge(g, () => { g.beginPath(); g.moveTo(-165, 60); g.lineTo(-165, 0); g.lineTo(-130, 0); g.lineTo(-130, -30); g.lineTo(-118, -42); g.lineTo(-106, -30); g.lineTo(-106, 0); g.lineTo(-60, 0); g.arc(-30, 0, 30, Math.PI, 0); g.lineTo(20, 0); g.lineTo(20, -20); g.lineTo(60, -20); g.lineTo(60, 10); g.lineTo(100, 10); g.lineTo(100, -50); g.lineTo(108, -60); g.lineTo(116, -50); g.lineTo(116, 10); g.lineTo(165, 10); g.lineTo(165, 60); g.closePath(); }, '#0d1838');
+    // the balcony door on the left, candlelight inside
+    g.fillStyle = '#2b1d10'; g.beginPath(); archPath(g, -112, 30, 90, 170); g.fill();
+    const gr = g.createLinearGradient(0, -40, 0, 115); gr.addColorStop(0, '#ffcf7a'); gr.addColorStop(1, '#b4702a');
+    g.fillStyle = gr; g.beginPath(); archPath(g, -112, 34, 78, 160); g.fill();
+    g.fillStyle = '#6b3b1a'; g.fillRect(-150, 70, 76, 10); // the table edge inside
+    for (const x of [-124, -100]) { g.fillStyle = '#fbf7ee'; g.fillRect(x - 2, 52, 4, 18); }
+    // the balcony floor and the lace rail
+    g.fillStyle = '#d8c7a0'; g.fillRect(-165, 118, 330, 32);
+    cutEdge(g, () => { g.beginPath(); g.rect(-60, 70, 225, 48); }, '#f6ecd4');
+    g.save(); g.globalCompositeOperation = 'destination-out';
+    for (let x = -46; x < 160; x += 24) { g.beginPath(); star(g, x, 92, 8, 6, 0.58); g.fill(); g.beginPath(); g.arc(x + 12, 108, 3, 0, TAU); g.fill(); }
+    g.restore();
+    g.fillStyle = '#e8b44a'; g.fillRect(-60, 68, 225, 3);
+  }),
+  dynSky(g, t) {
+    // the moon rises between brother and sister on "further away than the moon"
+    const k = moonFarLine ? ramp(t, moonFarLine.t0 - 0.5, 2.5) : 0;
+    if (k > 0) { g.fillStyle = '#f6ecd4'; g.globalAlpha = k; g.beginPath(); g.arc(-20, lerp(10, -95, k), 18, 0, TAU); g.fill(); g.fillStyle = '#13214d'; g.beginPath(); g.arc(-12, lerp(10, -95, k) - 4, 16, 0, TAU); g.fill(); g.globalAlpha = 1; }
+    for (let i = 0; i < 9; i++) { const x = -150 + hash(i * 3.3) * 300, y = -140 + hash(i * 1.9) * 110; g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y, 9, rgbaF(255, 215, 122), 0.3 + 0.3 * Math.sin(t * 2 + i)); g.restore(); }
+  },
+  extras(g, t) {
+    // Eitan inside, at the table, far away from her; the candles flicker
+    const br = brotherLine ? win(t, brotherLine.t0, moonFarLine ? moonFarLine.t1 + 2 : brotherLine.t1 + 6, 0.8, 1.5) : 0;
+    for (const x of [-124, -100]) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, 49, 12 + 2 * Math.sin(t * 9 + x), rgbaF(255, 215, 122), 0.8); g.restore(); g.fillStyle = '#fff2b0'; g.beginPath(); g.ellipse(x, 48 + Math.sin(t * 11 + x) * 0.6, 2, 4, 0, 0, TAU); g.fill(); }
+    IL.drawPerson(g, 'eitan', { x: -100, y: 114, scale: 0.34, t, pose: 'sit', facing: 1 });
+    if (br > 0.01) { // the ten feet between them, drawn as a dotted gold thread
+      g.save(); g.globalAlpha = br; g.setLineDash([3, 4]); g.strokeStyle = '#e8b44a'; g.lineWidth = 1.2; g.lineDashOffset = -t * 6;
+      g.beginPath(); g.moveTo(-92, 70); g.quadraticCurveTo(-30, 40 - 20 * Math.sin(t), 40, 60); g.stroke(); g.restore();
+    }
+  },
+  kidAt: { x: 60, y: 134, s: 0.6 },
+};
+
+// ------------------------------------------------------------------ one panel
+function drawPanel(f, t, R, merge, mood) {
+  const A0 = ctx.globalAlpha, A = ART[f], p = P[f], s = Math.max(R.w / PW, R.h / PH), lw = R.w / s, lh = R.h / s;
+  ctx.save();
+  ctx.translate(R.x, R.y); ctx.scale(s, s);
+  ctx.save();
+  ctx.beginPath(); archPath(ctx, 0, 0, lw, lh); ctx.clip();
+  ctx.fillStyle = '#05060f'; ctx.fillRect(-PW / 2, -lh / 2, PW, lh);
+  // the panel's own sky dissolves into the shared sky in the big chorus
+  const skyA = 1 - 0.92 * merge;
+  if (skyA > 0.01) {
+    ctx.globalAlpha = A0 * skyA; ctx.drawImage(A.sky, -165, -150, 330, 300);
+    if (A.dynSky && s > 0.3) A.dynSky(ctx, t);
+    ctx.globalAlpha = A0;
+  }
+  if (merge > 0.01) { ctx.save(); ctx.globalAlpha = A0 * merge; drawSharedSky(ctx, t, -R.x / s, -R.y / s, 1 / s, true); ctx.restore(); }
+  ctx.drawImage(A.land, -165, -150, 330, 300);
+  const ka = A.kidAt;
+  if (s > 0.25) {
+    if (A.extras) A.extras(ctx, t, ka.x);
+    const P0 = tracks[p.kid](t);
+    const talk = Math.max(stage.amp(p.kid, t), stage.amp('children', t));
+    const hop = mood.pop * 5 * Math.abs(Math.sin(t * 5));
+    drawPosed(ctx, p.mod, p.kid, { x: ka.x, y: ka.y - hop, scale: ka.s, t, talk, facing: p.face }, P0);
+  }
+  // hello in their own language, rising above their head
+  if (mood.hello > 0.01) {
+    const u = mood.hello;
+    lightWord(ctx, p.hello, ka.x, ka.y - 200 - 18 * u, 30, Math.min(1, u * 3) * (1 - smooth(0.75, 1, u)), { font: p.font || 'italic 600 SIZEpx Baskerville, Georgia, serif' });
+  }
+  ctx.restore();
+  // the frame: gold edge in the family's accent
+  const fr = 0.5 + 0.5 * R.o;
+  ctx.lineWidth = 7; ctx.strokeStyle = p.acc; ctx.globalAlpha = A0 * R.o;
+  ctx.beginPath(); archPath(ctx, 0, 0, lw, lh); ctx.stroke();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#ffe3a3'; ctx.globalAlpha = A0 * R.o * (0.5 + 0.5 * mood.lit);
+  ctx.beginPath(); archPath(ctx, 0, 0, lw + 12, lh + 12); ctx.stroke();
+  ctx.globalAlpha = A0; void fr;
+  ctx.restore();
+}
+
+// ------------------------------------------------------------------ the one shared sky (world space)
+const SKY_STARS = (() => { const r = rng(404); return Array.from({ length: 240 }, () => ({ x: r() * 2400 - 240, y: r() * 1000 - 60, r: 0.6 + Math.pow(r(), 3) * 2.4, ph: r() * TAU, sp: 0.7 + r() * 2 })); })();
+const STAR = { x: 960, y: 140 };
+function drawSharedSky(g, t, ox = 0, oy = 0, sc = 1, inPanel = false) {
+  // ox, oy, sc map world -> the current local space (for drawing the shared sky inside a panel)
+  g.save();
+  if (inPanel) { g.scale(sc, sc); g.translate(ox, oy); }
+  const gr = g.createLinearGradient(0, -100, 0, 1100); gr.addColorStop(0, '#050816'); gr.addColorStop(0.55, '#0e1330'); gr.addColorStop(0.85, '#1d1838'); gr.addColorStop(1, '#120c16');
+  g.fillStyle = gr; g.fillRect(-400, -300, 2720, 1700);
+  // aurora in the big chorus
+  const au = win(t, ch2a - 1, ch2b + 6, 3, 6);
+  if (au > 0.01) {
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 3; k++) {
+      g.beginPath();
+      for (let x = -200; x <= 2120; x += 40) { const y = 120 + k * 60 + Math.sin(x * 0.004 + t * 0.4 + k) * 60 + Math.sin(x * 0.011 - t * 0.7) * 20; x === -200 ? g.moveTo(x, y) : g.lineTo(x, y); }
+      for (let x = 2120; x >= -200; x -= 40) { const y = 120 + k * 60 + Math.sin(x * 0.004 + t * 0.4 + k) * 60 + Math.sin(x * 0.011 - t * 0.7) * 20 + 150; g.lineTo(x, y); }
+      g.closePath();
+      const ag = g.createLinearGradient(0, 80, 0, 450);
+      ag.addColorStop(0, 'rgba(80,255,170,0)'); ag.addColorStop(0.4, `rgba(80,255,170,${0.16 * au})`); ag.addColorStop(0.7, `rgba(150,110,255,${0.12 * au})`); ag.addColorStop(1, 'rgba(150,110,255,0)');
+      g.fillStyle = ag; g.fill();
+    }
+    g.restore();
+  }
+  for (let i = 0; i < SKY_STARS.length; i++) {
+    const s = SKY_STARS[i], a = 0.35 + 0.65 * Math.abs(Math.sin(t * s.sp * 0.5 + s.ph));
+    g.fillStyle = `rgba(255,248,230,${a})`; g.beginPath(); g.arc(s.x, s.y, s.r, 0, TAU); g.fill();
+  }
+  if (!inPanel) {
+    // shooting stars: in the intro, on "wishing", in the chorus
+    const shoots = [song.t0 + 3, song.t0 + 8, song.t0 + 12.5, wishLine.t0 + 0.4, ch2a + 6, whoeverLine.t0 + 0.5, aloneLine.t0 + 3];
+    for (let i = 0; i < shoots.length; i++) {
+      const u = (t - shoots[i]) / 1.3; if (u < 0 || u > 1) continue;
+      const x0 = 300 + hash(i * 3) * 1300, y0 = 40 + hash(i * 5) * 120, x = x0 + u * 380, y = y0 + u * 150;
+      const sg = g.createLinearGradient(x - 120, y - 47, x, y); sg.addColorStop(0, 'rgba(255,240,200,0)'); sg.addColorStop(1, `rgba(255,240,200,${Math.sin(Math.PI * u)})`);
+      g.strokeStyle = sg; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 120, y - 47); g.lineTo(x, y); g.stroke();
+    }
+    // the floor of the stage, where Gigi will stand
+    const fg = g.createLinearGradient(0, 900, 0, 1100); fg.addColorStop(0, '#24170f'); fg.addColorStop(1, '#0d0806');
+    g.fillStyle = fg; g.fillRect(-400, 900, 2720, 400);
+    g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(-400, 900, 2720, 4);
+  }
+  g.restore();
+}
+function drawTheStar(t) {
+  // the same star: everyone's star; it flares on "the same star" and in the chorus
+  const fl = Math.max(win(t, sameStar.t0 - 0.5, sameStar.t1 + 4, 1, 2), 0.7 * win(t, ch2a, ch2b + 4, 2, 4), 0.5 * win(t, outLine.t0, sameStar.t0, 1, 0.5));
+  const base = clamp(ramp(t, seesAll - 1, 3) * 0.6 + fl * 0.8, 0, 1.4) * (1 - ramp(t, gigiLine.t0, 3) * 0.5);
+  if (base < 0.01) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  glow(ctx, STAR.x, STAR.y, 60 + 90 * fl + 6 * Math.sin(t * 3), rgbaF(255, 220, 150), 0.5 * base);
+  ctx.fillStyle = `rgba(255,250,230,${Math.min(1, base)})`;
+  ctx.beginPath(); star(ctx, STAR.x, STAR.y, 14 + 8 * fl, 4, 0.22, t * 0.2); ctx.fill();
+  ctx.restore();
+}
+function threads(t, from, tos, a, wob = 1) {
+  if (a <= 0.01) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (const f of tos) {
+    const p = P[f], x1 = p.cx, y1 = p.cy - 60;
+    const mx = (from.x + x1) / 2 + Math.sin(t * 0.8 + p.cx) * 30 * wob, my = (from.y + y1) / 2 - 40;
+    ctx.strokeStyle = `rgba(255,214,140,${0.45 * a})`; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
+    // a spark travelling along it
+    const u = (t * 0.45 + hash(p.cx) ) % 1, ix = (1 - u) * (1 - u) * from.x + 2 * u * (1 - u) * mx + u * u * x1, iy = (1 - u) * (1 - u) * from.y + 2 * u * (1 - u) * my + u * u * y1;
+    glow(ctx, ix, iy, 14, rgbaF(255, 236, 190), 0.8 * a);
+  }
+  ctx.restore();
+}
+
+// ------------------------------------------------------------------ Gigi
+const gIn = gigiLine.t0, gArrive = gIn + 5.5;
+function gigiState(t) {
+  if (t < gIn - 0.1) return null;
+  const walk = ramp(t, gIn, 5.5);
+  let x = lerp(2250, 960, walk);
+  let neck = lerp(0.35, 0, ramp(t, gArrive - 0.5, 2.2));
+  let facing = -1, turn = 1, lookX = -0.3;
+  // bows: she lowers her head to each child in turn (left side, then right)
+  for (const f of BOW_ORDER) {
+    const u = (t - bowT[f]) / (BOW_STEP * 1.15); if (u < 0 || u > 1) continue;
+    const deep = P[f].cy > 400 ? 0.85 : 0.5;
+    neck = Math.max(neck, deep * Math.sin(Math.PI * u));
+  }
+  if (t >= turnT - 0.3) { facing = 1; lookX = 0.3; }
+  const tu = (t - (turnT - 0.6)) / 0.6; // a puppet turn: squash through 0
+  if (tu > 0 && tu < 1) turn = Math.abs(Math.cos(Math.PI * tu)) * 0.9 + 0.1;
+  const bob = walk > 0 && walk < 1 ? Math.abs(Math.sin(t * 3)) * 8 : 0;
+  // she shrinks back toward the stage as the panels go home
+  const back = ramp(t, tCloseA, tCloseB - tCloseA);
+  const scale = lerp(0.8, 0.5, back), y = 1010 - bob + back * 60, alpha = 1 - smooth(0.05, 0.55, back);
+  return { x, y, scale, neck, facing, turn, lookX, alpha };
+}
+
+// ------------------------------------------------------------------ frame
+stage.onFrame((t) => {
+  const cam = camera(t);
+  const opens = FAMS.map((f) => openness(f, t));
+  const veil = smooth(0, 1, Math.min(1, opens.reduce((a, b) => a + b, 0) / 2.2));
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (veil < 0.999) drawWall(ctx, { t, warm: WARM, dark: DARK, glow: 0, camera: { x: cam.x, y: cam.y, zoom: cam.z }, billboard: 0 });
+  else ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  applyCam(ctx, cam);
+  if (veil > 0.001) { ctx.save(); ctx.globalAlpha = veil; drawSharedSky(ctx, t); ctx.restore(); }
+  drawTheStar(t);
+
+  // which child is singing now, for the quick lines' light threads
+  const cur = stage.lineAt(t);
+  const curF = cur && famOfKid[cur.who];
+  // light threads: star -> everyone on "same star"; everyone linked in the big chorus
+  threads(t, STAR, FAMS, win(t, sameStar.t0, sameStar.t1 + 3, 0.8, 1.5) + 0.7 * win(t, ch2a + 1, ch2b + 2, 2, 3));
+  if (curF && cur.t0 > ch1b && cur.t0 < ch2a) {
+    const prev = solos.filter((l) => l.t1 <= cur.t0 && l.t0 > ch1b).pop();
+    if (prev) threads(t, { x: P[famOfKid[prev.who]].cx, y: P[famOfKid[prev.who]].cy - 60 }, [curF], win(t, cur.t0 - 0.3, cur.t1 + 0.5, 0.6, 0.6), 0.5);
+  }
+  // signal ripples from every panel on "Is anybody out there?"
+  const rip = win(t, outLine.t0, outLine.t1 + 2.5, 0.2, 1);
+  if (rip > 0.01) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const f of FAMS) for (let k = 0; k < 3; k++) { const u = ((t - outLine.t0) * 0.6 + k / 3) % 1; ctx.strokeStyle = `rgba(160,200,255,${0.4 * rip * (1 - u)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(P[f].cx, P[f].cy - 40, 60 + u * 160, 0, TAU); ctx.stroke(); }
+    ctx.restore();
+  }
+  // "I'm not alone": a ring of light through all eight panels
+  const ring = win(t, aloneLine.t0, ch2b + 5, 1.2, 3);
+  if (ring > 0.01) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,214,140,${0.5 * ring})`; ctx.lineWidth = 4;
+    ctx.setLineDash([18, 12]); ctx.lineDashOffset = -t * 40;
+    ctx.beginPath(); ctx.ellipse(960, 440, 760, 250, 0, 0, TAU); ctx.stroke(); ctx.restore();
+  }
+
+  const merge = win(t, ch2a - 0.5, gigiLine.t0 + 2, 3, 4);
+  const V = viewOf(cam);
+  const G = gigiState(t);
+  // panels: back ones first (so the popping singer draws on top)
+  const order = FAMS.slice().sort((a, b) => (curF === a) - (curF === b));
+  for (const f of order) {
+    const R = rectOf(f, t);
+    if (R.o < 0.002) continue;
+    if (!inView(V, R.x - R.w, R.y - R.h, R.x + R.w, R.y + R.h)) continue;
+    const quickPop = curF === f && cur.t0 > ch1b && cur.t0 < ch2a ? win(t, cur.t0 - 0.3, cur.t1 + 0.4, 0.5, 0.6) : 0;
+    const helloU = clamp((t - bowT[f]) / 3.2, 0, 1) * (t > bowT[f] ? 1 : 0);
+    const lit = Math.max(curF === f ? 1 : 0, win(t, ch2a, ch2b, 1, 2), helloU > 0 && helloU < 1 ? 1 : 0);
+    const pop = 1 + 0.12 * quickPop;
+    const Rp = { ...R, w: R.w * pop, h: R.h * pop };
+    ctx.save(); ctx.globalAlpha = smooth(0, 0.12, R.o);
+    drawPanel(f, t, Rp, merge * R.o, { pop: quickPop, hello: helloU > 0 && helloU < 1 ? helloU : 0, lit });
+    ctx.restore();
+  }
+  if (G && G.alpha > 0.01) {
+    ctx.save(); ctx.globalAlpha = G.alpha;
+    ctx.translate(G.x, 0); ctx.scale(G.turn, 1); ctx.translate(-G.x, 0);
+    drawGigi(ctx, { x: G.x, y: G.y, scale: G.scale, t, neck: G.neck, sing: 0.25 * win(t, lookAllLine.t0, helloB, 1, 2), lookX: G.lookX, facing: G.facing });
+    ctx.restore();
+  }
+  ctx.restore();
+});
+</script>
+</body>
+</html>
