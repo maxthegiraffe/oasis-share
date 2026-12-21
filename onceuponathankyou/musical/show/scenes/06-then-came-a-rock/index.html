@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 6. Then came a rock</title>
+<script>
+  window.__errors = [];
+  window.__note = (m) => { window.__errors.push(String(m)); document.documentElement.dataset.errors = window.__errors.join(' | '); };
+  addEventListener('error', (e) => __note(e.message || 'error'), true);
+  addEventListener('unhandledrejection', (e) => __note(e.reason));
+</script>
+</head>
+<body>
+<script type="module">
+import { createStage, clamp, hash, noise1 } from '../../shared/stage.js';
+import { drawGigi, gigiHeadPos } from '../../shared/gigi.js';
+import { drawMore } from '../../shared/more.js';
+import { drawWall, windows, FAMILIES } from '../../shared/wall.js';
+import * as BR from '../../shared/people/brazil.js';
+import * as JP from '../../shared/people/japan.js';
+import * as US from '../../shared/people/us.js';
+import * as OM from '../../shared/people/oman.js';
+import * as FR from '../../shared/people/france.js';
+import * as KO from '../../shared/people/korea.js';
+import * as PE from '../../shared/people/peru.js';
+import * as IS from '../../shared/people/israel.js';
+
+const stage = await createStage({ scene: 6, canvas: true });
+const { ctx, width: W, height: H } = stage;
+const TAU = Math.PI * 2;
+const MOD = { brazil: BR, japan: JP, us: US, oman: OM, france: FR, korea: KO, peru: PE, israel: IS };
+
+// ---------------------------------------------------------------- time helpers (story moments come from the cues)
+const ease = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ramp = (t, a, d = 1) => clamp((t - a) / d, 0, 1);
+const win = (t, a, b, fi = 0.6, fo = 0.6) => Math.min(ramp(t, a, fi), 1 - ramp(t, b - fo, fo));
+const NONE = { t0: 1e9, t1: 1e9, text: '' };
+function L(re, who) { const l = stage.findLine(re, who); if (!l) console.warn('cue not found:', re); return l || NONE; }
+function at(line, word) {
+  const i = line.text.toLowerCase().indexOf(word.toLowerCase());
+  return i < 0 ? line.t0 : line.t0 + (line.t1 - line.t0) * (i / Math.max(1, line.text.length));
+}
+const SONG = stage.cues.song || { t0: 1e9, t1: 1e9 };
+const C = {
+  title: L('Scene six'),
+  wall: L('great wall of the Earth'),
+  more1: L('Two out of eight', 'more'),
+  gigiUp: L('Gigi lifts her head'),
+  leaf: L('first green leaf', 'gigi'),
+  photo: L('Photosynthesis', 'gigi'),
+  tide: L('swam through the tide', 'gigi'),
+  creatures: L('Creatures emerged', 'gigi'),
+  dinos: L('Dinosaurs ruled', 'gigi'),
+  rock: L('Then came a rock', 'gigi'),
+  mammals: L('mammals arose', 'gigi'),
+  toes: L('first human toes', 'gigi'),
+  daviS: L('Obrigado', 'davi'),
+  hanaS: L('Arigato', 'hana'),
+  strut: L('strut down'),
+  surge: L('surges white'),
+  deserve: L('You deserve', 'more'),
+  freezes: L('freezes mid-word'),
+  dark: L('Darkness in every window'),
+  mae: L('Mãe', 'davi'),
+  maisie: L('Mom?', 'maisie'),
+  mariam: L('Jaddi', 'mariam'),
+  theo: L('city', 'theo'),
+  jun: L(/No\./, 'jun'),
+  lights: L('someone finds a light'),
+  aurora: L('Above all eight homes'),
+  gem: L('gem on Gigi'),
+};
+const T_DIE = at(C.surge, 'then dies');                     // every screen dies at once
+const T_ROCK = at(C.rock, 'rock');
+
+// ---------------------------------------------------------------- who speaks from which window
+const VOICES = [
+  { line: C.mae, fam: 'brazil', who: 'davi' }, { line: C.maisie, fam: 'us', who: 'maisie' }, { line: C.mariam, fam: 'oman', who: 'mariam' },
+  { line: C.theo, fam: 'france', who: 'theo' }, { line: C.jun, fam: 'korea', who: 'jun' },
+  { line: C.daviS, fam: 'brazil', who: 'davi' }, { line: C.hanaS, fam: 'japan', who: 'hana' },
+];
+const KIDS = { brazil: 'davi', us: 'maisie', oman: 'mariam', france: 'theo', korea: 'jun', japan: 'hana', peru: 'killa', israel: 'tamar' };
+const OUTSIDE = { // who steps out of each home, and where they stand (stage units)
+  france: [['lea', -70], ['theo', 70]], korea: [['jun', -58], ['seoyeon', 64], ['minho', 100]], israel: [['tamar', -66], ['eitan', 66], ['avi', -104]],
+  japan: [['hana', -66], ['fumiko', 70]], oman: [['mariam', -64], ['salim', 70], ['hamad', 106]], us: [['maisie', -64], ['walt', 70], ['luke', 108]],
+  brazil: [['davi', -62], ['bia', 66]], peru: [['killa', -64], ['inti', 64], ['rosa', 104]],
+};
+const LIGHT_KIND = { brazil: 'torch', us: 'lantern', oman: 'lantern', japan: 'paper', peru: 'candle', korea: 'torch', france: 'lamp', israel: 'candles' };
+
+// ---------------------------------------------------------------- MORE and the Screens
+function moreAt(t) {
+  const a = at(C.strut, 'strut'), b = at(C.strut, 'The flare');
+  const k = ease(ramp(t, a, b - a));
+  return { x: lerp(1236, 1010, k), y: lerp(134, 868, k), s: lerp(0.2, 0.62, k), walk: k > 0 && k < 1 };
+}
+const SCREENS = Array.from({ length: 6 }, (_, i) => ({ x: 380 + i * 230 + (i > 2 ? 150 : 0), ph: i * 0.7, d: i * 0.35 }));
+function screenAt(i, t) {
+  const s = SCREENS[i], a = at(C.strut, 'strut') + s.d, k = ease(ramp(t, a, 5));
+  return { x: lerp(1270 + (i - 2.5) * 30, s.x, k), y: lerp(200, 880, k), sc: lerp(0.25, 1, k), k };
+}
+
+// ---------------------------------------------------------------- camera (wall stage units)
+const shots = [];
+const shot = (t, d, f) => { if (t < 1e8) shots.push({ t, d, f: typeof f === 'function' ? f : () => f }); };
+const cam = (x, y, z) => ({ x, y, z });
+const winCam = (fam, z = 3.6) => cam(windows[fam].x, windows[fam].y + 6, z);
+const GIGI = { x: 1790, y: 975, s: 0.7 };
+{
+  shot(0, 1, cam(960, 540, 1));
+  shot(at(C.wall, 'two warm'), 3, cam(860, 610, 1.35));
+  shot(at(C.wall, 'More lounges'), 2, cam(1262, 200, 2.6));
+  shot(C.more1.t0, 1.2, cam(1250, 150, 3.4));
+  shot(C.gigiUp.t0, 2.4, cam(1620, 470, 1.25));
+  shot(at(C.gigiUp, 'the sun rises'), 3, cam(800, 420, 1.0));
+  shot(at(C.gigiUp, 'flare'), 2, cam(600, 330, 1.35));
+  shot(SONG.t0, 4, cam(960, 520, 1.0));
+  shot(SONG.t0 + 9, 5, cam(1450, 480, 1.25));
+  shot(C.leaf.t0 - 1, 2.2, cam(520, 330, 1.45));
+  shot(C.photo.t0, 2, cam(660, 380, 1.2));
+  shot(C.tide.t0, 2.2, cam(960, 300, 1.15));
+  shot(C.creatures.t0, 2, cam(1240, 360, 1.3));
+  shot(C.dinos.t0, 2, cam(960, 420, 1.0));
+  shot(T_ROCK - 0.6, 1, cam(900, 470, 0.94));
+  shot(C.mammals.t0, 2.2, cam(820, 640, 1.45));
+  shot(C.toes.t0, 2, cam(1120, 560, 1.2));
+  shot(C.daviS.t0 - 1.2, 1.4, winCam('brazil'));
+  shot(C.hanaS.t0 - 0.9, 1.4, winCam('japan'));
+  shot(C.hanaS.t1 + 1, 3, cam(960, 540, 1.0));
+  shot(C.hanaS.t1 + 7, 4, cam(1560, 470, 1.4));
+  shot(C.strut.t0, 2.2, (t) => { const m = moreAt(t); return cam(m.x + 60, m.y - 160 * m.s + 40, 1.7); });
+  shot(at(C.strut, 'The flare'), 2, cam(900, 470, 0.95));
+  shot(at(C.strut, 'aurora'), 2, cam(960, 400, 1.05));
+  shot(C.surge.t0, 1, cam(960, 540, 1.0));
+  shot(C.deserve.t0 - 0.3, 0.9, (t) => { const m = moreAt(t); return cam(m.x + 20, m.y - 400 * m.s * 0.85, 2.6); });
+  shot(at(C.freezes, 'The Screens'), 1.6, cam(960, 760, 1.35));
+  shot(C.dark.t0, 1.4, winCam('france', 2.4));
+  shot(C.dark.t0 + 2.2, 4.4, winCam('peru', 2.4));
+  shot(C.mae.t0 - 0.5, 0.8, winCam('brazil'));
+  shot(C.maisie.t0, 1, winCam('us'));
+  shot(C.mariam.t0 - 0.2, 0.8, winCam('oman'));
+  shot(C.theo.t0, 1, cam(960, 250, 2.2));
+  shot(C.jun.t0, 1, winCam('korea'));
+  shot(C.lights.t0, 2.2, cam(960, 560, 1.05));
+  shot(at(C.lights, 'One by one'), 2.2, cam(930, 640, 1.3));
+  shot(C.aurora.t0, 2, cam(960, 450, 0.98));
+  shot(C.gem.t0, 2, (t) => { const h = gigiHeadPos({ x: GIGI.x, y: GIGI.y, scale: GIGI.s, t, neck: 0, facing: -1 }); return cam(h.x - 60, h.y + 40, 2.0); });
+  shot(C.gem.t1 - 2.6, 2.4, cam(960, 540, 1));
+  shots.sort((a, b) => a.t - b.t);
+}
+function camAt(t) {
+  let i = 0;
+  for (let j = 0; j < shots.length; j++) if (shots[j].t <= t) i = j;
+  let j = i;
+  while (j > 0 && ease((t - shots[j].t) / shots[j].d) < 1) j--;
+  let c = shots[j].f(t);
+  for (let n = j + 1; n <= i; n++) {
+    const k = ease((t - shots[n].t) / shots[n].d), d = shots[n].f(t);
+    c = { x: lerp(c.x, d.x, k), y: lerp(c.y, d.y, k), z: Math.exp(lerp(Math.log(c.z), Math.log(d.z), k)) };
+  }
+  // stomps (dinosaurs, the Screens) and the rock's impact shake the frame
+  let sh = 0;
+  if (t > C.dinos.t0 && t < C.dinos.t1) sh = Math.pow(Math.max(0, Math.sin((t - C.dinos.t0) * Math.PI * 1.5)), 12) * 0.6;
+  if (t > at(C.strut, 'strut') && t < T_DIE) sh = Math.max(sh, Math.pow(Math.max(0, Math.sin(t * Math.PI * 2)), 14) * 0.5);
+  sh = Math.max(sh, Math.max(0, 1 - Math.abs(t - T_ROCK - 1.1) / 0.6));
+  const edge = t < 1.2 || t > stage.duration - 1.2 ? 0 : 1; // first and last frames match the plain wall exactly
+  return { x: c.x + edge * (Math.sin(t * 70) * 6 * sh + 8 * Math.sin(t * 0.31)) / c.z, y: c.y + edge * (Math.cos(t * 83) * 5 * sh + 5 * Math.sin(t * 0.43)) / c.z, zoom: c.z * (1 + edge * 0.01 * Math.sin(t * 0.23)) };
+}
+function withCam(c, cm, fn) { c.save(); c.translate(W / 2, H / 2); c.scale(cm.zoom, cm.zoom); c.translate(-cm.x, -cm.y); fn(c); c.restore(); }
+
+// ---------------------------------------------------------------- glow helpers
+function glow(c, x, y, r, col, a) {
+  if (a <= 0.005) return;
+  c.save(); c.globalCompositeOperation = 'lighter';
+  const g = c.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, col.replace('A', String(a))); g.addColorStop(1, col.replace('A', '0'));
+  c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.restore();
+}
+function starLine(c, pts, a, col = 'rgba(170,220,255,A)', w = 3) { // a constellation outline: glowing strokes and star dots
+  if (a <= 0) return;
+  c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = col.replace('A', String(0.6 * a)); c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round';
+  c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke();
+  c.fillStyle = col.replace('A', String(a)); for (const p of pts) { c.beginPath(); c.arc(p[0], p[1], w * 1.3, 0, TAU); c.fill(); }
+  c.restore();
+}
+
+// ---------------------------------------------------------------- the song of life, drawn on the sky
+function sun(c, t, a, flare) {
+  if (a <= 0) return;
+  const rise = ease(ramp(t, at(C.gigiUp, 'the sun rises'), 6));
+  const x = 360, y = lerp(560, 250, rise), r = 170;
+  glow(c, x, y, r * 3.2, 'rgba(255,150,60,A)', 0.35 * a);
+  glow(c, x, y, r * 1.6, 'rgba(255,200,110,A)', 0.8 * a);
+  c.save(); c.globalAlpha = a * 0.92; c.fillStyle = '#ffe2a0'; c.beginPath(); c.arc(x, y, r * 0.8, 0, TAU); c.fill(); c.restore();
+  // the flare curling off its edge
+  if (flare > 0) {
+    c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    for (let k = 0; k < 3; k++) {
+      c.strokeStyle = `rgba(255,${170 + k * 30},90,${(0.32 - k * 0.08) * a * flare})`; c.lineWidth = 16 - k * 5;
+      c.beginPath(); const sweep = 1.3 * flare + Math.sin(t * 1.3) * 0.12;
+      for (let i = 0; i <= 40; i++) { const u = i / 40, ang = -0.6 + u * sweep, rr = r * 0.85 + Math.sin(u * Math.PI) * 150 * flare + Math.sin(u * 9 + t * 2) * 8; const px = x + Math.cos(ang) * rr, py = y + Math.sin(ang) * rr * 0.9; i ? c.lineTo(px, py) : c.moveTo(px, py); }
+      c.stroke();
+    }
+    c.restore();
+  }
+}
+function leaf(c, t, a, photo) {
+  if (a <= 0) return;
+  const x = 520, y = 330, g = ease(ramp(t, C.leaf.t0, 3)), s = 0.3 + 0.7 * g;
+  // the sunbeam that kisses it
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * 0.5;
+  const bg = c.createLinearGradient(360, 250, x, y); bg.addColorStop(0, 'rgba(255,220,140,0.8)'); bg.addColorStop(1, 'rgba(255,220,140,0)');
+  c.fillStyle = bg; c.beginPath(); c.moveTo(360, 230); c.lineTo(x + 40, y - 30); c.lineTo(x + 10, y + 40); c.lineTo(360, 280); c.fill(); c.restore();
+  c.save(); c.translate(x, y + 60); c.scale(s, s); c.rotate(Math.sin(t * 1.4) * 0.08); c.globalAlpha = a;
+  c.strokeStyle = '#7dff9a'; c.lineWidth = 5; c.beginPath(); c.moveTo(0, 60); c.quadraticCurveTo(-6, 0, 0, -10); c.stroke();
+  for (const sd of [-1, 1]) {
+    c.save(); c.scale(sd, 1); c.rotate(-0.5);
+    const lg = c.createLinearGradient(0, 0, 0, -130); lg.addColorStop(0, 'rgba(90,220,120,0.85)'); lg.addColorStop(1, 'rgba(180,255,170,0.9)');
+    c.fillStyle = lg; c.beginPath(); c.moveTo(0, -10); c.quadraticCurveTo(70, -60, 0, -140); c.quadraticCurveTo(-30, -70, 0, -10); c.fill(); c.restore();
+  }
+  c.restore();
+  glow(c, x, y, 160, 'rgba(140,255,160,A)', 0.35 * a);
+  if (photo > 0) for (let i = 0; i < 16; i++) { // light flowing in, bubbles of air flowing out
+    const u = (t * 0.45 + i / 16) % 1;
+    if (i % 2) { c.globalAlpha = a * photo * (1 - u); c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(lerp(360, x, u), lerp(250, y, u) + Math.sin(i) * 30, 5, 0, TAU); c.fill(); }
+    else { c.globalAlpha = a * photo * Math.sin(Math.PI * u); c.strokeStyle = '#bff8ff'; c.lineWidth = 2.5; c.beginPath(); c.arc(x + 40 + Math.sin(u * 7 + i) * 30, y - u * 260, 6 + u * 12, 0, TAU); c.stroke(); }
+    c.globalAlpha = 1;
+  }
+}
+function sea(c, t, a, crawl) { // fish in the tide, then a creature crawling out onto land
+  if (a <= 0) return;
+  c.save(); c.globalAlpha = a;
+  c.strokeStyle = 'rgba(120,200,255,0.7)'; c.lineWidth = 4; c.beginPath();
+  for (let x = 640; x <= 1300; x += 8) { const y = 360 + Math.sin(x / 40 + t * 2) * 10; x === 640 ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke();
+  for (let i = 0; i < 9; i++) {
+    const u = ((t * 0.12 + i / 9) % 1), x = lerp(620, 1300, u), y = 300 + (i % 3) * 22 + Math.sin(t * 3 + i) * 10;
+    c.save(); c.translate(x, y); const tw = Math.sin(t * 9 + i) * 0.3;
+    c.fillStyle = 'rgba(150,230,255,0.85)'; c.beginPath(); c.ellipse(0, 0, 22, 9, 0, 0, TAU); c.fill();
+    c.beginPath(); c.moveTo(-18, 0); c.lineTo(-36, -10 + tw * 10); c.lineTo(-36, 10 + tw * 10); c.fill(); c.restore();
+  }
+  if (crawl > 0) {
+    c.strokeStyle = 'rgba(200,170,120,0.8)'; c.lineWidth = 5; c.beginPath(); c.moveTo(1180, 380); c.lineTo(1500, 380); c.stroke();
+    const x = lerp(1150, 1420, crawl), y = lerp(390, 366, Math.min(1, crawl * 2)), w = Math.sin(t * 8);
+    c.save(); c.translate(x, y); c.fillStyle = 'rgba(150,255,190,0.9)';
+    c.beginPath(); c.ellipse(0, 0, 34, 11, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(34, -2, 10, 0, TAU); c.fill();
+    c.beginPath(); c.moveTo(-30, 0); c.quadraticCurveTo(-60, w * 12, -80, w * 4); c.lineTo(-30, 4); c.fill();
+    c.strokeStyle = 'rgba(150,255,190,0.9)'; c.lineWidth = 4; for (const sx of [-14, 18]) { c.beginPath(); c.moveTo(sx, 6); c.lineTo(sx + 8 * w, 18); c.stroke(); }
+    c.restore();
+  }
+  c.restore();
+  glow(c, 960, 330, 380, 'rgba(90,180,255,A)', 0.2 * a);
+}
+function dinosaurs(c, t, a, shatter) {
+  if (a <= 0) return;
+  const walk = (t - C.dinos.t0) * 30;
+  const herd = [{ x: 480, s: 1.9, k: 'long' }, { x: 900, s: 1.4, k: 'rex' }, { x: 1260, s: 1.5, k: 'long' }];
+  for (const [i, d] of herd.entries()) {
+    const x = d.x + walk + (i % 2) * 20, y = 420 + Math.abs(Math.sin(t * 3 + i)) * -6, s = d.s;
+    if (shatter > 0) { // the dinosaurs fall apart into tears
+      for (let k = 0; k < 14; k++) {
+        const u = shatter, px = x + (hash(k + i * 20) - 0.5) * 200 * s, py = y - hash(k * 3 + i) * 120 * s + u * u * 420 + u * 40;
+        c.save(); c.globalAlpha = a * (1 - u * 0.7); c.fillStyle = 'rgba(150,200,255,0.9)'; c.beginPath(); c.moveTo(px, py - 14); c.quadraticCurveTo(px + 9, py + 4, px, py + 8); c.quadraticCurveTo(px - 9, py + 4, px, py - 14); c.fill(); c.restore();
+      }
+      continue;
+    }
+    const lg = Math.sin(t * 4 + i) * 10 * s;
+    const P = d.k === 'long'
+      ? [[x - 150 * s, y - 40 * s], [x - 70 * s, y - 70 * s], [x + 40 * s, y - 70 * s], [x + 90 * s, y - 120 * s], [x + 120 * s, y - 210 * s], [x + 150 * s, y - 220 * s]]
+      : [[x - 120 * s, y - 70 * s], [x - 40 * s, y - 90 * s], [x + 40 * s, y - 110 * s], [x + 80 * s, y - 130 * s], [x + 110 * s, y - 120 * s]];
+    { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * 0.22; c.fillStyle = 'rgb(120,180,255)'; c.beginPath(); c.ellipse(x, y - 75 * s, 95 * s, 34 * s, 0, 0, TAU); c.fill(); c.restore(); }
+    starLine(c, P, a, 'rgba(170,220,255,A)', 4);
+    starLine(c, [[x - 30 * s, y - 70 * s], [x - 30 * s + lg, y]], a); starLine(c, [[x + 30 * s, y - 70 * s], [x + 30 * s - lg, y]], a);
+    if (d.k === 'rex') starLine(c, [[x + 50 * s, y - 104 * s], [x + 66 * s, y - 80 * s]], a);
+  }
+}
+function rock(c, t) { // the meteor, the flash
+  const t0 = T_ROCK - 0.2, k = ramp(t, t0, 1.3);
+  if (k > 0 && k < 1) {
+    const x = lerp(1900, 920, k), y = lerp(-60, 300, k);
+    c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(x + 320, y - 120, x, y); g.addColorStop(0, 'rgba(255,140,60,0)'); g.addColorStop(1, 'rgba(255,230,170,0.95)');
+    c.strokeStyle = g; c.lineWidth = 26; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + 320, y - 120); c.lineTo(x, y); c.stroke(); c.restore();
+    glow(c, x, y, 90, 'rgba(255,220,150,A)', 0.9);
+  }
+  const f = Math.max(0, 1 - Math.abs(t - t0 - 1.3) / 0.9);
+  if (f > 0) { glow(c, 920, 300, 1400, 'rgba(255,210,160,A)', 0.85 * f); }
+}
+function mammals(c, t, a) { // small warm-blooded things scurrying along the hill
+  if (a <= 0) return;
+  for (let i = 0; i < 7; i++) {
+    const u = ((t * 0.07 + i / 7) % 1), x = lerp(380, 1560, u), y = 720 - Math.sin(u * Math.PI) * 120 + (i % 2) * 40, hop = Math.abs(Math.sin(t * 7 + i)) * 8;
+    c.save(); c.translate(x, y - hop); c.globalAlpha = a; c.fillStyle = 'rgba(255,200,150,0.9)';
+    c.beginPath(); c.ellipse(0, 0, 18, 10, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(16, -6, 8, 0, TAU); c.fill();
+    c.beginPath(); c.arc(16, -15, 4, 0, TAU); c.fill(); c.strokeStyle = 'rgba(255,200,150,0.9)'; c.lineWidth = 3; c.beginPath(); c.moveTo(-16, 0); c.quadraticCurveTo(-30, -10, -36, -2); c.stroke();
+    c.restore(); glow(c, x, y, 40, 'rgba(255,190,130,A)', 0.4 * a);
+  }
+}
+function toes(c, t, a) { // the first human, walking on two feet, leaving footprints
+  if (a <= 0) return;
+  const k = ramp(t, C.toes.t0, C.toes.t1 - C.toes.t0 + 2), x = lerp(760, 1420, k), y = 560;
+  for (let i = 0; i < 12; i++) { const fx = 760 + i * 55; if (fx > x - 20) break; c.save(); c.globalAlpha = a * 0.8; c.fillStyle = 'rgba(255,220,170,0.9)'; c.beginPath(); c.ellipse(fx, y + (i % 2 ? 8 : -8), 10, 6, 0, 0, TAU); c.fill(); for (let j = 0; j < 4; j++) { c.beginPath(); c.arc(fx + 12, y + (i % 2 ? 8 : -8) - 6 + j * 4, 2, 0, TAU); c.fill(); } c.restore(); }
+  const sw = Math.sin(t * 6) * 0.4;
+  c.save(); c.translate(x, y - 20); c.globalAlpha = a; c.strokeStyle = 'rgba(255,230,190,0.95)'; c.lineWidth = 7; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(0, -60); c.lineTo(0, -10); c.moveTo(0, -10); c.lineTo(Math.sin(sw) * 22, 22); c.moveTo(0, -10); c.lineTo(-Math.sin(sw) * 22, 22);
+  c.moveTo(0, -50); c.lineTo(-Math.sin(sw) * 20, -22); c.moveTo(0, -50); c.lineTo(Math.sin(sw) * 20, -22); c.stroke();
+  c.fillStyle = 'rgba(255,230,190,0.95)'; c.beginPath(); c.arc(0, -74, 12, 0, TAU); c.fill(); c.restore();
+  glow(c, x, y - 40, 120, 'rgba(255,220,170,A)', 0.4 * a);
+}
+function aurora(c, t, a) { // curtains of light: one ribbon per band, one gradient each
+  if (a <= 0) return;
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let b = 0; b < 3; b++) {
+    const col = b === 1 ? '170,90,255' : '80,255,170', top = 40 + b * 60, bot = 300 + b * 70;
+    const g = c.createLinearGradient(0, top, 0, bot);
+    g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.75, `rgba(${col},${0.3 * a * (0.75 + 0.25 * Math.sin(t * 1.3 + b))})`); g.addColorStop(1, `rgba(${col},0)`);
+    c.fillStyle = g;
+    for (let pass = 0; pass < 2; pass++) { // two offset ribbons give the folds
+      c.beginPath();
+      const N = 48, off = pass * 0.9;
+      for (let i = 0; i <= N; i++) { const u = i / N, x = -80 + u * 2080, y = top + 20 + 70 * noise1(u * 5 + t * 0.35 + b * 7 + off) + Math.sin(u * 11 + t * 0.8 + off) * 12; i ? c.lineTo(x, y) : c.moveTo(x, y); }
+      for (let i = N; i >= 0; i--) { const u = i / N, x = -80 + u * 2080, y = bot - 30 + Math.sin(u * 6 + t * 0.6 + b + off) * 50 + Math.sin(u * 17 - t * 1.1) * 14; c.lineTo(x, y); }
+      c.closePath(); c.fill();
+    }
+  }
+  c.restore();
+}
+
+// ---------------------------------------------------------------- a Screen: a dancer carrying a glowing panel
+function screenDancer(c, x, y, s, t, ph, power, white, lie) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  const stomp = Math.abs(Math.sin(t * Math.PI + ph)) * 14 * (1 - lie);
+  c.translate(0, -stomp);
+  c.fillStyle = '#05050a';
+  c.fillRect(-16, -70, 12, 70 + stomp); c.fillRect(4, -70, 12, 70 + stomp * 0.4);
+  c.beginPath(); c.arc(0, -150, 16, 0, TAU); c.fill(); c.fillRect(-18, -136, 36, 70);
+  c.save(); c.translate(0, -150 + lie * 120); c.rotate(-lie * 1.35);
+  const pw = 120, ph2 = 170;
+  if (power > 0.01 || white > 0.01) {
+    const g = c.createLinearGradient(-pw / 2, -ph2 / 2, pw / 2, ph2 / 2);
+    g.addColorStop(0, `rgba(${lerp(60, 255, white)},${lerp(90, 255, white)},255,${Math.max(power, white)})`); g.addColorStop(1, `rgba(${lerp(150, 255, white)},${lerp(60, 255, white)},${lerp(230, 255, white)},${Math.max(power, white)})`);
+    c.fillStyle = '#0a0a14'; c.fillRect(-pw / 2 - 6, -ph2 / 2 - 6, pw + 12, ph2 + 12);
+    c.fillStyle = g; c.fillRect(-pw / 2, -ph2 / 2, pw, ph2);
+    c.fillStyle = `rgba(0,0,0,${0.25 * power})`; for (let yy = -ph2 / 2; yy < ph2 / 2; yy += 6) c.fillRect(-pw / 2, yy + ((t * 30) % 6), pw, 2);
+    c.fillStyle = `rgba(255,80,110,${power})`; c.beginPath(); c.arc(pw / 2 - 14, -ph2 / 2 + 14, 7 + 2 * Math.sin(t * 6 + ph), 0, TAU); c.fill();
+    // the panel's "eyes": it is a beast
+    c.fillStyle = `rgba(255,255,255,${0.85 * power})`; for (const ex of [-22, 22]) { c.beginPath(); c.ellipse(ex, -26, 10, 6 + 4 * Math.sin(t * 2 + ph), 0, 0, TAU); c.fill(); }
+  } else { c.fillStyle = '#0a0a12'; c.fillRect(-pw / 2 - 6, -ph2 / 2 - 6, pw + 12, ph2 + 12); c.strokeStyle = '#22222e'; c.lineWidth = 3; c.strokeRect(-pw / 2, -ph2 / 2, pw, ph2); }
+  c.restore();
+  c.restore();
+  if (power > 0.05) glow(c, x, y - 150 * s, 160 * s, 'rgba(90,110,255,A)', 0.4 * power);
+}
+
+// ---------------------------------------------------------------- a family member in their window, or outside it
+function archClip(c, fam) {
+  const { x, y, w, h } = windows[fam], r = w / 2 - 3, cy = y - h / 2 + w / 2;
+  c.beginPath(); c.moveTo(x - r, y + h / 2 - 3); c.lineTo(x - r, cy); c.arc(x, cy, r, Math.PI, TAU); c.lineTo(x + r, y + h / 2 - 3); c.closePath();
+}
+function inWindow(c, fam, who, t, talk, a, lit, phone) {
+  if (a <= 0.01) return;
+  const { x, y, w, h } = windows[fam];
+  c.save(); archClip(c, fam); c.clip(); c.globalAlpha = a;
+  c.fillStyle = '#0b0d18'; c.fillRect(x - w, y - h, 2 * w, 2 * h);
+  if (lit > 0) { const g = c.createRadialGradient(x, y + h * 0.1, 2, x, y, h); g.addColorStop(0, `rgba(255,200,120,${0.55 * lit})`); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.fillRect(x - w, y - h, 2 * w, 2 * h); }
+  else { const g = c.createLinearGradient(x - w, y - h, x + w, y + h); g.addColorStop(0, 'rgba(120,140,200,0.25)'); g.addColorStop(1, 'rgba(120,140,200,0.05)'); c.fillStyle = g; c.fillRect(x - w, y - h, 2 * w, 2 * h); }
+  const m = MOD[fam], H0 = (m.people[who] && m.people[who].H) || 260, s = (h * 1.05) / H0;
+  m.drawPerson(c, who, { x: x + (fam === 'korea' ? -4 : 0), y: y + h * 0.62, scale: s, t, talk, pose: phone ? 'stand' : talk > 0 ? 'sing' : 'stand', facing: 1 });
+  if (phone) { // Jun's phone, dead, shaken
+    const sx = Math.sin(t * 30) * 2.5; c.fillStyle = '#111'; c.fillRect(x + w * 0.12 + sx, y - h * 0.02, w * 0.16, w * 0.28); c.fillStyle = '#1b1f2c'; c.fillRect(x + w * 0.14 + sx, y + 1, w * 0.12, w * 0.22);
+  }
+  c.restore();
+  // the muntin cross over the glass again
+  c.save(); c.globalAlpha = a * 0.7; c.strokeStyle = '#2a2420'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - h / 2 + 4); c.lineTo(x, y + h / 2); c.moveTo(x - w / 2, y + h * 0.1); c.lineTo(x + w / 2, y + h * 0.1); c.stroke(); c.restore();
+}
+function lightIn(c, fam, t, a) { // a flashlight, a lantern, a lamp from a drawer
+  if (a <= 0.01) return;
+  const { x, y, w, h } = windows[fam], kind = LIGHT_KIND[fam], fl = 0.85 + 0.15 * noise1(t * 4 + x);
+  const lx = x + w * 0.18, ly = y + h * 0.18;
+  glow(c, x, y + h * 0.1, h * 1.1, 'rgba(255,190,110,A)', 0.55 * a * fl);
+  c.save(); c.globalAlpha = a;
+  if (kind === 'torch') { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,250,220,${0.25 * fl})`; const sw = Math.sin(t * 0.9 + x) * 0.5; c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx + Math.cos(-1.6 + sw) * 140, ly + Math.sin(-1.6 + sw) * 140 - 20); c.lineTo(lx + Math.cos(-1.1 + sw) * 140, ly + Math.sin(-1.1 + sw) * 140); c.fill(); c.restore(); c.fillStyle = '#ccc'; c.fillRect(lx - 3, ly - 2, 6, 10); }
+  else if (kind === 'candles') { for (const dx of [-6, 6]) { c.fillStyle = '#f3ead3'; c.fillRect(lx + dx - 2, ly - 4, 4, 12); glow(c, lx + dx, ly - 8, 14, 'rgba(255,220,140,A)', fl); } }
+  else { c.fillStyle = kind === 'paper' ? '#fff0c8' : kind === 'lamp' ? '#ffd890' : '#e9b04a'; c.beginPath(); c.ellipse(lx, ly, 5, 7, 0, 0, TAU); c.fill(); glow(c, lx, ly, 22, 'rgba(255,220,150,A)', fl); }
+  c.restore();
+}
+function steppedOut(c, fam, t, a) {
+  if (a <= 0.01) return;
+  const { x, y, h } = windows[fam], m = MOD[fam];
+  const gy = y + h / 2 + 34;
+  c.save(); c.globalAlpha = a;
+  for (const [i, [who, dx]] of OUTSIDE[fam].entries()) {
+    if (!m.people[who]) continue;
+    const s = 0.16, px = x + dx;
+    m.drawPerson(c, who, { x: px, y: gy, scale: s, t: t + i, talk: 0, pose: 'lookUp', facing: dx < 0 ? 1 : -1 });
+    if (i === 0) glow(c, px + 8, gy - 40, 34, 'rgba(255,210,140,A)', 0.8);
+  }
+  c.restore();
+}
+
+// ---------------------------------------------------------------- the frame
+const render = stage.onFrame((t) => {
+  try {
+    const cm = camAt(t);
+    // window states: brazil and japan warm; the storm dims every window, then darkness top to bottom
+    const warm = { brazil: 1, japan: 1 };
+    const dark = {};
+    const blip = Math.max(0, 1 - Math.abs(t - T_ROCK - 1.4) / 1.2); // the rock: a brownout ripples down the wall
+    FAMILIES.forEach((f, i) => {
+      const die = ramp(t, T_DIE + i * 0.08, 0.25) * 0.82;
+      const cascade = ramp(t, C.dark.t0 + 0.8 + i * 0.75, 0.5) * 0.18;
+      const rockDip = Math.max(0, Math.min(1, blip * 2 - i * 0.12)) * 0.85;
+      dark[f] = clamp(Math.max(die + cascade, rockDip), 0, 1);
+    });
+    const surge = win(t, C.surge.t0, T_DIE, 0.4, 0.15);
+    const billboard = t < at(C.strut, 'strut') ? 0.75 + 0.2 * Math.sin(t * 3) : t < T_DIE ? 0.25 + 0.75 * surge : 0;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+    drawWall(ctx, { t, warm, glow: 0, camera: cm, dark, billboard });
+
+    withCam(ctx, cm, (c) => {
+      // the sky show (in front of the cyclorama, behind the light): sun, flare, the song of life, the aurora
+      const sunA = win(t, C.gigiUp.t0, at(C.strut, 'aurora') + 2, 2, 3);
+      sun(c, t, sunA, ramp(t, at(C.gigiUp, 'flare'), 5));
+      leaf(c, t, win(t, C.leaf.t0 - 0.5, C.tide.t0 + 1, 0.8, 1.2), ramp(t, C.photo.t0, 1));
+      sea(c, t, win(t, C.tide.t0 - 0.5, C.dinos.t0 + 0.6, 0.8, 1), ramp(t, C.creatures.t0, C.creatures.t1 - C.creatures.t0));
+      dinosaurs(c, t, win(t, C.dinos.t0 - 0.4, T_ROCK + 4, 0.6, 1.2), ramp(t, T_ROCK + 1, 2.5));
+      rock(c, t);
+      mammals(c, t, win(t, C.mammals.t0 - 0.3, C.toes.t1 + 1, 0.8, 1));
+      toes(c, t, win(t, C.toes.t0 - 0.3, C.toes.t1 + 2.5, 0.6, 1.2));
+      // the flare reaches the Earth
+      { const k = ramp(t, at(C.strut, 'The flare'), 2.2), a = win(t, at(C.strut, 'The flare'), T_DIE + 0.6, 0.3, 0.8);
+        if (a > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,190,110,${0.28 * a})`; c.lineWidth = 22; c.lineCap = 'round'; c.beginPath(); c.moveTo(420, 260); c.quadraticCurveTo(900, 60, lerp(420, 980, k), lerp(260, 520, k)); c.stroke(); c.restore(); glow(c, lerp(420, 980, k), lerp(260, 520, k), 220, 'rgba(255,200,120,A)', 0.5 * a); } }
+      aurora(c, t, Math.max(win(t, at(C.strut, 'aurora') - 0.3, 1e6, 1.5, 1) * (0.7 + 0.3 * win(t, C.aurora.t0, 1e6, 1.5, 1)) * (1 - 0.45 * ramp(t, C.gem.t0 + 2, 3))));
+
+      // MORE: lounging on his billboard, strutting down, flickering out mid-word
+      const m = moreAt(t);
+      const gone = ramp(t, at(C.freezes, 'is gone'), 0.4);
+      if (gone < 1) {
+        let gl = 0.06 + 0.1 * (Math.sin(t * 2.2) > 0.9 ? 1 : 0);
+        if (t > C.deserve.t0) gl = 0.3 + 0.7 * ramp(t, C.deserve.t1 - 0.4, 1.2);
+        if (t > T_DIE - 0.2 && t < C.deserve.t0) gl = 0.5 * Math.abs(Math.sin(t * 7));
+        c.save(); c.globalAlpha = 1 - gone * (0.5 + 0.5 * Math.abs(Math.sin(t * 40)));
+        const frozen = t > C.deserve.t1 ? C.deserve.t1 : t;               // he freezes mid-word
+        drawMore(c, { x: m.x, y: m.y, scale: m.s, t: frozen, talk: stage.amp('more', t) || (t > C.deserve.t1 && t < at(C.freezes, 'is gone') ? 0.6 : 0), glitch: gl, suitOn: true, facing: -1 });
+        c.restore();
+        if (t < T_DIE) glow(c, m.x, m.y - 250 * m.s, 300 * m.s, 'rgba(90,110,255,A)', 0.35);
+      }
+      // the Screens: a herd of glowing beasts stamping down, surging white, dying, lying down
+      for (let i = 0; i < SCREENS.length; i++) {
+        const s = screenAt(i, t); if (s.k <= 0) continue;
+        const power = t < T_DIE ? 1 : 0, white = win(t, C.surge.t0, T_DIE + 0.1, 0.3, 0.1);
+        const lie = ease(ramp(t, at(C.freezes, 'The Screens') + i * 0.25, 2.2));
+        c.save(); c.globalAlpha = Math.min(1, s.k * 3); screenDancer(c, s.x, s.y, s.sc * 0.62, t, SCREENS[i].ph, power, white, lie); c.restore();
+      }
+      // every window surges white before it dies
+      if (surge > 0) for (const f of FAMILIES) glow(c, windows[f].x, windows[f].y, 120, 'rgba(235,240,255,A)', 0.9 * surge);
+
+      // voices in the windows: Davi and Hana sing their words; then the voices in the dark
+      for (const v of VOICES) {
+        const a = win(t, v.line.t0 - 1, v.line.t1 + 0.8, 0.5, 0.5);
+        if (a <= 0) continue;
+        const inDark = t > T_DIE;
+        inWindow(c, v.fam, v.who, t, stage.amp(v.who, t), a, inDark ? 0 : 1, v.who === 'jun');
+        if (!inDark) glow(c, windows[v.fam].x, windows[v.fam].y - windows[v.fam].h / 2 - 22, 80, 'rgba(255,210,120,A)', 0.6 * stage.amp(v.who, t) + 0.25);
+      }
+      // "the whole city's gone": the lights of Paris below the penthouse go out
+      { const a = win(t, C.dark.t0 - 2, C.lights.t0, 0.5, 1); if (a > 0) {
+        const out = ramp(t, at(C.theo, 'gone') - 0.4, 1.2);
+        for (let i = 0; i < 40; i++) { const x = 760 + i * 10 + (hash(i) - 0.5) * 6, y = 300 + hash(i * 3) * 22, off = out * 40 > (i * 7) % 40 ? 1 : 0; c.fillStyle = `rgba(255,215,140,${a * (1 - off) * (0.6 + 0.4 * Math.sin(t * 3 + i))})`; c.fillRect(x, y, 3, 3); }
+      } }
+      // a light found in each window, one by one; then the families step outside and look up
+      FAMILIES.forEach((f, i) => {
+        const ta = C.lights.t0 + 0.4 + i * ((at(C.lights, 'One by one') - C.lights.t0) / 8);
+        lightIn(c, f, t, ramp(t, ta, 0.8) * (0.85 + 0.15 * Math.sin(t * 3 + i)));
+        const to = at(C.lights, 'One by one') + 0.3 + i * 0.9;
+        steppedOut(c, f, t, ramp(t, to, 0.8));
+      });
+
+      // Gigi: lifts her head to the sky; sings the story of life; her gem the last light on stage
+      const gs = stage.amp('gigi', t);
+      const gA = ramp(t, C.wall.t0 + 1, 2.5);
+      if (gA > 0) {
+        c.save(); c.globalAlpha = gA;
+        const look = t > C.gigiUp.t0 && t < SONG.t1 ? -0.9 : 0.2 * Math.sin(t * 0.4);
+        drawGigi(c, { x: GIGI.x, y: GIGI.y, scale: GIGI.s, t, neck: 0.08 * Math.sin(t * 0.5) + 0.08, sing: Math.max(gs, win(t, C.gem.t0, 1e6, 1.5, 1) * 0.8), lookX: look, facing: -1 });
+        c.restore();
+      }
+    });
+
+    // blackout: everything sinks into dark except Gigi's gem (the wall stays faintly there for the next scene)
+    const bo = win(t, at(C.gem, 'Blackout') - 0.5, stage.duration + 5, 2.5, 1) * 0.62;
+    if (bo > 0) {
+      ctx.fillStyle = `rgba(2,2,8,${bo})`; ctx.fillRect(0, 0, W, H);
+      withCam(ctx, cm, (c) => { const h = gigiHeadPos({ x: GIGI.x, y: GIGI.y, scale: GIGI.s, t, neck: 0.08 * Math.sin(t * 0.5) + 0.08, facing: -1 }); glow(c, h.x + 36, h.y - 70, 90, 'rgba(210,150,255,A)', 0.9 * (0.8 + 0.2 * Math.sin(t * 3))); });
+    }
+  } catch (e) { __note(e && e.stack || e); throw e; }
+});
+// ?bench=T renders 20 frames from T synchronously and reports the average cost (for checking smoothness)
+{ const qb = new URLSearchParams(location.search).get('bench');
+  if (qb) { const b0 = performance.now(); for (let i = 0; i < 20; i++) { render(parseFloat(qb) + i * 0.1); ctx.getImageData(0, 0, 1, 1); } document.documentElement.dataset.benchMs = ((performance.now() - b0) / 20).toFixed(1); } }
+</script>
+</body>
+</html>

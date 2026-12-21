@@ -852,7 +852,7 @@ function inside(c, t) {
 }
 
 // ---------------------------------------------------------------- open through the window, close back out
-stage.onFrame((t) => {
+const render = stage.onFrame((t) => {
   try {
     const open = ease(ramp(t, C.title.t0 + 0.6, 3.2));
     const close = ease(ramp(t, C.warm.t0 + 0.4, 3.6));
@@ -870,6 +870,9 @@ stage.onFrame((t) => {
     }
   } catch (e) { __note(e && e.stack || e); throw e; }
 });
+// ?bench=T renders 20 frames from T synchronously and reports the average cost (for checking smoothness)
+{ const qb = new URLSearchParams(location.search).get('bench');
+  if (qb) { const b0 = performance.now(); for (let i = 0; i < 20; i++) { render(parseFloat(qb) + i * 0.1); ctx.getImageData(0, 0, 1, 1); } document.documentElement.dataset.benchMs = ((performance.now() - b0) / 20).toFixed(1); } }
 </script>
 </body>
 </html>
