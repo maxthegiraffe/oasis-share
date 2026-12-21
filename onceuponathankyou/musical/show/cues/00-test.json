@@ -1,0 +1,111 @@
+{
+ "scene": 0,
+ "title": "Scene 0. Test: Gigi and MORE take turns",
+ "duration": 60,
+ "song": {
+  "track": "00",
+  "title": "Test Song",
+  "t0": 20,
+  "t1": 50
+ },
+ "lines": [
+  {
+   "t0": 0.5,
+   "t1": 3.5,
+   "who": "narrator",
+   "kind": "narration",
+   "text": "Scene zero. A test of the stage."
+  },
+  {
+   "t0": 4,
+   "t1": 7.5,
+   "who": "more",
+   "kind": "speech",
+   "text": "Ladies and gentlemen! Look at me. Look only at me."
+  },
+  {
+   "t0": 8,
+   "t1": 12,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Little one, look up from the light."
+  },
+  {
+   "t0": 12.5,
+   "t1": 16,
+   "who": "more",
+   "kind": "speech",
+   "text": "Why look up, when everything you want is right here in my hand?"
+  },
+  {
+   "t0": 16.5,
+   "t1": 21,
+   "who": "narrator",
+   "kind": "narration",
+   "text": "Gigi lowers her long neck to the front row."
+  },
+  {
+   "t0": 21.5,
+   "t1": 26,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Every gift has hands behind it."
+  },
+  {
+   "t0": 26.5,
+   "t1": 30,
+   "who": "more",
+   "kind": "sung",
+   "text": "More, more, more, and then some more!"
+  },
+  {
+   "t0": 30.5,
+   "t1": 35,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Say thank you, and the window turns to gold."
+  },
+  {
+   "t0": 35.5,
+   "t1": 39,
+   "who": "narrator",
+   "kind": "narration",
+   "text": "The power dies. MORE begins to flicker."
+  },
+  {
+   "t0": 39.5,
+   "t1": 42,
+   "who": "more",
+   "kind": "speech",
+   "text": "No, no, wait, I was just about to..."
+  },
+  {
+   "t0": 42.5,
+   "t1": 47.5,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Thank you. Thank you. Thank you."
+  },
+  {
+   "t0": 48,
+   "t1": 51,
+   "who": "narrator",
+   "kind": "narration",
+   "text": "MORE switches his suit off."
+  },
+  {
+   "t0": 51.5,
+   "t1": 55,
+   "who": "more",
+   "kind": "speech",
+   "text": "Huh. It's quiet. I like it."
+  },
+  {
+   "t0": 55.5,
+   "t1": 59,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Once upon a thank you."
+  }
+ ]
+}
