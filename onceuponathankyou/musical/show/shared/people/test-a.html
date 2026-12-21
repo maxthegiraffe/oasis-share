@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>People test A: United States, Brazil, Oman, Japan</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; }
+  canvas { display: block; margin: 0 auto; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; font: 13px -apple-system, system-ui, sans-serif; color: #ddd; background: rgba(0,0,0,.6); padding: 6px 12px; }
+  #bar a { color: #ffd27a; margin-right: 8px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div id="bar"></div>
+<script type="module">
+// Draws the four families of test A side by side (2 x 2), cycling every pose with talk toggling.
+// URL options: ?pose=sit (hold one pose)  ?t=12.5 (freeze time)  ?talk=1 (force talking)  ?fam=oman (one family, big)
+import * as us from './us.js'
+import * as brazil from './brazil.js'
+import * as oman from './oman.js'
+import * as japan from './japan.js'
+
+const FAMS = [
+  { key: 'us', mod: us, title: 'United States: folk-art quilt', bg: drawQuiltBg, order: ['walt', 'june', 'mom', 'luke', 'maisie', 'biscuit'] },
+  { key: 'brazil', mod: brazil, title: 'Brazil: bold modernism', bg: drawBrazilBg, order: ['seujorge', 'mae', 'beto', 'cida', 'bia', 'davi'] },
+  { key: 'oman', mod: oman, title: 'Oman: Islamic geometric', bg: drawOmanBg, order: ['salim', 'hamad', 'mariam', 'goat'] },
+  { key: 'japan', mod: japan, title: 'Japan: sumi-e ink and ukiyo-e', bg: drawJapanBg, order: ['fumiko', 'hana'] },
+]
+const POSES = ['stand', 'walk', 'sit', 'point', 'hug', 'lookUp', 'sad', 'happy', 'sing', 'kneel', 'wave']
+const q = new URLSearchParams(location.search)
+const fixedT = q.has('t') ? parseFloat(q.get('t')) : null
+const onlyFam = q.get('fam')
+const c = document.getElementById('c'), ctx = c.getContext('2d')
+function fit() { const k = Math.min(innerWidth / 1920, innerHeight / 1080); c.style.width = 1920 * k + 'px'; c.style.height = 1080 * k + 'px' }
+addEventListener('resize', fit); fit()
+
+const SLOT = 3 // seconds per pose
+function poseAt(t) { return q.get('pose') || POSES[Math.floor(t / SLOT) % POSES.length] }
+function talkAt(t, i) {
+  if (q.has('talk')) return q.get('talk') === '1' ? 0.35 + 0.35 * Math.abs(Math.sin(t * 9 + i)) : 0
+  const on = Math.floor(t / (SLOT / 2)) % 2 === 1 // talk toggles on and off inside every pose
+  return on ? 0.3 + 0.5 * Math.abs(Math.sin(t * 8.5 + i * 1.7)) * Math.abs(Math.sin(t * 3.1 + i)) : 0
+}
+
+function render(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.fillStyle = '#111'; ctx.fillRect(0, 0, 1920, 1080)
+  const pose = poseAt(t)
+  const list = (onlyFam ? FAMS.filter((f) => f.key === onlyFam) : FAMS)
+  const rows = q.get('poses') ? q.get('poses').split(',') : null
+  if (rows) { // one family, one row per pose (for screenshots)
+    const F = list[0], H = 1080 / rows.length
+    rows.forEach((ps, r) => {
+      ctx.save(); ctx.beginPath(); ctx.rect(0, r * H, 1920, H); ctx.clip(); ctx.translate(0, r * H)
+      F.bg(ctx, 1920, H, t)
+      const scale = H / 560, ground = H - 34, n = F.order.length, gap = 1920 / (n + 0.4)
+      F.order.forEach((who, j) => {
+        const P = F.mod.people[who], x = gap * (j + 0.7), facing = j < n / 2 ? 1 : -1
+        if (ps === 'sit' && !P.kind) { const sh = (P.kid ? 0.2 : 0.235) * P.h * scale; ctx.fillStyle = 'rgba(80,55,35,.85)'; ctx.fillRect(x - 46 * scale - (facing > 0 ? 30 : -30) * scale, ground - sh, 92 * scale, sh) }
+        F.mod.drawPerson(ctx, who, { x, y: ground, scale, t: t + j * 0.37, talk: (r === 1 ? 0.6 : 0), pose: ps, facing })
+      })
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, 420, 30); ctx.fillStyle = '#fff'; ctx.font = '17px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'left'
+      ctx.fillText(`${F.title}: ${ps}${r === 1 ? ' (talking)' : ''}`, 10, 21)
+      ctx.restore()
+    })
+    return
+  }
+  list.forEach((F, i) => {
+    const big = list.length === 1
+    const W = big ? 1920 : 960, H = big ? 1080 : 540
+    const ox = big ? 0 : (i % 2) * 960, oy = big ? 0 : Math.floor(i / 2) * 540
+    ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, W, H); ctx.clip(); ctx.translate(ox, oy)
+    F.bg(ctx, W, H, t)
+    const scale = big ? 1.45 : 0.78, ground = H - (big ? 150 : 70)
+    const n = F.order.length, gap = W / (n + 0.4)
+    F.order.forEach((who, j) => {
+      const P = F.mod.people[who]
+      const x = gap * (j + 0.7), facing = j < n / 2 ? 1 : -1
+      if (pose === 'sit' && !P.kind) { // a crate to sit on
+        const sh = (P.kid ? 0.2 : 0.235) * P.h * scale
+        ctx.fillStyle = 'rgba(80,55,35,.85)'; ctx.fillRect(x - 46 * scale - (facing > 0 ? 30 : -30) * scale, ground - sh, 92 * scale, sh)
+      }
+      const talk = talkAt(t, j)
+      F.mod.drawPerson(ctx, who, { x, y: ground, scale, t: t + j * 0.37, talk, pose, facing })
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(x - gap * 0.48, ground + (big ? 16 : 8), gap * 0.96, big ? 32 : 20)
+      ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = `${big ? 22 : 14}px -apple-system, system-ui, sans-serif`; ctx.textAlign = 'center'
+      ctx.fillText((P.label || who) + (talk > 0 ? ' (talking)' : ''), x, ground + (big ? 40 : 22))
+    })
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, 34)
+    ctx.fillStyle = '#fff'; ctx.font = '17px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'left'
+    ctx.fillText(`${F.title}   pose: ${pose}   t=${t.toFixed(1)}`, 12, 23)
+    ctx.restore()
+  })
+}
+
+// --- simple backdrops in each style (only for this check page) ---
+function drawQuiltBg(ctx, W, H) {
+  for (let y = 0; y < H; y += 60) for (let x = 0; x < W; x += 60) { ctx.fillStyle = ((x + y) / 60) % 2 ? '#efe0bf' : '#e6d3ad'; ctx.fillRect(x, y, 60, 60) }
+  ctx.fillStyle = '#7d9a6e'; ctx.fillRect(0, H - 80, W, 80)
+}
+function drawBrazilBg(ctx, W, H, t) {
+  ctx.fillStyle = '#f6c945'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#2a9d6f'; ctx.beginPath(); ctx.arc(W * 0.8, H * 0.35, 120, 0, 7); ctx.fill()
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, H - 80, W, 80); ctx.strokeStyle = '#111'; ctx.lineWidth = 9
+  for (let r = 0; r < 3; r++) { ctx.beginPath(); for (let x = 0; x <= W; x += 8) ctx.lineTo(x, H - 62 + r * 22 + Math.sin(x / 38) * 7); ctx.stroke() }
+}
+function drawOmanBg(ctx, W, H) {
+  ctx.fillStyle = '#1e2350'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = 'rgba(190,200,230,.18)'; ctx.lineWidth = 1.5
+  for (let y = 40; y < H; y += 80) for (let x = 40; x < W; x += 80) for (const a of [0, Math.PI / 4]) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.strokeRect(-20, -20, 40, 40); ctx.restore() }
+  ctx.fillStyle = '#c9a774'; ctx.fillRect(0, H - 80, W, 80); ctx.fillStyle = '#b9c4dc'; ctx.fillRect(0, H - 80, W, 6)
+}
+function drawJapanBg(ctx, W, H) {
+  ctx.fillStyle = '#efe6d2'; ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = 'rgba(60,50,40,.05)'; for (let i = 0; i < 900; i++) { const a = (i * 7919) % W, b = (i * 104729) % H; ctx.fillRect(a, b, 2, 1) }
+  ctx.strokeStyle = 'rgba(40,35,30,.25)'; ctx.lineWidth = 2; for (let x = 120; x < W; x += 240) { ctx.beginPath(); ctx.moveTo(x, 34); ctx.lineTo(x, H - 80); ctx.stroke() }
+  ctx.fillStyle = '#c8b48a'; ctx.fillRect(0, H - 80, W, 80)
+}
+
+const bar = document.getElementById('bar')
+bar.innerHTML = '<a href="?">cycle all</a><a href="?fam=us">us</a><a href="?fam=brazil">brazil</a><a href="?fam=oman">oman</a><a href="?fam=japan">japan</a>' + POSES.map((p) => `<a href="?pose=${p}">${p}</a>`).join('')
+if (fixedT != null) render(fixedT)
+else { const t0 = performance.now(); let n = 0; const loop = () => { render((performance.now() - t0) / 1000); document.body.dataset.frames = ++n; requestAnimationFrame(loop) }; requestAnimationFrame(loop) }
+</script>
+</body>
+</html>
