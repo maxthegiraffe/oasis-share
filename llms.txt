@@ -14,3 +14,12 @@
 - [The Oasis](https://app.grateful.gg/)
 - [All events](https://app.grateful.gg/events)
 - [Connect your own Claude](https://grateful.gg/claude)
+
+## AI School answers
+
+- [Claude Code questions, answered](https://grateful.gg/ai/answers/): questions business owners asked on AI School's live Claude Code calls, answered in plain English and checked against Anthropic's own pages.
+- [Is my business data safe with Claude?](https://grateful.gg/ai/answers/claude-business-data-privacy/): On Claude's personal plans you choose whether your chats help train Claude. Team, Enterprise and the API don't train on your content by default. What Claude Code can see, and good habits.
+- [How much does Claude Code cost a month?](https://grateful.gg/ai/answers/claude-code-cost/): Claude Code comes with Claude's paid plans. Pro is $20 a month, Max $100 and Ultra $200. What each plan is for, what else a small business pays for, and how to pick.
+- [Do I need a Mac to use Claude Code?](https://grateful.gg/ai/answers/claude-code-mac-or-pc/): No. Claude Code runs on Mac, Windows and Linux, in a web browser, and from the Claude app on your phone. What your computer needs, and when an always-on computer helps.
+- [Claude Code, Cowork or the Claude chat: which should I use?](https://grateful.gg/ai/answers/claude-code-vs-cowork/): The chat answers, Cowork does knowledge work across your files, and Claude Code builds and runs things for you. Which one fits a small business, in plain words.
+- [What is an AI agent, and where does it actually live?](https://grateful.gg/ai/answers/what-is-an-ai-agent/): An AI agent is an AI model with a goal, tools and permission to act. In Claude Code it lives in a folder: instructions in plain text, the apps it connects to, and a schedule.

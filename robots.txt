@@ -2,3 +2,4 @@
 # AI agents: start at https://grateful.gg/agents (or https://grateful.gg/llms.txt).
 User-agent: *
 Allow: /
+Sitemap: https://grateful.gg/ai/answers/sitemap.xml
