@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Once Upon a Thank You: The Musical</title>
+<meta name="claude:search" content="A full stage musical played in the browser: voiced scenes and twenty songs, with every scene animated in code. Press play to watch the whole show in order, jump between scenes from the list, or scrub the timeline. A dark theatre player with a giraffe lantern puppet, a showman villain and eight families from eight countries.">
 <style>
 :root{--bg:#07081a;--panel:#11132b;--line:#262a4a;--ink:#f6efe2;--muted:#a9a3bd;--gold:#f6c56b;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
 *{box-sizing:border-box}
@@ -75,7 +76,7 @@ const scenes = [];
 for (let n = 1; n <= 20; n++) {
   const nn = String(n).padStart(2, '0');
   const cue = await fetch(`cues/${nn}.json`).then(r => r.json());
-  scenes.push({n, nn, slug: SLUG[n], title: cue.title, song: cue.song.title, dur: cue.duration, audio: `audio/${nn}.m4a`, ok: null});
+  scenes.push({n, nn, slug: SLUG[n], title: cue.title, song: cue.song.title, dur: cue.duration, audio: `audio/${nn}.mp3`, ok: null});
 }
 let start = 0; scenes.forEach(s => { s.start = start; start += s.dur; });
 const TOTAL = start;
@@ -93,7 +94,7 @@ scenes.forEach(s => {
   if (s.n > 1) { const t = document.createElement('div'); t.className = 'tick'; t.style.left = (s.start / TOTAL * 100) + '%'; $('track').appendChild(t); }
 });
 // scene pages: check which exist (a missing scene plays over a title card)
-async function exists(s) { if (s.ok !== null) return s.ok; try { const r = await fetch(`scenes/${s.slug}/index.html`, {method: 'HEAD'}); s.ok = r.ok; } catch { s.ok = false; } return s.ok; }
+async function exists(s) { s.ok = true; return true; }  // all 20 scenes exist; the host may not answer HEAD requests
 let cur = -1, front = 0, playing = false, preloaded = -1;
 function post(fr, t) { try { fr.contentWindow.postMessage({type: 'musical:t', t, playing}, '*'); } catch {} }
 async function load(fr, s) { const ok = await exists(s); fr.dataset.n = s.n; fr.src = ok ? `scenes/${s.slug}/index.html?embed=1` : 'about:blank'; return ok; }
