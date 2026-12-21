@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 5. Japan: gold in the cracks</title>
+<script>
+  window.__errors = [];
+  window.__note = (m) => { window.__errors.push(String(m)); document.documentElement.dataset.errors = window.__errors.join(' | '); };
+  addEventListener('error', (e) => __note(e.message || 'error'), true);
+  addEventListener('unhandledrejection', (e) => __note(e.reason));
+</script>
+</head>
+<body>
+<script type="module">
+import { createStage, clamp, hash, noise1 } from '../../shared/stage.js';
+import { drawGigi, gigiHeadPos } from '../../shared/gigi.js';
+import { drawMore } from '../../shared/more.js';
+import { windowShot } from '../../shared/wall.js';
+import { drawPerson, palette as P } from '../../shared/people/japan.js';
+
+const stage = await createStage({ scene: 5, canvas: true });
+const { ctx, width: W, height: H } = stage;
+const TAU = Math.PI * 2;
+
+// ---------------------------------------------------------------- time helpers (story moments come from the cues)
+const ease = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ramp = (t, a, d = 1) => clamp((t - a) / d, 0, 1);
+const win = (t, a, b, fi = 0.6, fo = 0.6) => Math.min(ramp(t, a, fi), 1 - ramp(t, b - fo, fo));
+const NONE = { t0: 1e9, t1: 1e9, text: '' };
+function L(re, who) { const l = stage.findLine(re, who); if (!l) console.warn('cue not found:', re); return l || NONE; }
+function at(line, word) {
+  const i = line.text.toLowerCase().indexOf(word.toLowerCase());
+  return i < 0 ? line.t0 : line.t0 + (line.t1 - line.t0) * (i / Math.max(1, line.text.length));
+}
+const SONG = stage.cues.song || { t0: 1e9, t1: 1e9 };
+const fam = (re) => stage.lines.find((l) => l.who === 'family' && re.test(l.text)) || NONE;
+
+const C = {
+  title: L('Scene five'),
+  plays: L('plays the passage'),
+  bowl: L('tea bowl'),
+  no: L(/^No\./, 'hana'),
+  kneels: L('kneels over the pieces'),
+  gathers: L('gathers the pieces'),
+  broke: L('I broke it', 'hana'),
+  oneNote: L('one note', 'fumiko'),
+  box: L('lacquer box'),
+  bring: L('Bring me my bowl', 'fumiko'),
+  brings: L('Hana brings it'),
+  grandpa: L('Your grandfather', 'fumiko'),
+  prettiest: L('prettiest', 'hana'),
+  mixing: L('mixing the lacquer'),
+  arigatai: L('Do you know where', 'fumiko'),
+  shops: L('the shops will say', 'fumiko'),
+  sweep: L('Sweep it up', 'fumiko'),
+  kneel: L('we kneel', 'fumiko'),
+  golden: L('golden line', 'fumiko'),
+  gold1: L('Gold in the cracks', 'fumiko'),
+  where1: L('Gold where it broke', 'fumiko'),
+  shattered1: L('The place that it shattered', 'fumiko'),
+  spoke1: L('where it spoke', 'fumiko'),
+  hide: L("Don't hide the line", 'fumiko'),
+  paint: L('Paint it with light', 'fumiko'),
+  rare: L('So rare', 'fumiko'),
+  four: L('Four hundred notes and I knew', 'hana'),
+  but: L('in its place but the one', 'hana'),
+  quiet: L('so quiet', 'hana'),
+  heard: L('Heard nothing', 'hana'),
+  hands: L('hands that could play', 'hana'),
+  piano: L('And a piano', 'hana'),
+  row: L('second row', 'hana'),
+  smiled: L('smiled', 'hana'),
+  gold2: fam(/Gold in the cracks/),
+  where2: fam(/Gold where it broke/),
+  shattered2: fam(/shattered/),
+  spoke2: fam(/where it spoke/),
+  astray: fam(/One note astray/),
+  whole: fam(/whole song/),
+  arigato: fam(/Arigato/),
+  gigi: L('Gigi passes the paper screen'),
+  above: L('whole evening from above'),
+  fit: L('fit the first piece'),
+  wall: L('Arigato', 'wall'),
+};
+
+// ---------------------------------------------------------------- the room (world units: 2400 x 1350)
+const RW = 2400, RH = 1700, FLOOR = 1040;
+const PIANO = { x: 330, y: FLOOR, w: 470, h: 430 };            // upright piano, keyboard faces right
+const STOOL = 900, TABLE = { x: 1220, y: FLOOR };
+const SHOJI = { x: 960, y: 170, w: 860, h: 560 };              // the paper screen at the back (visions, Gigi's shadow)
+const DOOR = { x: 1980, y: 250, w: 280, h: FLOOR - 250 };      // the sliding door Obaachan comes through
+const LAMP = { x: 1880, y: FLOOR };
+const BOWL0 = { x: PIANO.x + 120, y: PIANO.y - PIANO.h - 4 };  // the recital bowl on the piano
+const BREAK = { x: 1060, y: FLOOR + 20 };                      // where it lands
+
+// seeded broken pieces (scatter around BREAK)
+const PIECES = Array.from({ length: 6 }, (_, i) => ({ dx: (hash(i * 3.1) - 0.5) * 220, dy: (hash(i * 5.7) - 0.5) * 40, rot: hash(i * 9.3) * TAU, a0: i / 6 * TAU, a1: (i + 1) / 6 * TAU }));
+// seeded kintsugi veins that crawl across the whole room in the chorus
+const VEINS = [];
+{
+  let n = 0;
+  for (let b = 0; b < 16; b++) {
+    let x = 200 + hash(b * 4.2) * 2000, y = 120 + hash(b * 7.9) * 1100, a = hash(b * 1.3) * TAU;
+    const pts = [{ x, y }];
+    for (let i = 0; i < 26; i++) { n++; a += (hash(n * 2.3) - 0.5) * 1.4; const l = 20 + hash(n * 3.7) * 40; x += Math.cos(a) * l; y += Math.sin(a) * l; pts.push({ x, y }); }
+    VEINS.push({ pts, d: hash(b * 8.8) * 0.5 });
+  }
+}
+
+// ---------------------------------------------------------------- ink tools
+function stroke(c, pts, w, col, alpha = 1, prog = 1) { // a tapered brush stroke through pts
+  const n = Math.max(2, Math.floor(pts.length * prog));
+  if (n < 2) return;
+  const Lft = [], Rgt = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], p = pts[i];
+    let nx = -(b.y - a.y), ny = b.x - a.x; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+    const u = i / (n - 1), ww = w * (0.25 + 0.75 * Math.pow(Math.sin(Math.PI * clamp(u * 0.92 + 0.04, 0, 1)), 0.6));
+    Lft.push({ x: p.x + nx * ww / 2, y: p.y + ny * ww / 2 }); Rgt.push({ x: p.x - nx * ww / 2, y: p.y - ny * ww / 2 });
+  }
+  c.save(); c.globalAlpha *= alpha; c.fillStyle = col; c.beginPath();
+  Lft.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)));
+  for (let i = Rgt.length - 1; i >= 0; i--) c.lineTo(Rgt[i].x, Rgt[i].y);
+  c.closePath(); c.fill(); c.restore();
+}
+function line(x0, y0, x1, y1, wob = 3, seed = 0, n = 8) { const o = []; for (let i = 0; i <= n; i++) { const u = i / n; o.push({ x: lerp(x0, x1, u) + (hash(seed + i) - 0.5) * wob, y: lerp(y0, y1, u) + (hash(seed + i + 50) - 0.5) * wob }); } return o; }
+function washRect(c, x, y, w, h, col, a) { c.save(); c.globalAlpha *= a; c.fillStyle = col; c.fillRect(x, y, w, h); c.globalAlpha *= 0.5; c.fillRect(x - 6, y + 4, w + 10, h - 6); c.restore(); }
+function note(c, x, y, s, col, rot = 0) { c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s); c.fillStyle = col; c.beginPath(); c.ellipse(0, 0, 13, 9, -0.4, 0, TAU); c.fill(); c.fillRect(9, -44, 4, 44); c.beginPath(); c.moveTo(13, -44); c.quadraticCurveTo(30, -30, 24, -14); c.lineTo(22, -18); c.quadraticCurveTo(24, -30, 13, -34); c.fill(); c.restore(); }
+function goldGlow(c, x, y, r, a) { if (a <= 0) return; c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, `rgba(255,214,110,${0.7 * a})`); g.addColorStop(1, 'rgba(255,214,110,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.restore(); }
+
+// a tea bowl seen from the side; cracks drawn as gold lines when `gold` > 0
+function bowlSide(c, x, y, s, base, gold, veins = 1, t = 0) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = base; c.beginPath(); c.moveTo(-60, -60); c.bezierCurveTo(-58, 0, -30, 8, 0, 8); c.bezierCurveTo(30, 8, 58, 0, 60, -60); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.moveTo(20, -60); c.bezierCurveTo(40, -20, 30, 6, 0, 8); c.bezierCurveTo(30, 8, 58, 0, 60, -60); c.fill();
+  c.fillStyle = P.inkSoft; c.fillRect(-22, 8, 44, 10);
+  c.strokeStyle = P.ink; c.lineWidth = 3; c.beginPath(); c.ellipse(0, -60, 60, 10, 0, 0, TAU); c.stroke();
+  if (gold > 0) {
+    const glint = 0.6 + 0.4 * Math.sin(t * 3);
+    c.strokeStyle = `rgba(232,186,70,${gold})`; c.lineWidth = 4 + 1.5 * glint; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-50, -58); c.lineTo(-30, -30); c.lineTo(-38, -6); c.moveTo(-30, -30); c.lineTo(-6, -20);
+    if (veins > 1) { c.moveTo(40, -59); c.lineTo(24, -36); c.lineTo(34, -14); c.lineTo(18, 4); }
+    c.stroke();
+    goldGlow(c, -30, -30, 50, gold * glint * 0.6);
+  }
+  c.restore();
+}
+function shard(c, x, y, s, a0, a1, rot, gold = 0) { // a piece of the broken bowl, seen from above
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s * 0.7);
+  c.fillStyle = P.indigo; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 50, a0, a1); c.closePath(); c.fill();
+  c.fillStyle = P.paper; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 30, a0, a1); c.closePath(); c.fill();
+  c.strokeStyle = gold > 0 ? `rgba(232,186,70,${0.4 + 0.6 * gold})` : P.ink; c.lineWidth = gold > 0 ? 5 : 2; c.stroke();
+  c.restore();
+}
+
+// ---------------------------------------------------------------- the static room, painted once on paper
+const room = document.createElement('canvas'); room.width = RW; room.height = RH;
+{
+  const c = room.getContext('2d');
+  c.fillStyle = P.paper; c.fillRect(0, 0, RW, RH);
+  for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(${hash(i) < 0.5 ? '120,100,70' : '255,255,240'},${0.04 + hash(i * 2.1) * 0.05})`; c.fillRect(hash(i * 3.3) * RW, hash(i * 7.7) * RH, 1 + hash(i * 1.9) * 3, 1); }
+  // back wall wash and posts
+  washRect(c, 0, 0, RW, FLOOR - 30, P.ochre, 0.22);
+  washRect(c, 0, 0, RW, 90, P.inkSoft, 0.5);
+  for (const x of [120, 900, 1880, 2300]) { washRect(c, x, 80, 46, FLOOR - 100, '#6b4a30', 0.55); stroke(c, line(x, 80, x, FLOOR - 30, 4, x), 6, P.ink, 0.8); stroke(c, line(x + 46, 80, x + 46, FLOOR - 30, 4, x + 3), 4, P.ink, 0.6); }
+  stroke(c, line(0, 88, RW, 88, 6, 11, 16), 10, P.ink, 0.85);
+  // tatami floor
+  washRect(c, 0, FLOOR - 30, RW, RH - FLOOR + 30, P.moss, 0.38);
+  washRect(c, 0, FLOOR - 30, RW, RH - FLOOR + 30, P.gambogePale, 0.35);
+  for (let i = 0; i < 7; i++) stroke(c, line(i * 400 - 100, FLOOR - 30, i * 400 - 400, RH, 6, i * 9), 8, P.ink, 0.5);
+  stroke(c, line(0, FLOOR - 30, RW, FLOOR - 30, 4, 77, 16), 9, P.ink, 0.8);
+  for (let y = FLOOR; y < RH; y += 22) stroke(c, line(0, y, RW, y, 3, y, 10), 1.5, P.inkSoft, 0.18);
+  // shoji frame
+  washRect(c, SHOJI.x - 16, SHOJI.y - 16, SHOJI.w + 32, SHOJI.h + 32, '#6b4a30', 0.6);
+  c.fillStyle = '#f6efdc'; c.fillRect(SHOJI.x, SHOJI.y, SHOJI.w, SHOJI.h);
+  // sliding door
+  washRect(c, DOOR.x, DOOR.y, DOOR.w, DOOR.h, P.indigoPale, 0.45);
+  stroke(c, line(DOOR.x, DOOR.y, DOOR.x, DOOR.y + DOOR.h, 3, 5), 5, P.ink, 0.8); stroke(c, line(DOOR.x + DOOR.w, DOOR.y, DOOR.x + DOOR.w, DOOR.y + DOOR.h, 3, 6), 5, P.ink, 0.8);
+  // a hanging scroll (kakejiku) with an ink branch
+  washRect(c, 300, 140, 150, 360, '#f3ead3', 1); stroke(c, line(300, 140, 450, 140, 2, 3), 8, P.ink, 0.9); stroke(c, line(300, 500, 450, 500, 2, 4), 8, P.ink, 0.9);
+  stroke(c, [{ x: 330, y: 470 }, { x: 360, y: 400 }, { x: 400, y: 330 }, { x: 420, y: 230 }], 9, P.ink, 0.8);
+  for (let i = 0; i < 7; i++) { c.fillStyle = P.vermilion; c.globalAlpha = 0.7; c.beginPath(); c.arc(350 + hash(i) * 80, 230 + hash(i + 3) * 220, 7, 0, TAU); c.fill(); c.globalAlpha = 1; }
+}
+// the shoji's lattice (drawn over visions so they look like shadows on the paper)
+function lattice(c, a = 1) {
+  c.save(); c.globalAlpha = a; c.strokeStyle = '#5a3c26'; c.lineWidth = 5;
+  for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(SHOJI.x + i * SHOJI.w / 6, SHOJI.y); c.lineTo(SHOJI.x + i * SHOJI.w / 6, SHOJI.y + SHOJI.h); c.stroke(); }
+  for (let i = 1; i < 5; i++) { c.beginPath(); c.moveTo(SHOJI.x, SHOJI.y + i * SHOJI.h / 5); c.lineTo(SHOJI.x + SHOJI.w, SHOJI.y + i * SHOJI.h / 5); c.stroke(); }
+  c.restore();
+}
+
+// ---------------------------------------------------------------- who is where
+const SC = 1.0;
+function hanaAt(t) {
+  const tNo = C.no.t0, tGo = C.bring.t1 - 0.4, tBack = C.brings.t0;
+  if (t < tNo - 0.6) return { x: STOOL, y: FLOOR, f: -1, pose: 'sit' };
+  if (t < tNo + 0.3) return { x: lerp(STOOL, BREAK.x + 130, ease((t - tNo + 0.6) / 0.9)), y: FLOOR, f: -1, pose: 'walk' };
+  if (t < tGo) return { x: BREAK.x + 130, y: FLOOR, f: -1, pose: 'kneel' };
+  if (t < tGo + 2.2) return { x: lerp(BREAK.x + 130, DOOR.x + 160, ease((t - tGo) / 2.2)), y: FLOOR, f: 1, pose: 'walk' };
+  if (t < tBack - 0.6) return { x: DOOR.x + 200, y: FLOOR, f: 1, pose: 'walk', gone: true };
+  if (t < tBack + 2) return { x: lerp(DOOR.x + 160, TABLE.x + 170, ease((t - tBack + 0.6) / 2.6)), y: FLOOR, f: -1, pose: 'walk' };
+  return { x: TABLE.x + 170, y: FLOOR, f: -1, pose: 'kneel' };
+}
+function fumikoAt(t) {
+  const tIn = at(C.kneels, 'stands in the doorway'), tG = C.gathers.t0, tT = C.box.t0;
+  if (t < tIn - 1) return null;
+  if (t < tG) return { x: DOOR.x + 140, y: FLOOR, f: -1, pose: 'stand' };
+  if (t < tG + 1.8) return { x: lerp(DOOR.x + 140, BREAK.x - 120, ease((t - tG) / 1.8)), y: FLOOR, f: -1, pose: 'walk' };
+  if (t < tT - 1.2) return { x: BREAK.x - 120, y: FLOOR, f: 1, pose: 'kneel' };
+  if (t < tT + 0.6) return { x: lerp(BREAK.x - 120, TABLE.x - 160, ease((t - tT + 1.2) / 1.8)), y: FLOOR, f: 1, pose: 'walk' };
+  return { x: TABLE.x - 160, y: FLOOR, f: 1, pose: 'kneel' };
+}
+const faceOf = (p, who) => ({ x: p.x, y: p.y - (who === 'hana' ? 256 : 356) * SC * (p.pose === 'kneel' ? 0.62 : p.pose === 'sit' ? 0.7 : 0.88) });
+
+// ---------------------------------------------------------------- camera
+const shots = [];
+const shot = (t, d, f) => { if (t < 1e8) shots.push({ t, d, f: typeof f === 'function' ? f : () => f }); };
+const frame = (x, y, z, fy = 0.42) => ({ x, y: y + (0.5 - fy) * H / z, z });
+const onHana = (z, dx = 0) => (t) => { const p = faceOf(hanaAt(t), 'hana'); return frame(p.x + dx / z, p.y, z); };
+const onFumi = (z, dx = 0) => (t) => { const q = fumikoAt(t); const p = q ? faceOf(q, 'fumiko') : { x: DOOR.x, y: 600 }; return frame(p.x + dx / z, p.y, z); };
+const two = (z) => (t) => { const a = faceOf(hanaAt(t), 'hana'), q = fumikoAt(t), b = q ? faceOf(q, 'fumiko') : a; return frame((a.x + b.x) / 2, Math.min(a.y, b.y) + 30, z, 0.45); };
+const WIDE = frame(1200, 780, 0.82, 0.5), SHOJI_SHOT = frame(SHOJI.x + SHOJI.w / 2, SHOJI.y + SHOJI.h / 2, 1.75, 0.45);
+const BOWLS = (z) => frame(TABLE.x, FLOOR - 120, z, 0.5);
+{
+  shot(0, 1, frame(900, 760, 0.95, 0.5));
+  shot(C.plays.t0, 3, onHana(1.45, -260));
+  shot(at(C.plays, 'misses'), 1, onHana(2.2, -200));
+  shot(at(C.plays, 'slams'), 0.8, frame(640, 700, 1.6, 0.42));
+  shot(C.bowl.t0, 1.4, frame(BOWL0.x + 200, BOWL0.y + 60, 1.9, 0.4));
+  shot(at(C.bowl, 'falls'), 1.6, frame(950, 880, 1.25, 0.45));
+  shot(C.no.t0, 1.2, onHana(2.3));
+  shot(at(C.kneels, 'lamp'), 2, WIDE);
+  shot(at(C.kneels, 'Obaachan'), 1.8, onFumi(1.9, -150));
+  shot(C.gathers.t0, 2, two(1.3));
+  shot(C.broke.t0, 1.2, onHana(2.2, 160));
+  shot(at(C.broke, 'Chopin'), 1.6, SHOJI_SHOT);
+  shot(C.oneNote.t0, 1.4, onFumi(2.2, 160));
+  shot(at(C.oneNote, 'three hundred'), 1.6, SHOJI_SHOT);
+  shot(C.box.t0, 1.6, BOWLS(1.9));
+  shot(C.bring.t0, 1.2, onFumi(2.1, 120));
+  shot(C.bring.t1 - 0.4, 2, frame(1700, 640, 1.0, 0.45));
+  shot(C.brings.t0, 1.6, (t) => { const p = faceOf(hanaAt(t), 'hana'); return frame(p.x, p.y + 60, 1.9); });
+  shot(C.grandpa.t0, 1.4, onFumi(2.0, 140));
+  shot(at(C.grandpa, 'Sixty'), 1.8, SHOJI_SHOT);
+  shot(C.prettiest.t0, 1.2, onHana(2.4, -120));
+  shot(C.mixing.t0, 1.4, BOWLS(2.2));
+  shot(C.arigatai.t0, 1.6, onFumi(1.8, 200));
+  shot(at(C.arigatai, 'Ari:'), 1.6, SHOJI_SHOT);
+  shot(at(C.arigatai, 'Rare') - 0.3, 1.2, SHOJI_SHOT);
+  shot(at(C.arigatai, 'We give') + 1, 1.6, two(1.2));
+  shot(at(C.arigatai, 'Perfect bowls'), 1.4, SHOJI_SHOT);
+  shot(at(C.arigatai, 'A factory'), 1.6, frame(SHOJI.x + SHOJI.w / 2, SHOJI.y + SHOJI.h / 2, 1.2, 0.45));
+  shot(SONG.t0 + 0.5, 4, WIDE);
+  shot(SONG.t0 + 7, 4, two(1.5));
+  shot(SONG.t0 + 12, 3, BOWLS(2.4));
+  shot(C.shops.t0, 1.6, SHOJI_SHOT);
+  shot(C.sweep.t0, 1.4, frame(BREAK.x + 300, 800, 1.3, 0.45));
+  shot(C.kneel.t0, 2, two(1.4));
+  shot(C.golden.t0, 1.6, BOWLS(2.6));
+  shot(C.gold1.t0, 2, WIDE);
+  shot(C.shattered1.t0, 1.6, BOWLS(1.6));
+  shot(C.hide.t0, 1.6, two(1.25));
+  shot(C.rare.t0, 2, frame(1200, 760, 0.78, 0.5));
+  shot(C.rare.t1 + 2, 4, onFumi(1.8, 180));
+  shot(C.rare.t1 + 8, 4, onHana(1.8, -180));
+  shot(C.four.t0, 2, frame(1100, 720, 0.95, 0.48));
+  shot(C.but.t0, 1.4, onHana(2.2, 150));
+  shot(C.quiet.t0, 2, SHOJI_SHOT);
+  shot(C.heard.t0, 1.6, onHana(2.6));
+  shot(C.heard.t1 - 0.6, 2.2, frame(1350, 640, 0.9, 0.42));
+  shot(C.hands.t0 + 1, 1.6, (t) => { const p = faceOf(hanaAt(t), 'hana'); return frame(p.x, p.y + 70, 2.4); });
+  shot(C.piano.t0, 1.6, frame(900, 760, 0.9, 0.48));
+  shot(C.row.t0, 1.6, SHOJI_SHOT);
+  shot(at(C.smiled, 'And smiled'), 1.6, onFumi(2.1, 140));
+  shot(C.smiled.t1 - 4, 2, two(1.3));
+  shot(C.gold2.t0, 1.6, WIDE);
+  shot(C.shattered2.t0, 1.6, BOWLS(1.7));
+  shot(C.astray.t0, 1.6, frame(1150, 720, 0.95, 0.48));
+  shot(C.arigato.t0, 2, frame(1200, 760, 0.8, 0.5));
+  shot(C.arigato.t1 + 3, 5, two(1.45));
+  shot(C.arigato.t1 + 12, 6, BOWLS(2.0));
+  shot(C.gigi.t0, 2.4, frame(1350, 660, 0.92, 0.42));
+  shot(at(C.gigi, 'Hana looks up'), 1.6, onHana(2.2, -120));
+  shot(C.above.t0, 2, SHOJI_SHOT);
+  shot(at(C.above, 'her own two hands'), 1.6, (t) => { const p = faceOf(hanaAt(t), 'hana'); return frame(p.x, p.y + 70, 2.3); });
+  shot(C.fit.t0, 1.8, BOWLS(2.7));
+  shot(at(C.fit, 'a thin line') - 1.5, 1.5, WIDE);
+  shots.sort((a, b) => a.t - b.t);
+}
+function camAt(t) {
+  let i = 0;
+  for (let j = 0; j < shots.length; j++) if (shots[j].t <= t) i = j;
+  let j = i;
+  while (j > 0 && ease((t - shots[j].t) / shots[j].d) < 1) j--;
+  let c = shots[j].f(t);
+  for (let n = j + 1; n <= i; n++) {
+    const k = ease((t - shots[n].t) / shots[n].d), d = shots[n].f(t);
+    c = { x: lerp(c.x, d.x, k), y: lerp(c.y, d.y, k), z: Math.exp(lerp(Math.log(c.z), Math.log(d.z), k)) };
+  }
+  // the lid slam shakes the frame
+  const sl = at(C.plays, 'slams'), shake = Math.max(0, 1 - (t - sl - 0.2) / 0.5) * (t > sl + 0.2 ? 1 : 0) + Math.max(0, 1 - Math.abs(t - at(C.bowl, 'breaks') - 0.3) / 0.4) * 0.7;
+  const sx = shake > 0 ? Math.sin(t * 90) * 12 * shake : 0;
+  // never still: a breathing drift
+  const z = c.z * (1 + 0.012 * Math.sin(t * 0.23));
+  return { x: clamp(c.x + sx / z + 12 * Math.sin(t * 0.31) / z, W / 2 / z - 40, RW - W / 2 / z + 40), y: clamp(c.y + 8 * Math.sin(t * 0.41 + 1) / z, H / 2 / z - 40, RH - H / 2 / z + 40), z };
+}
+
+// ---------------------------------------------------------------- visions on the shoji (shadow play)
+function inShoji(c, a, fn) {
+  if (a <= 0.01) return;
+  c.save(); c.beginPath(); c.rect(SHOJI.x, SHOJI.y, SHOJI.w, SHOJI.h); c.clip(); c.globalAlpha = a;
+  c.translate(SHOJI.x, SHOJI.y); fn(c, SHOJI.w, SHOJI.h); c.restore();
+}
+function hall(c, w, h, t, o = {}) { // three hundred faces, a stage, a piano and a small girl
+  c.fillStyle = 'rgba(40,30,20,0.12)'; c.fillRect(0, 0, w, h);
+  c.fillStyle = 'rgba(31,29,27,0.7)'; c.fillRect(w * 0.3, h * 0.12, w * 0.4, h * 0.06);
+  c.beginPath(); c.ellipse(w * 0.43, h * 0.26, 46, 20, 0, 0, TAU); c.fill(); c.fillRect(w * 0.4, h * 0.18, 70, 50);
+  c.beginPath(); c.arc(w * 0.58, h * 0.2, 10, 0, TAU); c.fill(); c.fillRect(w * 0.575, h * 0.21, 12, 30);
+  let n = 0;
+  for (let r = 0; r < 10; r++) for (let i = 0; i < 30; i++) {
+    n++;
+    const u = (i + 0.5) / 30, x = w * (0.04 + 0.92 * u), y = h * (0.42 + r * 0.058) - Math.sin(u * Math.PI) * 18;
+    const hi = o.row && r === 1 && i === 15;
+    const turn = o.turn ? ease(clamp(o.turn * 1.6 - Math.abs(i - 15) / 15, 0, 1)) : 0;
+    c.fillStyle = hi ? `rgba(201,161,59,1)` : 'rgba(31,29,27,0.75)';
+    c.beginPath(); c.arc(x + turn * 4 * Math.sign(15 - i), y, hi ? 11 : 8, 0, TAU); c.fill();
+    if (turn > 0.5 && !hi && r < 4) { c.strokeStyle = 'rgba(246,239,220,0.9)'; c.lineWidth = 1.6; c.beginPath(); c.arc(x + 3 * Math.sign(15 - i), y + 1, 4, 0.3, Math.PI - 0.3); c.stroke(); }
+    if (hi) { const cl = Math.abs(Math.sin(t * 9)); c.fillStyle = P.gold; c.beginPath(); c.ellipse(x - 10 + cl * 6, y + 16, 5, 7, 0, 0, TAU); c.ellipse(x + 10 - cl * 6, y + 16, 5, 7, 0, 0, TAU); c.fill(); goldGlow(c, x, y, 60, 0.8); }
+  }
+}
+function noteRow(c, w, h, t, red, glow) { // rows of notes; one of them is the wrong one
+  for (let i = 0; i < 40; i++) {
+    const x = (i * 46 + t * 60) % (w + 80) - 40, y = h * 0.5 + Math.sin(i * 0.7 + t) * 60;
+    const bad = i === 17;
+    note(c, x, y, 1.2, bad ? (glow > 0 ? P.gold : `rgba(210,69,47,${0.6 + 0.4 * red})`) : 'rgba(31,29,27,0.8)', bad ? 0.4 * red : 0);
+  }
+}
+function kanji(c, w, h, t, k1, k2) {
+  c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = '700 230px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif';
+  const cs = ['有', 'り', '難', 'い'];
+  cs.forEach((ch, i) => {
+    const x = w * (0.17 + i * 0.22), a = ramp(k1, i * 0.12, 0.2);
+    const hi = (i === 0 && k2 === 1) || (i === 2 && k2 === 2);
+    c.globalAlpha = a; c.fillStyle = hi ? P.vermilion : P.ink;
+    c.fillText(ch, x, h * 0.48 + (hi ? -10 * Math.sin(t * 4) : 0));
+    if (hi) goldGlow(c, x, h * 0.48, 160, 0.7);
+  });
+  c.restore();
+}
+function bowlsGrid(c, w, h, t, many, rareK) { // identical factory bowls, one rare golden one
+  const n = Math.floor(lerp(6, 48, many));
+  const cols = n > 20 ? 12 : 6;
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i / cols), x = w * (0.08 + (i % cols + (many > 0.5 ? (t * 0.5) % 1 : 0)) / cols * 0.88), y = h * ((many > 0.5 ? 0.15 : 0.55) + r * 0.18);
+    bowlSide(c, x, y, many > 0.5 ? 0.45 : 0.8, i === 3 && rareK > 0 ? P.indigo : '#cfc6b0', i === 3 ? rareK : 0, 2, t);
+  }
+}
+function memory(c, w, h, t, k, threw) { // a young couple, a bowl dropping, nearly thrown away
+  c.fillStyle = 'rgba(31,29,27,0.78)';
+  const fig = (x, hh, hair) => { c.beginPath(); c.arc(x, h * 0.36, 26, 0, TAU); c.fill(); c.beginPath(); c.moveTo(x - 40, h * 0.9); c.lineTo(x - 26, h * 0.44); c.lineTo(x + 26, h * 0.44); c.lineTo(x + 40, h * 0.9); c.fill(); if (hair) { c.beginPath(); c.arc(x, h * 0.31, 22, Math.PI, TAU); c.fill(); } };
+  fig(w * 0.3, 1, false); fig(w * 0.45, 1, true);
+  const fall = ease(clamp(k * 2.4, 0, 1)), bx = w * 0.33 + fall * 40, by = lerp(h * 0.52, h * 0.88, fall * fall);
+  if (k < 0.45) bowlSide(c, bx, by, 0.5, 'rgba(31,29,27,0.85)', 0);
+  else for (let i = 0; i < 4; i++) shard(c, w * 0.33 + 40 + (i - 1.5) * 40, h * 0.9, 0.5, i / 4 * TAU, (i + 1) / 4 * TAU, i, 0);
+  // a bin on the right, and the bowl pulled back from it
+  c.fillStyle = 'rgba(31,29,27,0.6)'; c.fillRect(w * 0.75, h * 0.62, 90, 120);
+  if (threw > 0) { const u = Math.sin(Math.PI * clamp(threw, 0, 1)); bowlSide(c, lerp(w * 0.55, w * 0.78, u), h * 0.6 - u * 60, 0.6, P.indigo, 1, 2, t); }
+}
+function shops(c, w, h, t, k, sweep) { // the shops' cold glowing windows: buy new
+  for (let i = 0; i < 3; i++) {
+    const x = w * (0.06 + i * 0.32), y = h * 0.12, ww = w * 0.27, hh = h * 0.6, fl = 0.75 + 0.25 * noise1(t * 6 + i * 3);
+    const g = c.createLinearGradient(x, y, x + ww, y + hh); g.addColorStop(0, `rgba(60,90,255,${0.75 * fl})`); g.addColorStop(1, `rgba(150,60,230,${0.75 * fl})`);
+    c.fillStyle = g; c.fillRect(x, y, ww, hh);
+    for (let k2 = 0; k2 < 3; k2++) bowlSide(c, x + ww * (0.2 + k2 * 0.3), y + hh * 0.75 - ((t * 40 + k2 * 30) % 20), 0.4, '#e8f0ff', 0);
+    c.fillStyle = 'rgba(255,80,110,0.9)'; c.beginPath(); c.arc(x + ww - 18, y + 18, 9 + 3 * Math.sin(t * 8 + i), 0, TAU); c.fill();
+  }
+  if (k > 0) drawMore(c, { x: w * 0.53, y: h * 0.72, scale: 0.42, t, talk: 0, glitch: 0.25 + 0.2 * Math.sin(t * 5), facing: -1 });
+  if (sweep > 0) { // a broom pushing the old pieces away, new bowls dropping in
+    const bx = lerp(w * 0.9, w * 0.15, sweep);
+    for (let i = 0; i < 5; i++) shard(c, bx - 40 - i * 30, h * 0.9, 0.5, i, i + 1, i * 2, 0);
+    c.strokeStyle = '#6b4a30'; c.lineWidth = 8; c.beginPath(); c.moveTo(bx, h * 0.92); c.lineTo(bx + 90, h * 0.4); c.stroke();
+    c.fillStyle = P.gamboge; c.beginPath(); c.moveTo(bx - 40, h * 0.95); c.lineTo(bx + 30, h * 0.95); c.lineTo(bx + 10, h * 0.82); c.lineTo(bx - 10, h * 0.82); c.fill();
+  }
+}
+
+// ---------------------------------------------------------------- one frame inside the house
+function inside(c, t) {
+  const cam = camAt(t);
+  c.save();
+  c.fillStyle = P.paper; c.fillRect(0, 0, W, H);
+  c.translate(W / 2, H / 2); c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y);
+  c.drawImage(room, 0, 0);
+
+  // night through the shoji: moonlight moving across the paper, ink branches swaying
+  const moonX = SHOJI.x + lerp(SHOJI.w * 0.85, SHOJI.w * 0.15, t / stage.duration);
+  c.save(); c.beginPath(); c.rect(SHOJI.x, SHOJI.y, SHOJI.w, SHOJI.h); c.clip();
+  goldGlow(c, moonX, SHOJI.y + 120, 220, 0.25);
+  for (let b = 0; b < 3; b++) { const sw = Math.sin(t * 0.7 + b) * 14; stroke(c, [{ x: SHOJI.x - 20, y: SHOJI.y + 80 + b * 50 }, { x: SHOJI.x + 120, y: SHOJI.y + 100 + b * 40 + sw }, { x: SHOJI.x + 250 + sw, y: SHOJI.y + 70 + b * 60 + sw }], 8, 'rgba(31,29,27,0.28)'); }
+  c.restore();
+
+  // visions on the shoji
+  inShoji(c, win(t, at(C.broke, 'Chopin') - 0.3, C.oneNote.t1 + 0.4, 0.6, 0.6), (cc, w, h) => hall(cc, w, h, t));
+  inShoji(c, win(t, at(C.oneNote, 'one note') - 0.5, at(C.oneNote, 'three hundred') + 0.5, 0.4, 0.4), (cc, w, h) => noteRow(cc, w, h, t, 1, 0));
+  inShoji(c, win(t, at(C.grandpa, 'Your'), C.grandpa.t1 + 0.6, 0.6, 0.6), (cc, w, h) => memory(cc, w, h, t, ramp(t, at(C.grandpa, 'dropped'), 3), ramp(t, at(C.grandpa, 'almost threw'), 2.2)));
+  inShoji(c, win(t, at(C.arigatai, 'Arigatai'), at(C.arigatai, 'Rare') + 0.5, 0.6, 0.3), (cc, w, h) => kanji(cc, w, h, t, ramp(t, at(C.arigatai, 'Arigatai'), 1.5), t > at(C.arigatai, 'Katai') ? 2 : t > at(C.arigatai, 'Ari:') ? 1 : 0));
+  inShoji(c, win(t, at(C.arigatai, 'Rare') + 0.4, C.arigatai.t1 + 1, 0.5, 0.8), (cc, w, h) => bowlsGrid(cc, w, h, t, ramp(t, at(C.arigatai, 'A factory'), 3), ramp(t, at(C.arigatai, 'Rare'), 1) * (1 - ramp(t, at(C.arigatai, 'Perfect'), 1))));
+  inShoji(c, win(t, C.shops.t0 - 0.3, C.sweep.t1 + 1, 0.6, 0.8), (cc, w, h) => shops(cc, w, h, t, 1, ramp(t, C.sweep.t0, C.sweep.t1 - C.sweep.t0)));
+  inShoji(c, win(t, C.four.t0, C.heard.t1 + 0.4, 0.6, 0.5), (cc, w, h) => { if (t < C.quiet.t0) noteRow(cc, w, h, t, ramp(t, C.but.t0, 1), 0); else hall(cc, w, h, t * 0.2); });
+  inShoji(c, win(t, C.row.t0 - 0.2, C.smiled.t1 - 2, 0.6, 0.8), (cc, w, h) => hall(cc, w, h, t, { row: true, turn: ramp(t, C.smiled.t0, 3) }));
+  inShoji(c, win(t, C.astray.t0, C.whole.t1 + 0.6, 0.5, 0.6), (cc, w, h) => noteRow(cc, w, h, t, 1, ramp(t, C.astray.t0 + 1, 1)));
+  inShoji(c, win(t, C.above.t0, at(C.above, 'her own two hands') + 0.4, 0.6, 0.6), (cc, w, h) => hall(cc, w, h, t, { turn: 1 }));
+  // the word, glowing on the shoji when the family sings it, and when the wall answers
+  { const a = Math.max(win(t, C.arigato.t0, C.arigato.t1 + 4, 0.4, 1.5), 0); inShoji(c, a, (cc, w, h) => { cc.textAlign = 'center'; cc.textBaseline = 'middle'; cc.font = '700 150px "Hiragino Mincho ProN", "Yu Mincho", serif'; cc.fillStyle = P.gold; cc.fillText('ありがとう', w / 2, h / 2 + 4 * Math.sin(t * 3)); goldGlow(cc, w / 2, h / 2, 420, 0.7); }); }
+
+  // Gigi passes outside: her shadow huge on the shoji, lowering her head to the window
+  { const a = Math.max(win(t, C.heard.t1 - 0.5, C.piano.t0 + 1, 1.2, 1.5), win(t, C.gigi.t0, C.above.t0 + 2, 1.2, 1.5));
+    if (a > 0) {
+      const first = t < C.gigi.t0 - 2;
+      const t0 = first ? C.heard.t1 - 0.5 : C.gigi.t0;
+      const pass = ease(ramp(t, t0, 3.2)), neck = ease(ramp(t, t0 + (first ? 1.6 : 3.4), 2.4));
+      const x = lerp(SHOJI.x + SHOJI.w + 700, SHOJI.x + SHOJI.w * 0.95, pass);
+      shadowGigi(c, x, SHOJI.y + SHOJI.h + 120, 0.62, t, neck, a * 0.75);
+    } }
+  lattice(c, 1);
+
+  // lamp (andon): dark until it comes on, then the room warms
+  const lampOn = ramp(t, at(C.kneels, 'lamp'), 1.2);
+  { const x = LAMP.x, y = LAMP.y; washRect(c, x - 50, y - 210, 100, 200, lampOn > 0 ? '#fff0c4' : '#d9ccb0', 1); stroke(c, line(x - 50, y - 210, x - 50, y, 2, 1), 5, P.ink); stroke(c, line(x + 50, y - 210, x + 50, y, 2, 2), 5, P.ink); stroke(c, line(x - 58, y - 214, x + 58, y - 214, 2, 3), 7, P.ink);
+    goldGlow(c, x, y - 110, 700, lampOn * (0.55 + 0.05 * Math.sin(t * 7))); }
+  // the sliding door opens for Obaachan
+  { const op = ease(ramp(t, at(C.kneels, 'stands') - 1.4, 1.2)); if (op > 0) { c.fillStyle = 'rgba(31,29,27,0.55)'; c.fillRect(DOOR.x + 6, DOOR.y + 6, (DOOR.w - 12) * op, DOOR.h - 6); } }
+
+  // the piano: ink outlines and a dark wash, keys, the lid that slams
+  {
+    const { x, y, w, h } = PIANO;
+    washRect(c, x, y - h, w, h, P.ink, 0.82); washRect(c, x + 20, y - h + 20, w - 40, 120, P.inkSoft, 0.7);
+    stroke(c, line(x, y - h, x + w, y - h, 3, 21), 7, P.ink); stroke(c, line(x + w, y - h, x + w, y, 3, 22), 6, P.ink);
+    // keyboard shelf facing Hana
+    c.fillStyle = '#fbf6ea'; c.fillRect(x + w - 10, y - h * 0.52, 90, 26);
+    for (let i = 0; i < 6; i++) { c.fillStyle = P.ink; c.fillRect(x + w + i * 15, y - h * 0.52, 6, 14); }
+    const slam = at(C.plays, 'slams'), lid = t < slam ? 1 : 1 - ease(ramp(t, slam, 0.25));
+    c.save(); c.translate(x + w - 10, y - h * 0.52); c.rotate(-1.3 * lid); c.fillStyle = P.ink; c.fillRect(0, -8, 100, 10); c.restore();
+    c.fillStyle = P.ink; c.fillRect(x + 20, y, 20, 8); c.fillRect(x + w - 40, y, 20, 8);
+    // the piano itself glows gold at "a piano"
+    goldGlow(c, x + w / 2, y - h / 2, 380, win(t, at(C.piano, 'piano'), C.piano.t1 + 1, 0.3, 0.8));
+  }
+  // stool
+  stroke(c, line(STOOL - 50, FLOOR - 120, STOOL + 50, FLOOR - 120, 2, 31), 14, '#6b4a30'); stroke(c, line(STOOL - 40, FLOOR - 120, STOOL - 40, FLOOR, 2, 32), 7, P.ink); stroke(c, line(STOOL + 40, FLOOR - 120, STOOL + 40, FLOOR, 2, 33), 7, P.ink);
+  // low table (appears once Obaachan sets down the lacquer box)
+  const tab = ramp(t, C.box.t0 - 1.5, 1);
+  if (tab > 0) {
+    c.globalAlpha = tab;
+    c.fillStyle = '#5a2a1e'; c.beginPath(); c.ellipse(TABLE.x, FLOOR - 92, 190, 34, 0, 0, TAU); c.fill();
+    stroke(c, line(TABLE.x - 150, FLOOR - 90, TABLE.x - 150, FLOOR, 2, 41), 12, P.ink); stroke(c, line(TABLE.x + 150, FLOOR - 90, TABLE.x + 150, FLOOR, 2, 42), 12, P.ink);
+    // the lacquer box: black and vermilion, its lid lifting off
+    const bx = TABLE.x + 90, by = FLOOR - 120, lift = ramp(t, C.mixing.t0, 1.2);
+    c.fillStyle = P.ink; c.fillRect(bx - 50, by, 100, 40); c.fillStyle = P.vermilion; c.fillRect(bx - 50, by - 6 - 30 * lift, 100, 12);
+    c.fillStyle = P.gold; c.fillRect(bx - 30, by + 14, 60, 4);
+    c.globalAlpha = 1;
+  }
+
+  // the recital bowl: on the piano; it jumps, falls and breaks
+  const tj = at(C.bowl, 'jumps'), tf = at(C.bowl, 'falls'), tb = at(C.bowl, 'breaks');
+  const slamT = at(C.plays, 'slams');
+  if (t < tb) {
+    let bx = BOWL0.x, by = BOWL0.y, rot = 0;
+    if (t > slamT) { const hop = Math.sin(Math.PI * clamp((t - slamT) / 0.4, 0, 1)) * 30; by -= hop; bx += clamp((t - slamT) / 3, 0, 1) * 60; }
+    if (t > tj) { const k = clamp((t - tj) / 0.5, 0, 1); by -= Math.sin(Math.PI * k) * 60; bx += k * 80; }
+    if (t > tf) { const k = clamp((t - tf) / Math.max(0.4, tb - tf), 0, 1); bx = lerp(BOWL0.x + 200, BREAK.x, k); by = lerp(BOWL0.y - 20, BREAK.y - 10, k * k); rot = k * 4; }
+    c.save(); c.translate(bx, by); c.rotate(rot); bowlSide(c, 0, 0, 0.8, P.indigo, 0); c.restore();
+  } else {
+    const gath = ramp(t, C.gathers.t0 + 1.6, 2.2), f = fumikoAt(t);
+    if (t < C.box.t0) PIECES.forEach((p, i) => {
+      const k = ease(ramp(t, tb, 0.35)), g = ease(clamp(gath * 1.4 - i * 0.08, 0, 1));
+      const sx = BREAK.x + p.dx * k, sy = BREAK.y + p.dy * k - Math.sin(Math.PI * k) * 40;
+      const tx = f ? f.x + 50 : sx, ty = f ? f.y - 140 : sy;
+      if (g < 1) shard(c, lerp(sx, tx, g), lerp(sy, ty, g) - Math.sin(Math.PI * g) * 60, 0.8, p.a0, p.a1, p.rot + g * 3, 0);
+    });
+    // ink burst where it broke
+    const bk = ramp(t, tb, 0.6); if (bk < 1) { c.save(); c.globalAlpha = 1 - bk; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; stroke(c, [{ x: BREAK.x + Math.cos(a) * 30, y: BREAK.y + Math.sin(a) * 12 }, { x: BREAK.x + Math.cos(a) * (60 + 140 * bk), y: BREAK.y + Math.sin(a) * (24 + 50 * bk) }], 8, P.ink); } c.restore(); }
+    // on the table: the pieces laid out, mended with gold through the song
+    if (t > C.box.t0) {
+      const mend = ramp(t, C.golden.t0, C.golden.t1 - C.golden.t0 + 2);
+      const rise = win(t, C.shattered1.t0, C.spoke1.t1 + 2, 1, 1.2) + win(t, C.shattered2.t0, C.spoke2.t1 + 2, 1, 1.2);
+      const join = ease(ramp(t, C.fit.t0 + 1, 3));
+      PIECES.forEach((p, i) => {
+        if (i > 3) return;
+        const lay = { x: TABLE.x - 120 + i * 60, y: FLOOR - 110 };
+        const up = { x: TABLE.x + Math.cos(p.a0 + 0.5) * 50 * (1 - rise) , y: FLOOR - 300 + Math.sin(p.a0 + 0.5) * 30 * (1 - rise) };
+        const r = ease(clamp(rise, 0, 1));
+        let x = lerp(lay.x, up.x, r), y = lerp(lay.y, up.y, r) + Math.sin(t * 2 + i) * 6 * r;
+        if (i < 2 && join > 0) { x = lerp(x, TABLE.x - 25 + i * 50, join); y = lerp(y, FLOOR - 140, join); }
+        shard(c, x, y, 0.7 + 0.4 * r, p.a0, p.a1, p.rot * (1 - r), Math.max(mend, r));
+      });
+      if (join > 0) { c.save(); c.strokeStyle = P.gold; c.lineWidth = 6; c.beginPath(); c.moveTo(TABLE.x, FLOOR - 170); c.lineTo(TABLE.x, FLOOR - 170 + 60 * join); c.stroke(); c.restore(); goldGlow(c, TABLE.x, FLOOR - 140, 160, join * (0.7 + 0.3 * Math.sin(t * 4))); }
+      goldGlow(c, TABLE.x, FLOOR - 260, 260, rise * 0.8);
+      // the lacquer dish, stirred
+      const mixA = ramp(t, C.mixing.t0, 1);
+      if (mixA > 0) {
+        c.fillStyle = P.ink; c.beginPath(); c.ellipse(TABLE.x - 120, FLOOR - 120, 34, 10, 0, 0, TAU); c.fill();
+        c.fillStyle = P.gold; c.beginPath(); c.ellipse(TABLE.x - 120, FLOOR - 122, 26, 6, 0, 0, TAU); c.fill();
+        const sa = t * 4; stroke(c, [{ x: TABLE.x - 120 + Math.cos(sa) * 14, y: FLOOR - 122 + Math.sin(sa) * 4 }, { x: TABLE.x - 100 + Math.cos(sa) * 30, y: FLOOR - 190 }], 5, P.ink);
+        for (let i = 0; i < 6; i++) { const u = (t * 0.7 + i / 6) % 1; c.fillStyle = `rgba(232,186,70,${1 - u})`; c.beginPath(); c.arc(TABLE.x - 120 + Math.sin(i * 3 + t) * 20, FLOOR - 130 - u * 80, 3, 0, TAU); c.fill(); }
+      }
+    }
+  }
+  // the old bowl from the kitchen, veined with gold: in Hana's hands, then on the table
+  { const tB = C.brings.t0 - 0.6;
+    if (t > tB && hanaAt(t)) {
+      const h = hanaAt(t), carry = t < C.grandpa.t0 + 1;
+      const bx = carry ? h.x - 50 : TABLE.x - 40, by = carry ? h.y - (h.pose === 'kneel' ? 110 : 150) : FLOOR - 118;
+      bowlSide(c, bx, by, carry ? 0.62 : 0.66, P.indigo, 1, 2, t);
+    } }
+
+  // ---- gold in the cracks: kintsugi veins spread across the whole room in the chorus
+  {
+    const g = Math.max(win(t, C.gold1.t0, C.rare.t1 + 4, 0.2, 3), win(t, C.gold2.t0, C.arigato.t1 + 6, 0.2, 4), 0.6 * win(t, C.golden.t0, C.golden.t1 + 1, 0.4, 1));
+    if (g > 0) {
+      const grow = t > C.gold2.t0 ? ramp(t, C.gold2.t0, 9) : t > C.gold1.t0 ? ramp(t, C.gold1.t0, 9) : ramp(t, C.golden.t0, 4) * 0.3;
+      const light = Math.max(win(t, C.paint.t0, C.rare.t1 + 2, 0.3, 1.5), win(t, C.arigato.t0, C.arigato.t1 + 3, 0.3, 2));
+      c.save(); c.globalAlpha = g;
+      for (const v of VEINS) { const p = clamp((grow - v.d * 0.5) * 1.6, 0, 1); if (p <= 0) continue; stroke(c, v.pts, 7 + 3 * light, '#e2b13f', 0.9, p); }
+      c.globalCompositeOperation = 'lighter';
+      for (const v of VEINS) { const p = clamp((grow - v.d * 0.5) * 1.6, 0, 1); if (p <= 0) continue; const e = v.pts[Math.max(1, Math.floor((v.pts.length - 1) * p))]; goldGlow(c, e.x, e.y, 90 + 160 * light, 0.5 + 0.5 * Math.sin(t * 3 + v.d * 9)); }
+      c.restore();
+    }
+  }
+
+  // ---- notes from the piano while Hana plays; the wrong one
+  { const a = win(t, C.plays.t0, at(C.plays, 'slams') + 0.3, 0.5, 0.3);
+    if (a > 0) for (let i = 0; i < 10; i++) { const u = ((t * 0.5 + i / 10) % 1), x = PIANO.x + PIANO.w + 40 + Math.sin(u * 5 + i) * 60, y = PIANO.y - PIANO.h * 0.55 - u * 420;
+      const bad = t > at(C.plays, 'misses') && i === 3; c.globalAlpha = a * Math.sin(Math.PI * u); note(c, x, y, 1.4, bad ? P.vermilion : P.ink, bad ? 0.6 * Math.sin(t * 20) : 0); }
+    c.globalAlpha = 1; }
+  // four hundred notes flowing as a river (Hana's verse); gold notes in the family chorus
+  { const a = Math.max(win(t, C.four.t0, C.but.t1 + 1, 0.6, 1), win(t, C.hands.t0, C.piano.t1, 0.6, 1), win(t, C.whole.t0 - 1, C.arigato.t1 + 3, 0.6, 2));
+    if (a > 0) { const goldN = t > C.whole.t0 - 1 || t > C.hands.t0 && t < C.piano.t1; for (let i = 0; i < 46; i++) { const u = ((t * 0.08 + i / 46) % 1), x = lerp(200, 2200, u), y = 420 + Math.sin(u * 9 + t * 0.8) * 140 + (i % 3) * 40;
+      const lost = !goldN && i === 20 && t > C.but.t0; c.globalAlpha = a * Math.sin(Math.PI * u); note(c, x, lost ? y + ramp(t, C.but.t0, 2) * 300 : y, 1.1, goldN ? P.gold : lost ? P.vermilion : P.ink, 0); }
+      c.globalAlpha = 1; } }
+  // the note she broke, looming in the quiet
+  { const a = win(t, C.heard.t0 - 0.2, C.heard.t1 + 0.6, 0.4, 0.6); if (a > 0) { c.globalAlpha = a; note(c, 1250, 520, 3 + 2 * ramp(t, C.heard.t0, 4), P.vermilion, 0.3 * Math.sin(t * 2)); c.globalAlpha = 1; } }
+
+  // ---- the people
+  const h = hanaAt(t), f = fumikoAt(t);
+  const hSing = stage.speaking('hana', t) || stage.speaking('family', t);
+  let hPose = h.pose;
+  if (h.pose === 'kneel') {
+    if (t > at(C.gigi, 'Hana looks up') && t < C.above.t1 || (t > C.heard.t1 && t < C.hands.t0 + 1)) hPose = 'lookUp';
+    else if (t > C.no.t0 && t < C.no.t1 + 0.6) hPose = 'sad';
+    else if (stage.speaking('family', t) && t > C.arigato.t0 - 0.2) hPose = 'happy';
+    else if (hSing && stage.inSong(t)) hPose = 'sing';
+    else if (t > C.prettiest.t0 && t < C.prettiest.t1 + 1) hPose = 'happy';
+  }
+  if (h.pose === 'sit' && t > C.plays.t0 && t < at(C.plays, 'slams')) hPose = 'sit';
+  if (!h.gone) drawPerson(c, 'hana', { x: h.x, y: h.y, scale: SC, t, talk: Math.max(stage.amp('hana', t), stage.amp('family', t)), pose: hPose, facing: h.f });
+  // her hands on the keys while she plays
+  if (t > C.plays.t0 && t < at(C.plays, 'slams')) { for (let k = 0; k < 2; k++) { const bob = Math.abs(Math.sin(t * 9 + k * 1.7)) * 10; c.fillStyle = P.skin; c.beginPath(); c.ellipse(PIANO.x + PIANO.w + 30 + k * 34, PIANO.y - PIANO.h * 0.52 - 8 - bob, 14, 10, 0, 0, TAU); c.fill(); c.strokeStyle = P.ink; c.lineWidth = 2; c.stroke(); } }
+  // tears
+  { const a = win(t, at(C.kneels, 'cries'), C.broke.t1, 0.3, 0.8) + win(t, C.but.t0, C.heard.t1, 0.5, 0.6); if (a > 0) { const p = faceOf(h, 'hana'); for (let i = 0; i < 3; i++) { const u = (t * 0.9 + i / 3) % 1; c.globalAlpha = Math.min(1, a) * (1 - u); c.fillStyle = P.indigoPale; c.beginPath(); c.ellipse(p.x - 18 * h.f + i * 3, p.y + 10 + u * 90, 5, 8, 0, 0, TAU); c.fill(); } c.globalAlpha = 1; } }
+  if (f) {
+    const fa = ramp(t, at(C.kneels, 'stands in the doorway') - 1, 1);
+    let fPose = f.pose;
+    if (f.pose === 'kneel' && stage.speaking('family', t) && t > C.arigato.t0 - 0.2) fPose = 'happy';
+    else if (f.pose === 'kneel' && stage.speaking('fumiko', t) && stage.inSong(t)) fPose = 'sing';
+    else if (f.pose === 'kneel' && t > C.row.t0 && t < C.smiled.t1) fPose = 'happy';
+    c.globalAlpha = fa;
+    drawPerson(c, 'fumiko', { x: f.x, y: f.y, scale: SC, t, talk: Math.max(stage.amp('fumiko', t), stage.amp('family', t)), pose: fPose, facing: f.f });
+    c.globalAlpha = 1;
+    goldGlow(c, f.x, f.y - 200, 300, win(t, at(C.piano, 'you'), C.piano.t1 + 0.6, 0.3, 0.6));
+  }
+  // hands that could play: her two hands glow
+  { const a = Math.max(win(t, C.hands.t0, C.piano.t0 + 0.5, 0.4, 0.6), win(t, at(C.above, 'her own two hands'), C.above.t1 + 0.6, 0.3, 0.6)); if (a > 0) { const p = faceOf(h, 'hana'); goldGlow(c, p.x - 40, p.y + 100, 120, a); goldGlow(c, p.x + 30, p.y + 100, 120, a); } }
+  c.restore();
+  // paper edges darken a little, like a painting
+  const vg = c.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, H * 1.0); vg.addColorStop(0, 'rgba(60,40,20,0)'); vg.addColorStop(1, 'rgba(60,40,20,0.35)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+}
+
+// Gigi as a shadow on the paper screen (a silhouette, with her gem showing through)
+const shadowCv = document.createElement('canvas'); shadowCv.width = 1100; shadowCv.height = 1100;
+function shadowGigi(c, x, y, s, t, neck, a) {
+  const g = shadowCv.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 1100, 1100);
+  g.globalCompositeOperation = 'source-over';
+  drawGigi(g, { x: 800, y: 1080, scale: s, t, neck, sing: 0, lookX: -0.8, facing: -1 });
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(31,29,27,1)'; g.fillRect(0, 0, 1100, 1100);
+  c.save(); c.beginPath(); c.rect(SHOJI.x, SHOJI.y, SHOJI.w, SHOJI.h); c.clip();
+  c.globalAlpha = a; c.drawImage(shadowCv, x - 800, y - 1080);
+  const hp = gigiHeadPos({ x: x, y: y, scale: s, t, neck, facing: -1 });
+  goldGlow(c, hp.x + 50, hp.y - 60, 60, a);
+  c.restore();
+}
+
+// ---------------------------------------------------------------- open through the window, close back out
+const render = stage.onFrame((t) => {
+  try {
+    const open = ease(ramp(t, C.title.t0 + 0.6, 3.2));
+    const tOut = at(C.fit, 'a thin line'), close = ease(ramp(t, tOut, 3.2));
+    const k = Math.min(open, 1 - close);
+    const warm = { brazil: 1, japan: t > tOut + 3.4 ? 1 : 0 };
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    windowShot(ctx, 'japan', k, (c) => inside(c, t), { t, warm, glow: 0, billboard: 0.5 });
+    const ring = win(t, C.wall.t0 - 0.2, C.wall.t1 + 1, 0.2, 0.6);
+    if (ring > 0 && k < 0.05) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(1262, 518, 20, 1262, 518, 200); g.addColorStop(0, `rgba(255,210,110,${0.6 * ring})`); g.addColorStop(1, 'rgba(255,210,110,0)');
+      ctx.fillStyle = g; ctx.fillRect(1062, 318, 400, 400); ctx.restore();
+    }
+  } catch (e) { __note(e && e.stack || e); throw e; }
+});
+// ?bench=T renders 20 frames from T synchronously and reports the average cost (for checking smoothness)
+{ const qb = new URLSearchParams(location.search).get('bench');
+  if (qb) { const b0 = performance.now(); for (let i = 0; i < 20; i++) { render(parseFloat(qb) + i * 0.1); ctx.getImageData(0, 0, 1, 1); } document.documentElement.dataset.benchMs = ((performance.now() - b0) / 20).toFixed(1); } }
+</script>
+</body>
+</html>
