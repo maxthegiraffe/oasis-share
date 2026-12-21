@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 18. The United States: thank you for the time</title>
+</head>
+<body>
+<script type="module">
+// Scene 18. The United States: thank you for the time.
+// American folk-art quilt style: the night orchard is patchwork (navy sky squares, appliqué stars, sage and denim
+// hills, a barn-red farmhouse with its porch), every shape outlined with a dashed running stitch. Memories of Grandma
+// June come in warm light upstage. Every moment is found from the cue text; render(t) is a pure function of t.
+import { createStage, clamp, hash, noise1 } from '../../shared/stage.js';
+import { windowShot } from '../../shared/wall.js';
+import { drawGigi, gigiHeadPos } from '../../shared/gigi.js';
+import { drawMore } from '../../shared/more.js';
+import { drawPerson, palette as P } from '../../shared/people/us.js';
+
+const stage = await createStage({ scene: 18, canvas: true });
+const { ctx, width: W, height: H } = stage;
+const DUR = stage.duration;
+
+// ------------------------------------------------------------------ cue helpers
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = (k) => { k = clamp(k, 0, 1); return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; };
+const ramp = (t, a, d = 1) => clamp((t - a) / d, 0, 1);
+const win = (t, a, b, fi = 1, fo = 1) => (a == null || b == null) ? 0 : ease(ramp(t, a, fi)) * (1 - ease(ramp(t, b, fo)));
+const L = (re, who) => stage.findLine(re, who);
+const T0 = (re, who, fb) => { const l = L(re, who); return l ? l.t0 : fb * DUR; };
+const T1 = (re, who, fb) => { const l = L(re, who); return l ? l.t1 : fb * DUR; };
+const PT = (re, word, fb, who) => {
+  const l = L(re, who); if (!l) return fb * DUR;
+  const i = Math.max(0, l.text.toLowerCase().indexOf(word.toLowerCase()));
+  return l.t0 + (l.t1 - l.t0) * (i / l.text.length);
+};
+const song = stage.cues.song || { t0: 0.27 * DUR, t1: 0.78 * DUR };
+
+const M = {
+  open1: T1(/^Scene eighteen/i, null, 0.013) + 1.6,
+  orchard: T0(/old orchard/i, null, 0.015), crate: PT(/old orchard/i, 'Grandpa Walt sits', 0.03), biscuit: PT(/old orchard/i, 'Biscuit', 0.045),
+  maisieIn: T0(/Maisie arrives/i, null, 0.052), lukeIn: PT(/Maisie arrives/i, 'Luke follows', 0.062), scarf: PT(/Maisie arrives/i, 'scarf', 0.07),
+  grandpa: T0(/^Grandpa\?/i, 'maisie', 0.075),
+  planted: T0(/planted this tree/i, 'walt', 0.08), neverFruit: PT(/planted this tree/i, 'never fruit', 0.09, 'walt'), pie: PT(/planted this tree/i, 'pie', 0.105, 'walt'),
+  plantedEnd: T1(/planted this tree/i, 'walt', 0.112),
+  goaround: T0(/didn't do the go-around/i, 'maisie', 0.113), iknow: T0(/^I know/i, 'walt', 0.12),
+  story: T0(/Tell me a story/i, 'maisie', 0.123), storyEnd: T1(/Tell me a story/i, 'maisie', 0.132),
+  whisper: T0(/whisper drifts/i, null, 0.134), more: T0(/wasn't enough/i, 'more', 0.148), wasnt: T0(/^It wasn't/i, 'walt', 0.156),
+  think: T0(/thank' and 'think/i, 'maisie', 0.162), thinkOf: PT(/thank' and 'think/i, 'think of someone', 0.18, 'maisie'), thinkEnd: T1(/thank' and 'think/i, 'maisie', 0.194),
+  silence: T0(/long silence/i, null, 0.196),
+  tractor: T0(/tractor into the pond/i, 'luke', 0.208), didNot: T0(/did not drive/i, 'walt', 0.22), wheels: T0(/front wheels were/i, 'luke', 0.229),
+  brakes: T0(/more of a suggestion/i, 'walt', 0.238), brakesEnd: T1(/more of a suggestion/i, 'walt', 0.252),
+  storiesCome: T0(/stories come/i, null, 0.253), lookTree: PT(/stories come/i, 'looks up', 0.26),
+  barn: T0(/barn dance/i, 'walt', 0.336), summer74: T0(/summer of/i, 'walt', 0.347), foot: T0(/stepped on my foot/i, 'walt', 0.357),
+  floor: T0(/back onto the floor/i, 'walt', 0.368), november: T0(/every November/i, 'walt', 0.38), everyFace: T0(/every face/i, 'walt', 0.39),
+  years51: T0(/Fifty-one years of her/i, 'walt', 0.404), noTime: T0(/no time/i, 'walt', 0.409), noTimeEnd: T1(/no time/i, 'walt', 0.42),
+  ch1: T0(/^Thank you for the time\.$/i, 'walt', 0.428), never1: T0(/^It was never enough/i, 'walt', 0.437),
+  everyDay1: T0(/every day for fifty-one/i, 'walt', 0.447), lost1: T0(/count what I lost/i, 'walt', 0.467), mine1: T0(/count what was mine/i, 'walt', 0.478),
+  morning1: T0(/Every morning, every harvest/i, 'walt', 0.493), ch1End: T1(/^Thank you for the time\.$/i, 'walt', 0.517),
+  gave: T0(/gave me this/i, 'maisie', 0.537), farAway: T0(/far away/i, 'maisie', 0.554), afraid: T0(/never afraid/i, 'maisie', 0.575),
+  lookAll: T0(/Look at all of it/i, 'walt', 0.596), lookAllEnd: T1(/Look at all of it/i, 'walt', 0.608),
+  june1: T0(/Don't count the days/i, 'june', 0.615), june2: T0(/Count the ones we had/i, 'june', 0.626), juneEnd: T1(/Count the ones we had/i, 'june', 0.637),
+  fin: T0(/Thank you for the time/i, 'family', 0.643), moreThan: T0(/more than enough/i, 'family', 0.672),
+  lost2: T0(/count what I lost/i, 'family', 0.68), mine2: T0(/count what was mine/i, 'family', 0.692),
+  morning2: T0(/Every morning/i, 'family', 0.708), last: T0(/^Thank you for the time:?$/i, 'family', 0.726), lastEnd: T1(/^Thank you for the time:?$/i, 'family', 0.733),
+  sungThanks: T0(/^Thank you\.$/i, 'walt', 0.768),
+  nTable: T0(/Upstage, in a warm light/i, null, 0.788), nBiscuit: PT(/Upstage, in a warm light/i, 'Biscuit', 0.8), nJune: PT(/Upstage, in a warm light/i, 'Grandma June', 0.81),
+  nGigi: T0(/Gigi arrives/i, null, 0.822), nGigiLow: PT(/Gigi arrives/i, 'lowers', 0.83), nFirst: PT(/Gigi arrives/i, 'first grown-up', 0.84),
+  nLife: T0(/whole life from above/i, null, 0.854), nLifeEnd: T1(/whole life from above/i, null, 0.883),
+  go: T0(/The go-around/i, 'walt', 0.885), lukePie: T0(/Her pie/i, 'luke', 0.902), lukeTractor: PT(/Her pie/i, 'tractor', 0.91, 'luke'), lukeEnd: T1(/Her pie/i, 'luke', 0.92),
+  maisieG: T0(/My giraffe/i, 'maisie', 0.922), maisieYou: PT(/My giraffe/i, 'And you', 0.93, 'maisie'), maisieEnd: T1(/My giraffe/i, 'maisie', 0.935),
+  june51: T0(/Fifty-one years, June/i, 'walt', 0.937),
+  flash: T0(/flashlight back toward/i, null, 0.945), porch: PT(/flashlight back toward/i, 'porch light', 0.955),
+  fade: T0(/table fade/i, null, 0.968), turnsWarm: PT(/table fade/i, 'turns warm', 0.98), wall: T0(/^Thank you\.$/i, 'wall', 0.991),
+};
+M.gigi0 = M.farAway - 1; M.gigiLow = M.afraid; M.gigiUp = M.lastEnd + 2;
+M.pull0 = M.turnsWarm - 2.6; M.pull1 = M.turnsWarm + 1.2;
+
+// ------------------------------------------------------------------ the world
+const GY = 850;
+const TREE = { x: 690, y: GY };
+const CRATE = { x: 830, y: GY };
+const HOMEX = { walt: 830, biscuit: 700, maisie: 1060, luke: 1200 };
+const MEM = { x: 290, y: 760 };     // upstage, the memory in warm light
+const HOUSE = { x: 1560, y: 700 };
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const pplC = mk(W, H), pplX = pplC.getContext('2d');
+const memC = mk(W, H), memX = memC.getContext('2d');
+
+// fabric patterns (small tiles, made once)
+const pats = {};
+function pat(g, key) {
+  if (pats[key]) return pats[key];
+  const S = 16, c = mk(S, S), x = c.getContext('2d');
+  if (key === 'gingham' || key === 'ginghamBlue') {
+    x.fillStyle = P.cream; x.fillRect(0, 0, S, S); x.globalAlpha = 0.55; x.fillStyle = key === 'gingham' ? P.barnRed : P.denim;
+    x.fillRect(0, 0, S / 2, S); x.fillRect(0, 0, S, S / 2); x.globalAlpha = 0.45; x.fillRect(0, 0, S / 2, S / 2);
+  } else if (key === 'denim') {
+    x.fillStyle = P.denimDark; x.fillRect(0, 0, S, S); x.strokeStyle = 'rgba(255,255,255,0.1)';
+    for (let i = -S; i < S * 2; i += 4) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + S, S); x.stroke(); }
+  } else if (key === 'calico') {
+    x.fillStyle = '#5e6f4c'; x.fillRect(0, 0, S, S); x.fillStyle = 'rgba(243,230,200,0.35)';
+    [[3, 3], [11, 9], [6, 13]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, 1.5, 0, 7); x.fill(); });
+  } else if (key === 'plaid') {
+    x.fillStyle = '#6a3a28'; x.fillRect(0, 0, S, S); x.fillStyle = 'rgba(40,50,90,0.5)'; x.fillRect(0, 5, S, 5); x.fillRect(5, 0, 5, S);
+    x.fillStyle = 'rgba(255,240,210,0.3)'; x.fillRect(0, 13, S, 1); x.fillRect(13, 0, 1, S);
+  } else if (key === 'wood') {
+    x.fillStyle = '#8a5a32'; x.fillRect(0, 0, S, S); x.strokeStyle = 'rgba(50,30,15,0.35)';
+    for (let i = 2; i < S; i += 5) { x.beginPath(); x.moveTo(0, i); x.bezierCurveTo(5, i + 2, 10, i - 2, S, i); x.stroke(); }
+  }
+  pats[key] = g.createPattern(c, 'repeat'); return pats[key];
+}
+const fillOf = (g, f) => (f[0] === '#' || f.startsWith('rgb')) ? f : pat(g, f);
+// one quilt patch: fill, a seam, a dashed running stitch inside the edge
+function patch(g, build, fill, { stitch = P.thread, cx = 0, cy = 0, k = 0.9, a = 0.8 } = {}) {
+  build(); g.fillStyle = fillOf(g, fill); g.fill();
+  g.strokeStyle = 'rgba(30,20,15,0.55)'; g.lineWidth = 1.5; g.stroke();
+  if (!stitch) return;
+  g.save(); g.translate(cx, cy); g.scale(k, k); g.translate(-cx, -cy); build();
+  g.setLineDash([6, 5]); g.lineWidth = 2 / k; g.strokeStyle = stitch; g.globalAlpha *= a; g.stroke(); g.restore();
+}
+const rectP = (g, x, y, w, h, fill, o = {}) => patch(g, () => { g.beginPath(); g.rect(x, y, w, h); }, fill, { cx: x + w / 2, cy: y + h / 2, k: 1 - 10 / Math.max(20, Math.min(w, h)), ...o });
+const circP = (g, x, y, r, fill, o = {}) => patch(g, () => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); }, fill, { cx: x, cy: y, k: 1 - 6 / Math.max(10, r), ...o });
+function star(g, x, y, r, fill) {
+  patch(g, () => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }, fill, { cx: x, cy: y, k: 0.7, a: 0.6 });
+}
+
+const SKY = [];
+for (let i = -4; i < 17; i++) for (let j = -4; j < 6; j++) SKY.push({ x: i * 150, y: j * 150, c: ['#1b2440', '#202b4c', '#24304a', '#18203a', '#2a3352'][Math.floor(hash(i * 13 + j * 7) * 5)], diag: hash(i * 3 + j * 11) > 0.7 });
+const STARS = Array.from({ length: 46 }, (_, i) => ({ x: -500 + hash(i * 4.1) * 2900, y: -500 + hash(i * 9.3) * 1000, r: 6 + hash(i * 2.2) * 10, p: hash(i) * 6 }));
+// the orchard: bare apple trees (seeded branches)
+function branches(seed, x, y, len, ang, w, depth, out) {
+  const x2 = x + Math.sin(ang) * len, y2 = y - Math.cos(ang) * len;
+  out.push({ x, y, x2, y2, w, depth });
+  if (depth >= 5) { out.push({ tip: true, x: x2, y: y2 }); return; }
+  const n = depth < 2 ? 3 : 2;
+  for (let i = 0; i < n; i++) {
+    const s = seed * 7 + depth * 13 + i * 31;
+    branches(seed + i + 1, x2, y2, len * (0.66 + 0.15 * hash(s)), ang + (i - (n - 1) / 2) * (0.55 + 0.3 * hash(s + 1)) + (hash(s + 2) - 0.5) * 0.3, w * 0.62, depth + 1, out);
+  }
+}
+const OLD = []; branches(3, TREE.x, TREE.y, 230, -0.05, 46, 0, OLD);
+const TIPS = OLD.filter((b) => b.tip);
+const ORCHARD = [[-250, 700, 0.55], [130, 720, 0.6], [1180, 735, 0.5], [1900, 720, 0.6], [2250, 700, 0.5], [-500, 760, 0.7]].map(([x, y, s], i) => { const o = []; branches(10 + i, x, y, 200 * s, (hash(i) - 0.5) * 0.2, 34 * s, 1, o); return o; });
+
+function drawTree(g, segs, col, tint) {
+  g.lineCap = 'round';
+  for (const b of segs) { if (b.tip) continue; g.strokeStyle = col; g.lineWidth = b.w; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x2, b.y2); g.stroke(); }
+  g.setLineDash([7, 6]); g.strokeStyle = tint; g.globalAlpha = 0.6;
+  for (const b of segs) { if (b.tip || b.w < 7) continue; g.lineWidth = 2; g.beginPath(); g.moveTo(b.x + b.w * 0.25, b.y); g.lineTo(b.x2 + b.w * 0.18, b.y2); g.stroke(); }
+  g.setLineDash([]); g.globalAlpha = 1;
+}
+
+function drawWorld(g, t, S) {
+  // sky patchwork
+  for (const s of SKY) {
+    rectP(g, s.x, s.y, 150, 150, s.c, { stitch: 'rgba(255,244,220,0.35)' });
+    if (s.diag) { g.fillStyle = 'rgba(255,255,255,0.04)'; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x + 150, s.y); g.lineTo(s.x, s.y + 150); g.fill(); }
+  }
+  // the moon and appliqué stars (they twinkle by turning on their points)
+  circP(g, 1420, 150, 62, P.cream, { stitch: '#c9b98f' });
+  g.fillStyle = 'rgba(200,185,150,0.5)'; g.beginPath(); g.arc(1400, 140, 12, 0, 7); g.arc(1440, 172, 8, 0, 7); g.fill();
+  for (const s of STARS) {
+    const tw = 0.75 + 0.25 * Math.sin(t * 1.7 + s.p);
+    g.save(); g.translate(s.x, s.y); g.rotate(Math.sin(t * 0.6 + s.p) * 0.25); star(g, 0, 0, s.r * tw, s.r > 12 ? P.mustard : P.cream); g.restore();
+  }
+  // a shooting star every ~8 s: a gold thread pulled across the sky
+  const sp = 8.3, si = Math.floor(t / sp), su = (t - si * sp) / 1.2;
+  if (su < 1) {
+    const x0 = -200 + hash(si * 5.1) * 1800, y0 = -300 + hash(si * 2.7) * 300;
+    g.strokeStyle = P.mustard; g.lineWidth = 4; g.setLineDash([10, 6]);
+    g.beginPath(); g.moveTo(x0 + su * 500 - 160, y0 + su * 200 - 64); g.lineTo(x0 + su * 500, y0 + su * 200); g.stroke(); g.setLineDash([]);
+  }
+  // hills
+  patch(g, () => { g.beginPath(); g.moveTo(-900, 760); g.bezierCurveTo(-300, 560, 300, 620, 760, 660); g.bezierCurveTo(1200, 700, 1700, 560, 2800, 640); g.lineTo(2800, 1400); g.lineTo(-900, 1400); g.closePath(); }, 'denim', { cy: 900, cx: 960, k: 0.985 });
+  patch(g, () => { g.beginPath(); g.moveTo(-900, 790); g.bezierCurveTo(-200, 690, 500, 720, 1000, 740); g.bezierCurveTo(1500, 760, 2000, 680, 2800, 720); g.lineTo(2800, 1400); g.lineTo(-900, 1400); g.closePath(); }, 'calico', { cy: 1000, cx: 960, k: 0.985 });
+  // the farmhouse (barn red, cream trim, the porch and its light)
+  drawHouse(g, t, S);
+  // the far orchard
+  for (const o of ORCHARD) drawTree(g, o, '#3a2a22', P.thread);
+  // ground: patchwork rows
+  for (let r = 0; r < 4; r++) for (let i = -6; i < 16; i++) {
+    const x = i * 180 + (r % 2) * 90, y = GY - 20 + r * 70;
+    rectP(g, x, y, 180, 70, ['#4a5a3a', '#5e6f4c', '#3f4f35', 'calico', '#6a5a3a'][Math.floor(hash(i * 5 + r * 17) * 5)], { stitch: 'rgba(255,244,220,0.45)' });
+  }
+  // the oldest tree (June planted it)
+  drawTree(g, OLD, '#5a3a26', P.thread);
+  // fallen leaves on the ground: little patches
+  for (let i = 0; i < 26; i++) {
+    const x = 300 + hash(i * 3.3) * 1300, y = GY - 4 + hash(i * 1.7) * 40;
+    g.save(); g.translate(x, y); g.rotate(hash(i) * 3); g.fillStyle = [P.rust, P.mustard, '#8a3a22'][i % 3]; g.beginPath(); g.ellipse(0, 0, 10, 5, 0, 0, 7); g.fill(); g.restore();
+  }
+}
+function drawHouse(g, t, S) {
+  const { x, y } = HOUSE;
+  rectP(g, x - 170, y - 170, 340, 170, P.barnRed);
+  patch(g, () => { g.beginPath(); g.moveTo(x - 200, y - 168); g.lineTo(x, y - 290); g.lineTo(x + 200, y - 168); g.closePath(); }, 'denim', { cx: x, cy: y - 200, k: 0.86 });
+  rectP(g, x + 110, y - 320, 34, 90, '#7a2a24');
+  // windows: dark until the power comes back
+  for (const wx of [x - 110, x + 60]) {
+    rectP(g, wx, y - 130, 56, 64, S.houseLit > 0.01 ? `rgba(255,${200 + 30 * S.houseLit | 0},120,${0.4 + 0.6 * S.houseLit})` : '#1a1f30', { stitch: P.cream });
+    g.fillStyle = P.cream; g.fillRect(wx + 26, y - 130, 4, 64); g.fillRect(wx, y - 100, 56, 4);
+  }
+  // the porch: posts, rail and the porch light
+  rectP(g, x + 170, y - 120, 150, 14, P.cream);
+  for (const px of [x + 180, x + 300]) rectP(g, px, y - 108, 10, 108, P.cream, { stitch: null });
+  g.fillStyle = P.cream; for (let k = 0; k < 9; k++) g.fillRect(x + 186 + k * 14, y - 42, 4, 40); g.fillRect(x + 180, y - 44, 130, 4);
+  const pl = S.porch;
+  circP(g, x + 196, y - 92, 11, pl > 0.01 ? P.porch : '#4a4a40', { stitch: null });
+  if (pl > 0.01) {
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const r = 260, gr = g.createRadialGradient(x + 196, y - 92, 0, x + 196, y - 92, r);
+    gr.addColorStop(0, `rgba(255,210,122,${0.75 * pl})`); gr.addColorStop(1, 'rgba(255,210,122,0)');
+    g.fillStyle = gr; g.fillRect(x + 196 - r, y - 92 - r, r * 2, r * 2); g.restore();
+  }
+}
+
+// ------------------------------------------------------------------ memory pictures (warm light, upstage)
+const TALLY = 51;
+function drawMemory(g, t, cam, S) {
+  if (S.mem < 0.01 && S.dance < 0.01 && S.gift < 0.01) return;
+  memX.setTransform(1, 0, 0, 1, 0, 0); memX.clearRect(0, 0, W, H);
+  memX.setTransform(cam.zoom, 0, 0, cam.zoom, W / 2 - cam.x * cam.zoom, H / 2 - cam.y * cam.zoom);
+  const m = memX, { x, y } = MEM;
+  if (S.mem > 0.01) {
+    // last year's Thanksgiving: the long table, Biscuit begging under it, June at the head
+    m.save(); m.globalAlpha = S.mem;
+    rectP(m, x - 170, y - 96, 360, 22, 'gingham');
+    m.fillStyle = '#6a4024'; m.fillRect(x - 160, y - 74, 10, 74); m.fillRect(x + 170, y - 74, 10, 74);
+    circP(m, x - 40, y - 104, 20, '#c98a3a', { stitch: '#f3e6c8' });                // the pie
+    m.fillStyle = '#e0b060'; for (let i = 0; i < 4; i++) m.fillRect(x - 54 + i * 8, y - 114, 3, 18);
+    circP(m, x + 60, y - 104, 16, P.cream, { stitch: null }); circP(m, x + 120, y - 104, 16, P.cream, { stitch: null });
+    // the go-around: faces around the table, a warm light passing from one to the next
+    const seats = [['mom', x - 10, 'stand'], ['luke', x + 70, 'stand'], ['maisie', x + 140, 'stand'], ['walt', x + 220, 'stand']];
+    seats.forEach(([who, sx], i) => drawPerson(m, who, { x: sx, y, scale: 0.62, t: t + i, talk: S.goTurn === i ? 0.3 + 0.3 * Math.sin(t * 9) : 0, pose: S.goTurn === i ? 'happy' : 'stand', facing: -1 }));
+    if (S.juneHere > 0.01) {
+      m.globalAlpha = S.mem * S.juneHere;
+      drawPerson(m, 'june', { x: x - 210, y, scale: 0.7, t, talk: stage.amp('june', t), pose: S.juneLaugh ? 'happy' : 'stand', facing: 1 });
+    } else { // the empty chair at the head
+      m.fillStyle = '#6a4024'; m.fillRect(x - 230, y - 120, 8, 120); m.fillRect(x - 230, y - 60, 50, 8); m.fillRect(x - 186, y - 60, 8, 60);
+    }
+    m.globalAlpha = S.mem;
+    drawPerson(m, 'biscuit', { x: x - 60 + 30 * Math.sin(t * 0.8), y: y + 4, scale: 0.6, t, pose: 'lookUp', facing: 1 });
+    m.restore();
+  }
+  if (S.dance > 0.01) {
+    // the barn dance, summer of '74: a barn, a string of lights, two young people dancing
+    const dx = x + 40, dy = y;
+    m.save(); m.globalAlpha = S.dance;
+    patch(m, () => { m.beginPath(); m.moveTo(dx - 220, dy - 40); m.lineTo(dx - 220, dy - 230); m.lineTo(dx, dy - 330); m.lineTo(dx + 220, dy - 230); m.lineTo(dx + 220, dy - 40); m.closePath(); }, P.barnRed, { cx: dx, cy: dy - 180, k: 0.93 });
+    m.fillStyle = '#2a1a14'; m.fillRect(dx - 90, dy - 220, 180, 180);
+    for (let i = 0; i < 9; i++) { const bx = dx - 200 + i * 50, by = dy - 250 + Math.sin(i * 0.8) * 8; m.fillStyle = (Math.floor(t * 3) + i) % 2 ? P.porch : P.mustard; m.beginPath(); m.arc(bx, by, 6, 0, 7); m.fill(); }
+    const spin = t * (S.spin ? 3.2 : 1.6), r = 46;
+    const ax = dx + Math.cos(spin) * r, bx = dx - Math.cos(spin) * r;
+    const front = Math.sin(spin) > 0;
+    const A = () => drawPerson(m, 'walt', { x: ax, y: dy, scale: 0.72, t, pose: S.stomp ? 'sad' : 'walk', facing: ax < bx ? 1 : -1 });
+    const B = () => drawPerson(m, 'june', { x: bx, y: dy, scale: 0.7, t, pose: 'happy', facing: bx < ax ? 1 : -1 });
+    if (front) { A(); B(); } else { B(); A(); }
+    m.restore();
+  }
+  if (S.gift > 0.01) {
+    // the summer June gave Maisie the giraffe
+    m.save(); m.globalAlpha = S.gift;
+    circP(m, x + 40, y - 330, 70, P.mustard, { stitch: P.cream });   // a summer sun
+    drawPerson(m, 'june', { x: x - 40, y, scale: 0.72, t, pose: 'kneel', facing: 1 });
+    drawPerson(m, 'maisie', { x: x + 90, y, scale: 0.5, t, pose: 'hug', facing: -1 });
+    m.restore();
+  }
+  memX.setTransform(1, 0, 0, 1, 0, 0);
+  memX.globalCompositeOperation = 'source-atop';
+  memX.fillStyle = 'rgba(255,190,110,0.28)'; memX.fillRect(0, 0, W, H);
+  memX.globalCompositeOperation = 'source-over';
+  // the warm pool of light the memory stands in
+  const [sx, sy] = [(x - cam.x) * cam.zoom + W / 2, (y - 140 - cam.y) * cam.zoom + H / 2];
+  const a = Math.max(S.mem, S.dance, S.gift), r = 420 * cam.zoom;
+  g.save(); g.globalCompositeOperation = 'lighter';
+  const gr = g.createRadialGradient(sx, sy, 0, sx, sy, r);
+  gr.addColorStop(0, `rgba(255,170,80,${0.4 * a})`); gr.addColorStop(1, 'rgba(255,170,80,0)');
+  g.fillStyle = gr; g.fillRect(sx - r, sy - r, r * 2, r * 2);
+  // leaves falling through the memory
+  for (let i = 0; i < 16; i++) {
+    const lx = sx + (hash(i * 3.7) - 0.5) * r * 1.2 + Math.sin(t + i) * 20 * cam.zoom, ly = sy - r * 0.6 + ((t * 40 + i * 53) % (r * 1.2));
+    g.fillStyle = `rgba(${i % 2 ? '217,162,58' : '181,81,44'},${0.8 * a})`; g.beginPath(); g.ellipse(lx, ly, 9 * cam.zoom, 4.5 * cam.zoom, t + i, 0, 7); g.fill();
+  }
+  g.restore();
+  g.drawImage(memC, 0, 0);
+}
+
+// story pictures hung in the old tree: small round quilt blocks
+const ICONS = ['pie', 'tractor', 'heart', 'apple', 'baby', 'snow', 'sun', 'note'];
+function icon(g, kind, x, y, r, t) {
+  circP(g, x, y, r, P.cream, { stitch: P.barnRed });
+  g.save(); g.translate(x, y);
+  const s = r / 40;
+  g.scale(s, s);
+  if (kind === 'pie') { g.fillStyle = '#c98a3a'; g.beginPath(); g.arc(0, 6, 24, Math.PI, 0); g.fill(); g.fillStyle = '#e0b060'; for (let i = -2; i <= 2; i++) g.fillRect(i * 8 - 2, -16, 4, 20); }
+  else if (kind === 'tractor') { g.fillStyle = P.barnRed; g.fillRect(-22, -10, 34, 16); g.fillRect(-6, -24, 14, 14); g.fillStyle = '#2a2a2a'; g.beginPath(); g.arc(-12, 10, 11, 0, 7); g.arc(16, 12, 7, 0, 7); g.fill(); g.fillStyle = P.denim; g.fillRect(4, 14, 30, 8); }
+  else if (kind === 'heart') { g.fillStyle = P.barnRed; g.beginPath(); g.moveTo(0, 20); g.bezierCurveTo(-34, -4, -14, -28, 0, -10); g.bezierCurveTo(14, -28, 34, -4, 0, 20); g.fill(); }
+  else if (kind === 'apple') { g.fillStyle = P.barnRed; g.beginPath(); g.arc(-7, 4, 16, 0, 7); g.arc(7, 4, 16, 0, 7); g.fill(); g.fillStyle = P.sage; g.fillRect(-2, -20, 4, 10); }
+  else if (kind === 'baby') { g.fillStyle = P.denim; g.beginPath(); g.ellipse(0, 6, 24, 14, 0, 0, 7); g.fill(); g.fillStyle = P.skin; g.beginPath(); g.arc(-12, -4, 9, 0, 7); g.fill(); }
+  else if (kind === 'snow') { g.strokeStyle = P.denim; g.lineWidth = 4; for (let i = 0; i < 3; i++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(-22, 0); g.lineTo(22, 0); g.stroke(); } }
+  else if (kind === 'sun') { g.fillStyle = P.mustard; g.beginPath(); g.arc(0, 0, 14, 0, 7); g.fill(); for (let i = 0; i < 8; i++) { g.rotate(Math.PI / 4 + t * 0.02); g.fillRect(18, -2, 10, 4); } }
+  else if (kind === 'note') { g.fillStyle = '#3a2418'; g.beginPath(); g.ellipse(-8, 12, 9, 7, -0.4, 0, 7); g.fill(); g.fillRect(-1, -22, 4, 34); g.fillRect(-1, -22, 18, 6); }
+  g.restore();
+}
+function drawTreeStories(g, t, S) {
+  const n = Math.floor(S.stories * ICONS.length + 0.001);
+  for (let i = 0; i < Math.min(n + 1, ICONS.length); i++) {
+    const k = clamp(S.stories * ICONS.length - i, 0, 1); if (k <= 0.02) continue;
+    const tip = TIPS[(i * 5 + 3) % TIPS.length];
+    const r = 34 * ease(k) * S.storyA, sway = Math.sin(t * 1.3 + i) * 6;
+    g.strokeStyle = P.thread; g.lineWidth = 1.5; g.beginPath(); g.moveTo(tip.x, tip.y); g.lineTo(tip.x + sway, tip.y + 30); g.stroke();
+    icon(g, ICONS[i], tip.x + sway, tip.y + 30 + r, r, t);
+  }
+  // every morning, every harvest, every song: three big blocks on the beat of each word
+  for (const [kind, k, dx] of [['sun', S.ic1, -180], ['apple', S.ic2, 0], ['note', S.ic3, 180]]) {
+    if (k > 0.02) icon(g, kind, TREE.x + dx, 330 + 10 * Math.sin(t * 2 + dx), 52 * ease(k), t);
+  }
+  // blossoms and apples: the tree remembers every season
+  if (S.bloom > 0.01 || S.apples > 0.01) {
+    TIPS.forEach((tp, i) => {
+      const k = clamp(S.bloom * 1.5 - hash(i * 2.3) * 0.5, 0, 1);
+      if (k > 0.02) { g.fillStyle = i % 3 ? '#f7d6dc' : P.cream; g.beginPath(); g.arc(tp.x, tp.y, 10 * k, 0, 7); g.fill(); g.fillStyle = P.mustard; g.beginPath(); g.arc(tp.x, tp.y, 3 * k, 0, 7); g.fill(); }
+      const a = clamp(S.apples * 1.5 - hash(i * 4.1) * 0.5, 0, 1);
+      if (a > 0.02 && i % 2 === 0) circP(g, tp.x + 6, tp.y + 14, 11 * a, P.barnRed, { stitch: null });
+    });
+  }
+}
+// "Look at all of it": his whole life seen from above, as a quilt of the farm
+function drawLifeQuilt(g, t, k) {
+  if (k <= 0.01) return;
+  const cx = 500, cy = 300, w = 840, h = 420 * ease(k);
+  g.save(); g.globalAlpha = clamp(k * 1.5, 0, 1);
+  g.translate(cx, cy);
+  rectP(g, -w / 2 - 14, -h / 2 - 14, w + 28, h + 28, P.barnRed, { stitch: P.cream });
+  g.beginPath(); g.rect(-w / 2, -h / 2, w, h); g.clip();
+  const cols = 8, rows = 4, cw = w / cols, ch = 440 / rows;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const f = ['#7f9a6a', '#d9a23a', 'gingham', '#5e6f4c', 'calico', '#a3b07a', 'ginghamBlue'][Math.floor(hash(r * 9 + c * 4) * 7)];
+    rectP(g, -w / 2 + c * cw, -h / 2 + r * ch * (h / 440), cw, ch * (h / 440), f, { stitch: P.thread });
+  }
+  // the house, the orchard rows, the stream, and fifty-one Thanksgiving tables along the lane
+  const s = h / 440;
+  rectP(g, -60, -120 * s, 120, 80 * s, P.barnRed, { stitch: P.cream });
+  for (let i = 0; i < 18; i++) { const ox = 120 + (i % 6) * 50, oy = (-150 + Math.floor(i / 6) * 60) * s; circP(g, ox, oy, 16 * s, '#3f6b3a', { stitch: null }); if ((i + Math.floor(t * 2)) % 5 === 0) circP(g, ox + 4, oy + 2, 5 * s, P.barnRed, { stitch: null }); }
+  g.strokeStyle = '#5b8fc0'; g.lineWidth = 12 * s; g.beginPath(); g.moveTo(-w / 2, 120 * s); g.bezierCurveTo(-200, 40 * s, 0, 190 * s, w / 2, 100 * s); g.stroke();
+  const shown = Math.floor(TALLY * clamp(k * 1.6 - 0.3, 0, 1));
+  for (let i = 0; i < shown; i++) {
+    const u = i / (TALLY - 1), tx = lerp(-440, 440, u), ty = (180 - Math.sin(u * Math.PI) * 60) * s;
+    g.fillStyle = (Math.floor(t * 4) + i) % 9 === 0 ? P.porch : P.cream; g.fillRect(tx - 7, ty - 4 * s, 14, 8 * s);
+    g.fillStyle = P.barnRed; g.fillRect(tx - 7, ty - 4 * s, 14, 2 * s);
+  }
+  // his children and grandchildren: little figures by the house
+  for (let i = 0; i < 5; i++) { const fx = -200 + i * 34, fy = -60 * s; g.fillStyle = [P.rust, P.denim, P.mustard, P.barnRed, P.sage][i]; g.fillRect(fx - 6, fy - 10 * s - (i > 2 ? 0 : 8 * s), 12, (i > 2 ? 20 : 28) * s); g.fillStyle = P.skin; g.beginPath(); g.arc(fx, fy - (i > 2 ? 16 : 24) * s, 7 * s, 0, 7); g.fill(); }
+  g.restore();
+}
+
+// ------------------------------------------------------------------ camera keys from the lines
+const KEYS = [];
+const key = (time, x, y, zoom) => { if (time != null && isFinite(time)) KEYS.push({ time, x, y, zoom }); };
+key(0, 960, 520, 1.0); key(M.orchard, 900, 520, 1.0); key(M.crate, 780, 650, 1.8); key(M.biscuit, 760, 720, 2.2);
+key(M.maisieIn, 1000, 620, 1.35); key(M.lukeIn, 1050, 640, 1.4); key(M.grandpa, 1060, 620, 2.4);
+key(M.planted, 820, 580, 2.2); key(M.neverFruit, 700, 420, 1.3); key(M.pie, 780, 560, 1.9);
+key(M.goaround, 1040, 620, 2.3); key(M.iknow, 840, 600, 2.4); key(M.story, 1060, 630, 2.3);
+key(M.whisper, 700, 360, 1.2); key(M.more, 640, 330, 1.8); key(M.wasnt, 840, 600, 2.4); key(M.think, 1040, 610, 2.2); key(M.thinkOf, 900, 560, 1.4);
+key(M.silence, 960, 600, 1.15); key(M.tractor, 1180, 560, 1.7); key(M.didNot, 840, 590, 2.3); key(M.wheels, 1060, 500, 1.15); key(M.brakes, 840, 590, 2.3);
+key(M.storiesCome, 760, 480, 1.25); key(M.lookTree, 700, 360, 1.35);
+const s0 = song.t0;
+key(s0, 700, 380, 1.15); key(s0 + 6, 820, 460, 1.0); key(s0 + 12, 760, 560, 1.6); key(s0 + 18, 960, 520, 1.0);
+key(M.barn, 360, 560, 1.6); key(M.foot, 340, 600, 2.1); key(M.floor, 380, 560, 1.5); key(M.november, 280, 600, 1.7); key(M.everyFace, 380, 620, 2.0);
+key(M.years51, 700, 360, 1.0); key(M.noTime, 840, 590, 2.4);
+key(M.ch1, 760, 470, 1.1); key(M.never1, 840, 590, 2.3); key(M.everyDay1, 600, 420, 1.0); key(M.lost1, 840, 600, 2.0); key(M.mine1, 700, 420, 1.2);
+key(M.morning1, 700, 380, 1.4); key(M.ch1End, 900, 560, 1.15);
+key(M.ch1End + 4, 760, 680, 2.0);
+key(M.gave, 1060, 600, 2.2); key(M.gave + 2.5, 400, 560, 1.5); key(M.farAway, 1150, 450, 0.85); key(M.afraid, 1000, 520, 1.05);
+key(M.lookAll, 900, 470, 1.0); key(M.june1, 220, 580, 2.2); key(M.june2, 330, 600, 1.7);
+key(M.fin, 900, 500, 1.0); key(M.fin + 4, 760, 480, 1.25); key(M.moreThan, 700, 400, 1.1); key(M.lost2, 960, 600, 1.6); key(M.mine2, 900, 560, 1.3);
+key(M.morning2, 700, 380, 1.3); key(M.last, 960, 520, 0.95); key(M.lastEnd + 2, 860, 600, 1.7); key(M.sungThanks, 830, 590, 2.4);
+key(M.nTable, 300, 600, 1.6); key(M.nBiscuit, 260, 680, 2.2); key(M.nJune, 160, 580, 2.2);
+key(M.nGigi, 1100, 460, 0.85); key(M.nGigiLow, 960, 520, 1.05); key(M.nFirst, 860, 560, 1.8); key(M.nLife, 900, 470, 1.0);
+key(M.go, 840, 590, 2.2); key(M.lukePie, 1180, 600, 2.3); key(M.lukeTractor, 1100, 540, 1.6); key(M.maisieG, 1040, 620, 2.3); key(M.maisieYou, 950, 620, 1.7);
+key(M.june51, 720, 420, 1.3); key(M.flash, 1100, 600, 1.0); key(M.porch, 1550, 600, 1.5); key(M.fade, 1100, 560, 0.95);
+KEYS.sort((a, b) => a.time - b.time);
+function camera(t) {
+  let i = 0; while (i < KEYS.length - 1 && KEYS[i + 1].time <= t) i++;
+  const a = KEYS[i], b = KEYS[i - 1] || a;
+  const gap = KEYS[i + 1] ? KEYS[i + 1].time - a.time : 4;
+  const k = ease(ramp(t, a.time, clamp(gap * 0.7, 1.0, 2.6)));
+  const z = Math.exp(lerp(Math.log(b.zoom), Math.log(a.zoom), k));
+  return { x: lerp(b.x, a.x, k) + 14 * Math.sin(t * 0.2), y: lerp(b.y, a.y, k) + 8 * Math.sin(t * 0.16 + 1), zoom: z * (1 + 0.012 * Math.sin(t * 0.13)) };
+}
+
+// ------------------------------------------------------------------ state at t
+function state(t) {
+  const S = {};
+  S.memA = Math.max(win(t, M.november, M.noTimeEnd, 1.2, 1.5), win(t, M.ch1, M.ch1End + 2, 2, 2) * 0.7, win(t, M.june1 - 1.5, M.lastEnd + 1, 1.5, 2),
+    win(t, M.nTable - 0.5, M.fade + 2, 1.5, 3));
+  S.mem = S.memA;
+  S.juneHere = (t >= M.noTime - 0.2 && t < M.ch1) ? 1 - ease(ramp(t, M.noTime, 1.8)) : 1;
+  if (t >= M.noTime + 1.8 && t < M.ch1) S.juneHere = 0;
+  S.juneLaugh = !stage.speaking('june', t);
+  S.goTurn = t >= M.everyFace && t < M.years51 ? Math.floor((t - M.everyFace) * 1.4) % 4 : -1;
+  S.dance = win(t, M.barn, M.november + 0.5, 1.5, 1.5);
+  S.spin = t >= M.floor; S.stomp = t >= M.foot && t < M.foot + 1.2;
+  S.gift = win(t, M.gave + 0.3, M.farAway + 0.5, 1.2, 1.5);
+  S.more = win(t, M.whisper + 1, M.think + 1, 1.5, 2);
+  S.thread = win(t, M.thinkOf - 1, M.silence + 1, 1, 1.5);
+  S.tractor = Math.max(win(t, M.tractor, M.storiesCome, 1, 1.5), win(t, M.lukeTractor, M.lukeEnd + 1, 0.8, 1));
+  S.splash = t >= M.wheels ? 1 : 0;
+  S.pieMem = Math.max(win(t, M.pie, M.goaround + 1, 0.8, 1.2), win(t, M.lukePie, M.lukeTractor, 0.8, 1));
+  S.sapling = win(t, M.planted, M.neverFruit + 1.5, 1.2, 1.5);
+  // story blocks fill the tree one by one through the intro, stay through the song
+  S.stories = clamp((t - M.lookTree) / Math.max(6, M.barn - M.lookTree - 2), 0, 1);
+  S.storyA = (1 - win(t, M.noTime, M.ch1, 0.8, 1.5) * 0.85) * (1 - ease(ramp(t, M.lastEnd + 4, 4)) * 0.8) * (t < M.fade ? 1 : 1 - ease(ramp(t, M.fade, 2)));
+  S.tally = Math.max(win(t, M.years51, M.noTimeEnd, 0.6, 1.2), win(t, M.everyDay1, M.lost1 + 1, 0.6, 1.5) * (t > M.lost1 ? 1 - ease(ramp(t, M.lost1, 1.2)) : 1));
+  S.ic1 = Math.max(win(t, PT(/Every morning, every harvest/i, 'morning', 0.49, 'walt'), M.ch1End + 2, 0.4, 1.5), win(t, M.morning2, M.lastEnd + 2, 0.4, 2));
+  S.ic2 = Math.max(win(t, PT(/Every morning, every harvest/i, 'harvest', 0.5, 'walt'), M.ch1End + 2, 0.4, 1.5), win(t, PT(/Every morning, every harvest/i, 'harvest', 0.71, 'family'), M.lastEnd + 2, 0.4, 2));
+  S.ic3 = Math.max(win(t, PT(/Every morning, every harvest/i, 'song', 0.51, 'walt'), M.ch1End + 2, 0.4, 1.5), win(t, PT(/Every morning, every harvest/i, 'song', 0.72, 'family'), M.lastEnd + 2, 0.4, 2));
+  S.bloom = Math.max(win(t, M.fin, M.moreThan + 3, 2.5, 3), win(t, M.june51, M.flash + 1, 1.5, 2) * 0.6);
+  S.apples = Math.max(win(t, M.moreThan, M.lastEnd + 3, 2, 3), 0.3 * win(t, M.ch1, M.ch1End, 2, 2));
+  S.gigiIn = Math.max(win(t, M.gigi0, M.gigiUp + 3, 3.5, 4), win(t, M.nGigi, M.go + 2, 3.5, 4));
+  S.gigiNeck = Math.max(win(t, M.gigiLow - 2.5, M.gigiUp, 3, 3), win(t, M.nGigiLow, M.go, 2.5, 3));
+  S.life = Math.max(win(t, M.lookAll, M.june1, 1.6, 1.5), win(t, M.nLife, M.nLifeEnd, 1.6, 1.5));
+  S.flashBeam = t >= M.maisieIn;
+  S.waltFlash = ease(ramp(t, M.flash, 3));       // 0 = at the tree .. 1 = toward the house
+  S.porch = ease(ramp(t, M.turnsWarm, 0.8));
+  S.houseLit = S.porch;
+  S.glow = lerp(0.0, 0.2, ramp(t, M.fin, 80));
+  S.scarfOn = ease(ramp(t, M.grandpa + 0.5, 1.6));
+  S.hug = t >= M.maisieYou - 0.3 && t < M.june51 + 0.5;
+  return S;
+}
+
+// ------------------------------------------------------------------ who does what
+const amp = (who, t) => Math.max(stage.amp(who, t), (who === 'walt' || who === 'maisie' || who === 'luke') ? stage.amp('family', t) : 0);
+function placeOf(who, t) {
+  if (who === 'walt') return { x: CRATE.x, y: CRATE.y, facing: 1 };
+  if (who === 'biscuit') {
+    const up = t >= M.ch1End + 1 && t < M.ch1End + 7;          // Biscuit gets up to nuzzle him in the interlude
+    return { x: HOMEX.biscuit + (up ? 40 * ease(ramp(t, M.ch1End + 1, 1.5)) : 0), y: GY + 6, facing: 1 };
+  }
+  const arrive = who === 'maisie' ? M.maisieIn + 1 : M.lukeIn;
+  const k = ease(ramp(t, arrive, 4.5));
+  let x = lerp(HOMEX[who] + 700, HOMEX[who], k);
+  if (who === 'maisie' && S_hug(t)) x = lerp(HOMEX.maisie, CRATE.x + 120, ease(ramp(t, M.maisieYou - 0.3, 1)));
+  if (who === 'luke' && t >= M.scarf + 1.5 && t < M.grandpa + 3.5) x = lerp(HOMEX.luke, CRATE.x + 150, win(t, M.scarf + 1.5, M.grandpa + 2, 1, 1.4));
+  return { x, y: GY + (who === 'luke' ? 14 : 8), facing: -1 };
+}
+const S_hug = (t) => t >= M.maisieYou - 0.3 && t < M.june51 + 0.5;
+function poseOf(who, t, S) {
+  const talk = stage.speaking(who, t) || (who !== 'biscuit' && stage.speaking('family', t));
+  if (who === 'biscuit') {
+    if (t >= M.ch1End + 1 && t < M.ch1End + 7) return 'happy';
+    if (t >= M.lookAll && t < M.june1) return 'lookUp';
+    if (t >= M.brakes && t < M.brakesEnd + 1) return 'happy';
+    return t < M.maisieIn ? 'sad' : 'kneel';
+  }
+  if (who === 'walt') {
+    if (t >= M.brakes && t < M.brakesEnd + 0.5) return 'happy';
+    if ((t >= M.lookTree && t < M.barn) || (t >= M.lookAll && t < M.june1 + 1) || (t >= M.nGigiLow && t < M.nLifeEnd) || (t >= M.june51 && t < M.flash)) return 'lookUp';
+    if (S.gigiNeck > 0.6) return 'lookUp';
+    if (t >= M.flash && t < M.turnsWarm + 2) return 'point';
+    if (talk && stage.inSong(t)) return 'sing';
+    if ((t >= M.more && t < M.think) || (t >= M.noTime && t < M.ch1) || (t >= M.never1 && t < M.everyDay1)) return 'sad';
+    if (t >= M.maisieYou - 0.3 && t < M.june51) return 'hug';
+    return 'sit';
+  }
+  const arrive = who === 'maisie' ? M.maisieIn + 1 : M.lukeIn;
+  if (t < arrive + 4.5 && t >= arrive) return 'walk';
+  if (who === 'maisie') {
+    if (S_hug(t)) return 'hug';
+    if (t >= M.gave && t < M.farAway) return 'hug';
+    if (t >= M.farAway && t < M.lookAllEnd) return 'lookUp';
+    if (t >= M.maisieG && t < M.maisieYou) return 'point';
+    if (t >= M.thinkOf && t < M.thinkEnd) return 'point';
+    if (talk && stage.inSong(t)) return 'sing';
+    if (t >= M.brakes && t < M.brakesEnd + 1) return 'happy';
+    return 'stand';
+  }
+  // luke
+  if (t >= M.tractor && t < M.wheels + 2.5) return 'point';
+  if (t >= M.brakes && t < M.brakesEnd + 1) return 'happy';
+  if (t >= M.lukeTractor && t < M.lukeEnd) return 'happy';
+  if (t >= M.farAway && t < M.lookAllEnd) return 'lookUp';
+  if (talk && stage.inSong(t)) return 'sing';
+  return 'stand';
+}
+
+// ------------------------------------------------------------------ props
+function crate(g) {
+  const { x, y } = CRATE;
+  rectP(g, x - 100, y - 96, 130, 96, 'wood', { stitch: '#e8c890' });
+  g.strokeStyle = 'rgba(40,25,12,0.6)'; g.lineWidth = 3; for (let k = 1; k < 3; k++) { g.beginPath(); g.moveTo(x - 100, y - 96 + k * 32); g.lineTo(x + 30, y - 96 + k * 32); g.stroke(); }
+}
+function flashlightAt(who, t) {
+  const p = placeOf(who, t);
+  if (who === 'walt') return { x: p.x + 175, y: p.y - 325 };
+  return { x: p.x - 34, y: p.y - 118 };
+}
+function drawScarf(g, t, S) {
+  // Luke carries Grandpa's scarf over his arm, then wraps it round Grandpa's neck
+  const lp = placeOf('luke', t);
+  const sitting = poseOf('walt', t, S) === 'sit' || poseOf('walt', t, S) === 'sad';
+  const carry = { x: lp.x - 30, y: lp.y - 150 }, neck = { x: CRATE.x + (sitting ? 0 : 6), y: CRATE.y - (sitting ? 238 : 318) };
+  if (t < M.lukeIn) return;
+  const k = S.scarfOn;
+  const x = lerp(carry.x, neck.x, k), y = lerp(carry.y, neck.y, k);
+  g.save(); g.translate(x, y);
+  if (k < 0.98) { rectP(g, -36, -10, 72, 24, 'plaid', { stitch: P.cream }); rectP(g, -36, 10, 24, 50 * (1 - k) + 10, 'plaid', { stitch: null }); }
+  else { rectP(g, -42, -8, 84, 22, 'plaid', { stitch: P.cream }); rectP(g, 14, 8, 22, 70 + 4 * Math.sin(t * 1.4), 'plaid', { stitch: P.cream }); }
+  g.restore();
+}
+
+// ------------------------------------------------------------------ the inside
+function drawInside(g, t) {
+  const cam = camera(t), S = state(t);
+  g.save();
+  g.translate(W / 2 - cam.x * cam.zoom, H / 2 - cam.y * cam.zoom); g.scale(cam.zoom, cam.zoom);
+  drawWorld(g, t, S);
+  // the sapling June planted (a memory at the foot of the tree)
+  if (S.sapling > 0.01) {
+    g.save(); g.globalAlpha = S.sapling;
+    drawPerson(g, 'june', { x: TREE.x - 130, y: GY, scale: 0.8, t, pose: 'kneel', facing: 1 });
+    g.strokeStyle = '#7f9a6a'; g.lineWidth = 6; g.beginPath(); g.moveTo(TREE.x - 40, GY); g.lineTo(TREE.x - 40, GY - 90); g.stroke();
+    circP(g, TREE.x - 50, GY - 90, 14, P.sage, { stitch: null }); circP(g, TREE.x - 28, GY - 100, 12, P.sage, { stitch: null });
+    g.restore();
+  }
+  g.restore();
+  // night over the quilt (moonlight blue), lifting a little toward dawn
+  g.save(); g.globalCompositeOperation = 'multiply';
+  g.fillStyle = `rgb(${lerp(120, 190, S.glow) | 0},${lerp(130, 180, S.glow) | 0},${lerp(185, 200, S.glow) | 0})`; g.fillRect(0, 0, W, H); g.restore();
+  // a moon glow
+  const toS = (x, y) => [(x - cam.x) * cam.zoom + W / 2, (y - cam.y) * cam.zoom + H / 2];
+  { const [mx, my] = toS(1420, 150), r = 260 * cam.zoom; g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(mx, my, 0, mx, my, r); gr.addColorStop(0, 'rgba(160,170,220,0.25)'); gr.addColorStop(1, 'rgba(160,170,220,0)'); g.fillStyle = gr; g.fillRect(mx - r, my - r, r * 2, r * 2); g.restore(); }
+
+  g.save(); g.translate(W / 2 - cam.x * cam.zoom, H / 2 - cam.y * cam.zoom); g.scale(cam.zoom, cam.zoom);
+  // the porch light again on top of the night (it is a real light)
+  if (S.porch > 0.01) drawHouse(g, t, S);
+  // MORE's whisper in the bare branches: a cold glitching shape
+  if (S.more > 0.01) {
+    g.save(); g.globalAlpha = S.more * 0.85;
+    drawMore(g, { x: TREE.x - 60, y: 520, scale: 0.55, t, talk: stage.amp('more', t), glitch: 0.45 + 0.3 * Math.sin(t * 3), suitOn: true, facing: 1 });
+    g.restore();
+  }
+  drawTreeStories(g, t, S);
+  // a warm thread from Maisie to the tree: thinking of someone is thanking them
+  if (S.thread > 0.01) {
+    const mp = placeOf('maisie', t);
+    g.save(); g.strokeStyle = `rgba(255,210,122,${S.thread})`; g.lineWidth = 4; g.setLineDash([10, 7]); g.lineDashOffset = -t * 40;
+    g.beginPath(); g.moveTo(mp.x, mp.y - 250); g.bezierCurveTo(mp.x - 100, 300, TREE.x + 120, 260, TREE.x, 330); g.stroke(); g.setLineDash([]);
+    icon(g, 'heart', TREE.x, 330, 40 * S.thread, t); g.restore();
+  }
+  // Luke's story: the tractor with its front wheels in the pond (and later, Luke at seven driving it)
+  if (S.tractor > 0.01) {
+    g.save(); g.globalAlpha = S.tractor;
+    const bx = 1150, by = 430;
+    circP(g, bx, by, 150, P.cream, { stitch: P.barnRed });
+    for (let i = 0; i < 3; i++) circP(g, bx - 60 - i * 34, by + 170 + i * 26, 12 - i * 3, P.cream, { stitch: null });
+    g.save(); g.beginPath(); g.arc(bx, by, 140, 0, 7); g.clip();
+    rectP(g, bx - 150, by + 50, 300, 100, '#5b8fc0', { stitch: P.cream });                         // the pond
+    const tilt = S.splash ? 0.22 : 0.08;
+    g.translate(bx - 20, by + 30); g.rotate(tilt);
+    rectP(g, -70, -50, 100, 50, P.barnRed); rectP(g, -40, -96, 50, 46, P.barnRed); rectP(g, -30, -88, 30, 26, '#9cc4e0', { stitch: null });
+    circP(g, -50, 14, 34, '#2a2a2a', { stitch: '#888' }); circP(g, 46, 30, 22, '#2a2a2a', { stitch: '#888' });
+    if (t >= M.lukeTractor) drawPerson(g, 'luke', { x: -20, y: -50, scale: 0.28, t, pose: 'happy', facing: 1 });
+    else drawPerson(g, 'june', { x: -16, y: -46, scale: 0.26, t, pose: 'happy', facing: 1 });
+    g.restore();
+    if (S.splash) for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + (i - 3.5) * 0.25, d = 20 + ((t * 80 + i * 13) % 60); g.fillStyle = '#cfe4f4'; g.beginPath(); g.arc(bx + 40 + Math.cos(a) * d, by + 70 + Math.sin(a) * d, 6, 0, 7); g.fill(); }
+    g.restore();
+  }
+  // the pie from her tree (Walt's line, and Luke's go-around)
+  if (S.pieMem > 0.01) { g.save(); g.globalAlpha = S.pieMem; icon(g, 'pie', t < M.lukePie ? 560 : 1180, t < M.lukePie ? 300 : 330, 70, t); g.restore(); }
+  // fifty-one years: fifty-one stitches, a tally across the sky
+  if (S.tally > 0.01) {
+    const n = Math.floor(TALLY * clamp(S.tally * 1.3, 0, 1));
+    g.save(); g.strokeStyle = P.cream; g.lineWidth = 5;
+    for (let i = 0; i < n; i++) { const gx = 250 + Math.floor(i / 5) * 92 + (i % 5) * 14; g.beginPath(); if (i % 5 === 4) { g.moveTo(gx - 60, 200); g.lineTo(gx + 4, 150); } else { g.moveTo(gx, 140); g.lineTo(gx, 210); } g.stroke(); }
+    g.restore();
+  }
+  g.restore();
+
+  // memory upstage (warm)
+  drawMemory(g, t, cam, S);
+  // Gigi (self-lit), arriving out of the dark over the orchard
+  if (S.gigiIn > 0.01) {
+    const gp = gigiPos(t, S);
+    g.save(); g.translate(W / 2 - cam.x * cam.zoom, H / 2 - cam.y * cam.zoom); g.scale(cam.zoom, cam.zoom);
+    g.globalAlpha = clamp(S.gigiIn * 1.4, 0, 1);
+    drawGigi(g, { x: gp.fx, y: gp.fy, scale: gp.sc, t, neck: S.gigiNeck, sing: 0.2 + 0.12 * Math.sin(t * 1.2), lookX: -0.7, facing: -1 });
+    g.restore();
+  }
+  // people (tinted by the night, warmed by the flashlight)
+  pplX.setTransform(1, 0, 0, 1, 0, 0); pplX.clearRect(0, 0, W, H);
+  pplX.setTransform(cam.zoom, 0, 0, cam.zoom, W / 2 - cam.x * cam.zoom, H / 2 - cam.y * cam.zoom);
+  crate(pplX);
+  drawPerson(pplX, 'walt', { ...placeOf('walt', t), scale: 1, t, talk: amp('walt', t), pose: poseOf('walt', t, S) });
+  drawPerson(pplX, 'biscuit', { ...placeOf('biscuit', t), scale: 0.9, t, pose: poseOf('biscuit', t, S) });
+  drawScarf(pplX, t, S);
+  if (t >= M.maisieIn + 0.5) drawPerson(pplX, 'maisie', { ...placeOf('maisie', t), scale: 1, t, talk: amp('maisie', t), pose: poseOf('maisie', t, S) });
+  if (t >= M.lukeIn - 0.5) drawPerson(pplX, 'luke', { ...placeOf('luke', t), scale: 1, t, talk: amp('luke', t), pose: poseOf('luke', t, S) });
+  // flashlights: Maisie's, and at the end Grandpa's turned toward the house
+  const beams = [];
+  if (t >= M.maisieIn + 0.5 && t < M.flash) { const f = flashlightAt('maisie', t); beams.push({ ...f, a: Math.PI + 0.55 + 0.22 * Math.sin(t * 0.7), on: 1 }); }
+  if (t >= M.flash - 0.5) { const f = flashlightAt('walt', t); beams.push({ ...f, a: lerp(-2.0, -0.12, S.waltFlash), on: ease(ramp(t, M.flash - 0.5, 0.6)) }); }
+  for (const b of beams) { pplX.save(); pplX.translate(b.x, b.y); pplX.rotate(b.a); rectP(pplX, -6, -9, 34, 18, P.denim, { stitch: null }); pplX.fillStyle = P.porch; pplX.fillRect(28, -9, 5, 18); pplX.restore(); }
+  pplX.setTransform(1, 0, 0, 1, 0, 0);
+  pplX.globalCompositeOperation = 'source-atop';
+  pplX.fillStyle = `rgba(20,30,80,${0.32 * (1 - S.glow)})`; pplX.fillRect(0, 0, W, H);
+  pplX.globalCompositeOperation = 'source-over';
+  g.drawImage(pplC, 0, 0);
+  // beams of light (additive)
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const b of beams) {
+    const [sx, sy] = toS(b.x, b.y), len = (b === beams[beams.length - 1] && t >= M.flash ? 900 : 520) * cam.zoom;
+    const gr = g.createRadialGradient(sx, sy, 0, sx, sy, len);
+    gr.addColorStop(0, `rgba(255,230,160,${0.42 * b.on})`); gr.addColorStop(1, 'rgba(255,230,160,0)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(sx, sy); g.arc(sx, sy, len, b.a - 0.2, b.a + 0.2); g.closePath(); g.fill();
+  }
+  if (S.gigiIn > 0.01) {
+    const gp = gigiPos(t, S), [hx, hy] = toS(gp.hx, gp.hy), r = 380 * cam.zoom;
+    const gr = g.createRadialGradient(hx, hy, 0, hx, hy, r); gr.addColorStop(0, `rgba(255,200,120,${0.16 * S.gigiIn})`); gr.addColorStop(1, 'rgba(255,200,120,0)');
+    g.fillStyle = gr; g.fillRect(hx - r, hy - r, r * 2, r * 2);
+  }
+  g.restore();
+  drawLifeQuilt(g, t, S.life);
+}
+function gigiPos(t, S) {
+  const sc = 0.95;
+  const off = gigiHeadPos({ x: 0, y: 0, scale: sc, t, neck: 1, facing: -1 });
+  const target = { x: CRATE.x + 120, y: CRATE.y - 380 };
+  const fx = target.x - off.x + (1 - S.gigiIn) * 500, fy = target.y - off.y;
+  const hp = gigiHeadPos({ x: fx, y: fy, scale: sc, t, neck: S.gigiNeck, facing: -1 });
+  return { fx, fy, sc, hx: hp.x, hy: hp.y };
+}
+
+// ------------------------------------------------------------------ the frame
+const WARM7 = { brazil: 1, japan: 1, oman: 1, france: 1, israel: 1, korea: 1, peru: 1 };
+stage.onFrame((t) => {
+  const usWarm = t >= M.turnsWarm ? 1 : 0;
+  const wallOpts = { t, warm: { ...WARM7, us: usWarm }, dark: { us: 1 - usWarm }, glow: 0.2, billboard: 0.05 };
+  const kIn = ease(ramp(t, 0.2, M.open1 - 0.2));
+  const kOut = 1 - ease(ramp(t, M.pull0, M.pull1 - M.pull0));
+  ctx.save();
+  ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W, H);
+  windowShot(ctx, 'us', Math.min(kIn, kOut), (c) => drawInside(c, t), wallOpts);
+  ctx.restore();
+});
+</script>
+</body>
+</html>
