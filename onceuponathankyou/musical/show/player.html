@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Once Upon a Thank You: The Musical</title>
+<style>
+:root{--bg:#07081a;--panel:#11132b;--line:#262a4a;--ink:#f6efe2;--muted:#a9a3bd;--gold:#f6c56b;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 var(--sans)}
+body{display:flex;flex-direction:column;min-height:100svh}
+.stagewrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000}
+.stage{position:relative;width:min(100vw,calc((100svh - 64px) * 16 / 9));aspect-ratio:16/9;background:#000;overflow:hidden}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0}
+.stage iframe.on{opacity:1}
+.cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;background:radial-gradient(ellipse at 50% 40%,#1a1d44 0%,#07081a 70%);z-index:5;padding:24px}
+.cover h1{margin:0;font-weight:800;font-size:clamp(30px,5vw,64px);line-height:1.02;letter-spacing:-.02em}
+.cover h1 em{display:block;font-family:var(--serif);font-weight:400;color:var(--gold);font-size:.9em;margin-top:.08em}
+.cover p{margin:0;color:var(--muted)}
+.play{margin-top:10px;display:inline-flex;align-items:center;gap:10px;padding:14px 26px;border-radius:999px;border:0;background:var(--gold);color:#1b1530;font:700 17px var(--sans);cursor:pointer}
+.fallback{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;font-family:var(--serif);font-style:italic;font-size:clamp(22px,3.4vw,44px);color:var(--ink);background:radial-gradient(ellipse at 50% 45%,#202452,#07081a 75%);z-index:2;padding:40px}
+.fallback.on{display:flex}
+.bar{height:64px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--panel);border-top:1px solid var(--line)}
+.bar button{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center;font-size:15px}
+.bar button.main{width:44px;height:44px;background:var(--gold);color:#1b1530;border:0}
+.now{flex:none;width:min(30vw,320px);min-width:0}
+.now b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{position:relative;flex:1;height:28px;cursor:pointer}
+.track .rail{position:absolute;left:0;right:0;top:12px;height:4px;border-radius:2px;background:#2a2e52}
+.track .fill{position:absolute;left:0;top:12px;height:4px;border-radius:2px;background:var(--gold)}
+.track .tick{position:absolute;top:8px;width:2px;height:12px;background:#4a4f80}
+.time{flex:none;font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;width:96px;text-align:right}
+.list{position:absolute;right:0;top:0;bottom:0;width:min(360px,90vw);background:rgba(10,12,32,.97);border-left:1px solid var(--line);overflow:auto;z-index:8;transform:translateX(100%);transition:transform .25s ease;padding:10px 0}
+.list.open{transform:none}
+.list h3{margin:14px 16px 6px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.list a{display:flex;gap:10px;padding:8px 16px;color:var(--ink);text-decoration:none;font-size:14px}
+.list a:hover,.list a.cur{background:#1c2048}
+.list a i{font-style:normal;color:var(--gold);width:22px;flex:none}
+.list a small{display:block;color:var(--muted);font-size:12px}
+@media (max-width:640px){.now{display:none}.time{width:70px}}
+</style>
+</head>
+<body>
+<div class="stagewrap">
+  <div class="stage" id="stage">
+    <iframe id="fA" title="scene" allow="autoplay"></iframe>
+    <iframe id="fB" title="scene" allow="autoplay"></iframe>
+    <div class="fallback" id="fallback"></div>
+    <div class="cover" id="cover">
+      <p style="letter-spacing:.16em;text-transform:uppercase;font-size:12px;color:var(--gold)">The full musical · pilot</p>
+      <h1>Once Upon a Thank You <em>The Musical</em></h1>
+      <p id="meta"></p>
+      <button class="play" id="start">▶ Play the musical</button>
+    </div>
+  </div>
+  <nav class="list" id="list" aria-label="Scenes"></nav>
+</div>
+<div class="bar">
+  <button id="prev" title="Previous scene" aria-label="Previous scene">⏮</button>
+  <button class="main" id="pp" title="Play" aria-label="Play">▶</button>
+  <button id="next" title="Next scene" aria-label="Next scene">⏭</button>
+  <div class="now"><b id="nowT"></b><span id="nowS"></span></div>
+  <div class="track" id="track"><div class="rail"></div><div class="fill" id="fill"></div></div>
+  <div class="time" id="time">0:00 / 0:00</div>
+  <button id="scenesBtn" title="Scenes" aria-label="Scenes">☰</button>
+  <button id="fs" title="Full screen" aria-label="Full screen">⛶</button>
+</div>
+<audio id="audio" preload="auto"></audio>
+<script type="module">
+const SLUG = {1:'01-prologue',2:'02-eight-windows',3:'03-look-from-up-here',4:'04-brazil',5:'05-japan',6:'06-then-came-a-rock',7:'07-made-of-stars',8:'08-oman',9:'09-france',10:'10-under-the-same-sky',11:'11-israel',12:'12-we-say',13:'13-they-tamed-the-fire',14:'14-what-the-old-ones-know',15:'15-korea',16:'16-peru',17:'17-every-day',18:'18-united-states',19:'19-say-it-out-loud',20:'20-finale'};
+const ACTS = [['Act One · There Was No Time', 1], ['Act Two · Then Came a Rock', 7], ['Intermission · Act Three · Looking for Meaning', 13]];
+const $ = id => document.getElementById(id);
+const audio = $('audio'), frames = [$('fA'), $('fB')];
+const scenes = [];
+for (let n = 1; n <= 20; n++) {
+  const nn = String(n).padStart(2, '0');
+  const cue = await fetch(`cues/${nn}.json`).then(r => r.json());
+  scenes.push({n, nn, slug: SLUG[n], title: cue.title, song: cue.song.title, dur: cue.duration, audio: `audio/${nn}.m4a`, ok: null});
+}
+let start = 0; scenes.forEach(s => { s.start = start; start += s.dur; });
+const TOTAL = start;
+const fmt = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+$('meta').textContent = `20 scenes · 20 songs · ${Math.round(TOTAL / 60)} minutes`;
+// scene list + ticks
+const list = $('list');
+scenes.forEach(s => {
+  const act = ACTS.find(a => a[1] === s.n);
+  if (act) { const h = document.createElement('h3'); h.textContent = act[0]; list.appendChild(h); }
+  const a = document.createElement('a'); a.href = '#'; a.dataset.n = s.n;
+  a.innerHTML = `<i>${s.n}</i><span>${s.title.replace(/^Scene \d+\.\s*/, '')}<small>♪ ${s.song}</small></span>`;
+  a.onclick = e => { e.preventDefault(); go(s.n - 1, 0, true); list.classList.remove('open'); };
+  list.appendChild(a);
+  if (s.n > 1) { const t = document.createElement('div'); t.className = 'tick'; t.style.left = (s.start / TOTAL * 100) + '%'; $('track').appendChild(t); }
+});
+// scene pages: check which exist (a missing scene plays over a title card)
+async function exists(s) { if (s.ok !== null) return s.ok; try { const r = await fetch(`scenes/${s.slug}/index.html`, {method: 'HEAD'}); s.ok = r.ok; } catch { s.ok = false; } return s.ok; }
+let cur = -1, front = 0, playing = false, preloaded = -1;
+function post(fr, t) { try { fr.contentWindow.postMessage({type: 'musical:t', t, playing}, '*'); } catch {} }
+async function load(fr, s) { const ok = await exists(s); fr.dataset.n = s.n; fr.src = ok ? `scenes/${s.slug}/index.html?embed=1` : 'about:blank'; return ok; }
+async function go(i, t = 0, autoplay = playing) {
+  i = Math.max(0, Math.min(scenes.length - 1, i));
+  const s = scenes[i];
+  let fr = frames[front];
+  if (cur !== i) {
+    const back = frames[1 - front];
+    if (+back.dataset.n === s.n && preloaded === i) { front = 1 - front; fr = back; }
+    else { await load(fr, s); }
+    frames.forEach((f, k) => f.classList.toggle('on', k === front));
+    const fb = $('fallback'); fb.textContent = s.title; fb.classList.toggle('on', !s.ok);
+    audio.src = s.audio; cur = i; preloaded = -1;
+    [...list.querySelectorAll('a')].forEach(a => a.classList.toggle('cur', +a.dataset.n === s.n));
+    $('nowT').textContent = s.title.replace(/^Scene \d+\.\s*/, `${s.n}. `); $('nowS').textContent = '♪ ' + s.song;
+  }
+  await new Promise(r => { if (audio.readyState >= 1) r(); else audio.addEventListener('loadedmetadata', r, {once: true}); });
+  audio.currentTime = t;
+  if (autoplay) { await audio.play().catch(() => {}); }
+  post(fr, t);
+}
+function setPlaying(p) { playing = p; $('pp').textContent = p ? '❚❚' : '▶'; $('pp').setAttribute('aria-label', p ? 'Pause' : 'Play'); }
+audio.addEventListener('play', () => setPlaying(true));
+audio.addEventListener('pause', () => { if (!audio.ended) setPlaying(false); post(frames[front], audio.currentTime); });
+audio.addEventListener('ended', () => { if (cur < scenes.length - 1) go(cur + 1, 0, true); else setPlaying(false); });
+function tick() {
+  if (cur >= 0) {
+    const s = scenes[cur], t = audio.currentTime;
+    post(frames[front], t);
+    $('fill').style.width = ((s.start + t) / TOTAL * 100) + '%';
+    $('time').textContent = `${fmt(s.start + t)} / ${fmt(TOTAL)}`;
+    if (s.dur - t < 12 && preloaded !== cur + 1 && cur + 1 < scenes.length) { preloaded = cur + 1; load(frames[1 - front], scenes[cur + 1]).then(() => {}); }
+    if (preloaded === cur + 1) post(frames[1 - front], 0);
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+$('start').onclick = async () => { $('cover').style.display = 'none'; setPlaying(true); await go(0, 0, true); };
+$('pp').onclick = async () => { if (cur < 0) return $('start').onclick(); if (audio.paused) { await audio.play().catch(() => {}); } else audio.pause(); };
+$('prev').onclick = () => { if (cur < 0) return; audio.currentTime > 4 ? go(cur, 0) : go(cur - 1, 0); };
+$('next').onclick = () => { if (cur < 0) return $('start').onclick(); go(cur + 1, 0); };
+$('scenesBtn').onclick = () => list.classList.toggle('open');
+$('fs').onclick = () => { const el = document.documentElement; document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.(); };
+$('track').onclick = e => {
+  const r = e.currentTarget.getBoundingClientRect(); const g = (e.clientX - r.left) / r.width * TOTAL;
+  const i = scenes.findIndex(s => g >= s.start && g < s.start + s.dur);
+  if ($('cover').style.display !== 'none') $('cover').style.display = 'none';
+  go(i < 0 ? scenes.length - 1 : i, g - scenes[i < 0 ? scenes.length - 1 : i].start, true);
+};
+document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); $('pp').onclick(); } if (e.code === 'ArrowRight') $('next').onclick(); if (e.code === 'ArrowLeft') $('prev').onclick(); });
+const q = new URLSearchParams(location.search);
+if (q.has('scene')) { $('cover').style.display = 'none'; go(+q.get('scene') - 1, +(q.get('t') || 0), false); }
+</script>
+</body>
+</html>
