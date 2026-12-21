@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 14. What the old ones know</title>
+</head>
+<body>
+<script type="module">
+// Scene 14. The warm homes in turn (one long dollhouse pan: Oman's terrace, Obaachan's room, Odette's kitchen,
+// Seu Jorge's bakery), then the elders' song on the apron in front of the wall (corners, phones, a candle in a world
+// of electric light, the children's "You do. Tonight.", what is in the hands, lights handed down to the children and
+// on up to the windows), Harabeoji's flashlight going down the Seoul stairwell, the children asking again, and the
+// beam seen descending the dark tower. Moments come from the cue text; render(t) is a pure function of t.
+import { createStage } from '../../shared/stage.js';
+import { drawWall, windowShot, windowCamera, windows } from '../../shared/wall.js';
+import { drawGigi, gigiHeadPos } from '../../shared/gigi.js';
+import { W, H, TAU, clamp, lerp, smooth, ramp, win, hash, noise1, rng, mkCanvas, cueKit, camAt, shots, withCam, wallCam,
+  glow, flame, lantern, person, talkOf, room, brush, tornPoly, grain, archClip, embers, homeFires, beat } from '../../shared/kit-s5.js';
+
+const stage = await createStage({ scene: 14, canvas: true });
+const { ctx } = stage;
+const D = stage.duration, song = stage.cues.song || { t0: D * 0.19, t1: D * 0.86 };
+const C = cueKit(stage);
+const sp = (re, who, after) => C.span(re, who, 0, 3, after);
+const wd = (w, who, after, fb) => C.when(w, who, fb ?? 0, after);
+const EL = ['elders', 'company'], CH = ['children', 'company'];
+
+// ---------------------------------------------------------------- the story, found by its words
+const L0bowl = C.span('broken bowl', 'elders', 0, 3).t0;
+const L = {
+  title: sp('Scene fourteen'), warm: sp('The warm homes'), odette: sp('stir the chocolate'), rio: sp('wood oven'),
+  davi: sp('without the timer', 'davi'), jorge: sp('Like a door', 'seujorge'),
+  sat: sp('sat quiet', 'elders'), machine: sp('asked the machine', 'elders'), knew: sp('every answer', 'elders'), been: sp("we'd ever been", 'elders'),
+  candle: sp('was a candle', 'elders'), electric: sp('electric light', 'elders'), light: sp('how to light a candle', 'elders'),
+  youdo: sp('You do', 'children'), know1: sp('What the old ones know', 'elders'), written: sp('written anywhere', 'elders'),
+  hands: sp('in the hands', 'elders'), bread: sp('cut the bread', 'elders'), stars: sp('read the stars', 'elders'), bowl: sp('broken bowl', 'elders'),
+  know2: sp('What the old ones know', 'elders', L0bowl), down: sp('handed down to us', 'elders'), waiting: sp('waiting all this time', 'elders'), ask: sp('someone to ask', 'elders'),
+  tyk: sp('Thank you for knowing', 'children'), tya: sp('Thank you for asking', 'elders'),
+  all1: sp('What the old ones know', 'company'), you: sp('handed down to you', 'company'), hold: sp('Hold it in your hands', 'company'), too: sp('hand it down too', 'company'),
+  stairs: sp('walking down the stairs', 'minho'), boy: sp('never asked', 'minho'),
+  keep: sp('keep asking'), mariam: sp('who taught you the stars', 'mariam'), salim: sp('My grandfather', 'salim'),
+  hana: sp('who taught you the gold', 'hana'), fumiko: sp('very bad at it', 'fumiko'), beam: sp('flashlight beam'),
+};
+const T = {
+  north: wd('find north'), radio: wd('winds up'), stir: wd('stir the chocolate'), knead: wd('knead'),
+  knock: wd('knock on it', 'seujorge'), tells: wd('It tells you', 'seujorge'),
+  cut: wd('cut the bread', 'elders'), prayer: wd('say the prayer', 'elders'), bake: wd('bake without', 'elders'),
+  wait: wd('how to wait', 'elders'), hug: wd('how to hug', 'elders'), his: wd('learned from his', 'salim'),
+  floor: wd('floor by floor'), outOfBreath: wd('out of breath'),
+};
+
+// ---------------------------------------------------------------- the plan: visits through windows, the wall between
+const TR = 2.2;
+const V1 = { fam: 'oman', out: 'brazil', a: L.warm.t0 - 0.5, b: song.t0 + 6.5 };                 // the warm homes in turn
+const V2 = { fam: 'korea', out: 'korea', a: L.stairs.t0 - TR - 0.1, b: L.keep.t0 + 0.1 };        // the Seoul stairwell
+const V3 = { fam: 'oman', out: 'japan', a: L.keep.t0 + 0.12, b: L.beam.t0 + 0.4 };              // the children keep asking
+const VISITS = [V1, V2, V3];
+const kOf = (v, t) => Math.min(smooth(v.a, v.a + TR, t), 1 - smooth(v.b - TR, v.b, t));
+
+const WARM = { brazil: 1, japan: 1, oman: 1, france: 1, israel: 1, korea: 0, peru: 0, us: 0 };
+const DARK = { korea: 1, peru: 1, us: 1 };
+const WALL = { warm: WARM, dark: DARK, glow: 0.04, billboard: 0.05 };
+
+// ================================================================ the strip of warm rooms (a dollhouse pan)
+// rooms side by side: oman | japan | france | brazil, each one 1920 wide, pillars at the seams
+const OFF = { oman: 0, japan: W, france: 2 * W, brazil: 3 * W };
+const RX = (f, x) => OFF[f] + x;
+function pillar(c, x) {
+  c.fillStyle = '#17121c'; c.fillRect(x - 70, -200, 140, H + 400);
+  const g = c.createLinearGradient(x - 70, 0, x + 70, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,220,170,0.08)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g; c.fillRect(x - 70, -200, 140, H + 400);
+}
+// Oman: Jaddi shows Mariam how to find north (the Plough's pointer stars lead to the Pole Star)
+const PLOUGH = [[560, 300], [660, 270], [760, 290], [850, 260], [900, 180], [1030, 190], [1010, 280]];
+const POLE = [1250, 110];
+function omanLive(c, t, cueK) {
+  c.drawImage(room('oman'), 0, 0);
+  // stars over the terrace
+  const r = rng(9);
+  for (let i = 0; i < 120; i++) { const x = r() * W, y = r() * 560, s = 0.8 + r() * 1.6, tw = 0.5 + 0.5 * Math.sin(t * (1 + r() * 2) + i);
+    c.fillStyle = `rgba(255,248,230,${0.35 + 0.5 * tw})`; c.beginPath(); c.arc(x, y, s, 0, TAU); c.fill(); }
+  // the Plough draws itself, then the pointer line runs to the Pole Star
+  const k = cueK.plough, kp = cueK.pointer;
+  if (k > 0) {
+    c.save(); c.strokeStyle = `rgba(255,236,190,${0.75 * Math.min(1, k * 2)})`; c.lineWidth = 3; c.beginPath();
+    const n = k * (PLOUGH.length - 1); c.moveTo(PLOUGH[0][0], PLOUGH[0][1]);
+    for (let i = 1; i <= Math.floor(n); i++) c.lineTo(PLOUGH[i][0], PLOUGH[i][1]);
+    const i0 = Math.floor(n); if (i0 < PLOUGH.length - 1) c.lineTo(lerp(PLOUGH[i0][0], PLOUGH[i0 + 1][0], n - i0), lerp(PLOUGH[i0][1], PLOUGH[i0 + 1][1], n - i0));
+    c.stroke(); c.restore();
+    PLOUGH.forEach((p, i) => glow(c, p[0], p[1], 26, '255,240,200', Math.min(1, k * 7 - i) * 0.9));
+  }
+  if (kp > 0) {
+    const a = PLOUGH[6], b = PLOUGH[5];
+    c.save(); c.setLineDash([10, 10]); c.lineDashOffset = -t * 30; c.strokeStyle = `rgba(160,220,255,${0.85 * Math.min(1, kp * 3)})`; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(lerp(a[0], POLE[0], kp), lerp(a[1], POLE[1], kp)); c.stroke(); c.restore();
+    glow(c, POLE[0], POLE[1], 70 + 10 * Math.sin(t * 3), '200,230,255', kp * 0.9);
+    c.fillStyle = `rgba(255,255,255,${kp})`; c.beginPath(); c.arc(POLE[0], POLE[1], 5, 0, TAU); c.fill();
+  }
+  // generations of star-readers glimmer in the sky ("my grandfather, and he learned from his")
+  const ga = cueK.gens;
+  if (ga > 0.01) for (let i = 0; i < 3; i++) {
+    c.save(); c.globalAlpha = ga * (0.32 - i * 0.08) * clamp((cueK.gensT - i * 0.8) / 0.8); person(c, 'salim', { x: 300 + i * 260, y: 560 - i * 40, scale: 0.8 - i * 0.12, t: t + i, pose: 'point', facing: 1 }); c.restore();
+  }
+  lantern(c, 520, 730, 60, t, 2);
+  person(c, 'goat', { x: 1500 + Math.sin(t * 0.3) * 60, y: 950, scale: 0.9, t, pose: 'walk', facing: Math.cos(t * 0.3) > 0 ? 1 : -1 });
+  person(c, 'hamad', { x: 300, y: 980, scale: 1.0, t, pose: 'sit', facing: 1 });
+  person(c, 'salim', { x: 760, y: 990, scale: 1.12, t, talk: stage.amp('salim', t), pose: k > 0.05 ? 'point' : 'stand', facing: 1 });
+  person(c, 'mariam', { x: 1010, y: 990, scale: 1.15, t, talk: stage.amp('mariam', t), pose: k > 0.1 ? 'lookUp' : 'stand', facing: -1 });
+}
+// Japan: Obaachan winds up an emergency radio; later Hana holds the gold-mended bowl
+function japanLive(c, t, cueK) {
+  c.drawImage(room('japan'), 0, 0);
+  c.fillStyle = 'rgba(24,18,44,0.38)'; c.fillRect(0, 0, W, H);
+  // the brazier keeps them warm
+  glow(c, 300, 900, 360, '255,110,40', 0.3 + 0.08 * noise1(t * 2));
+  c.fillStyle = '#3a2a20'; c.beginPath(); c.ellipse(300, 900, 90, 28, 0, 0, TAU); c.fill(); embers(c, 300, 890, t, 12, 100, 200, 5, 0.9);
+  // the radio: a box, a dial that lights as she winds, a crank that turns
+  const wind = cueK.wind, rx = 960, ry = 850;
+  c.fillStyle = '#c8402a'; c.beginPath(); c.roundRect(rx - 90, ry - 70, 180, 110, 16); c.fill();
+  c.fillStyle = '#2a2420'; c.beginPath(); c.roundRect(rx - 72, ry - 52, 90, 70, 8); c.fill();
+  for (let i = 0; i < 6; i++) { c.fillStyle = '#6a5a50'; c.fillRect(rx - 66 + i * 14, ry - 46, 6, 58); }
+  const dial = clamp(wind * 1.4);
+  c.fillStyle = `rgba(255,220,140,${0.3 + 0.7 * dial})`; c.beginPath(); c.arc(rx + 50, ry - 20, 20, 0, TAU); c.fill();
+  glow(c, rx + 50, ry - 20, 60, '255,210,120', dial * 0.6);
+  const ca = t * 5 * (wind > 0 && wind < 1 ? 1 : 0.1) + 1;
+  c.strokeStyle = '#1a1a1a'; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.moveTo(rx + 90, ry - 10); c.lineTo(rx + 90 + Math.cos(ca) * 46, ry - 10 + Math.sin(ca) * 46); c.stroke();
+  c.fillStyle = '#e8c070'; c.beginPath(); c.arc(rx + 90 + Math.cos(ca) * 46, ry - 10 + Math.sin(ca) * 46, 10, 0, TAU); c.fill();
+  if (dial > 0.6) for (let k = 0; k < 3; k++) { const p = (t * 0.8 + k / 3) % 1; c.strokeStyle = `rgba(80,60,40,${0.5 * (1 - p)})`; c.lineWidth = 3;
+    c.beginPath(); c.arc(rx - 30, ry - 20, 70 + p * 160, -0.9, -0.2); c.stroke(); }
+  // the kintsugi bowl
+  const bx = 1420, by = 880, ba = cueK.bowl;
+  c.save(); c.translate(bx, by);
+  c.fillStyle = '#2c3446'; c.beginPath(); c.moveTo(-70, 0); c.quadraticCurveTo(-60, 70, 0, 74); c.quadraticCurveTo(60, 70, 70, 0); c.closePath(); c.fill();
+  c.fillStyle = '#4b566e'; c.beginPath(); c.ellipse(0, 0, 70, 14, 0, 0, TAU); c.fill();
+  c.strokeStyle = `rgba(255,210,90,${0.5 + 0.5 * ba})`; c.lineWidth = 4; c.beginPath(); c.moveTo(-40, 4); c.lineTo(-20, 30); c.lineTo(-28, 52); c.lineTo(-6, 70); c.moveTo(30, 6); c.lineTo(18, 40); c.lineTo(36, 60); c.stroke();
+  if (ba > 0.01) glow(c, 0, 30, 90, '255,200,80', ba * 0.6);
+  // Hana's first wobbly gold line ("very bad at it at first")
+  const hl = cueK.hanaLine;
+  if (hl > 0) { c.strokeStyle = 'rgba(255,215,100,0.95)'; c.lineWidth = 3; c.beginPath(); for (let i = 0; i <= 20 * hl; i++) c.lineTo(10 + i * 2.2, 20 + i * 1.6 + Math.sin(i * 1.9) * 5); c.stroke(); }
+  c.restore();
+  person(c, 'fumiko', { x: 700, y: 930, scale: 1.08, t, talk: stage.amp('fumiko', t), pose: wind > 0 && wind < 1 ? 'point' : 'kneel', facing: 1 });
+  person(c, 'hana', { x: 1240, y: 940, scale: 1.12, t, talk: stage.amp('hana', t), pose: cueK.hanaHold ? 'point' : 'kneel', facing: cueK.hanaHold ? 1 : -1 });
+}
+// France: Odette lets Théo stir the chocolate on her old gas stove
+function franceLive(c, t, cueK) {
+  c.drawImage(room('france'), 0, 0);
+  // moving dabs: the lamplight shimmers
+  const r = rng(Math.floor(t * 6));
+  for (let i = 0; i < 90; i++) { const x = 1000 + r() * 700, y = 200 + r() * 500; c.fillStyle = `rgba(255,${200 + r() * 40},${120 + r() * 60},${0.18 + r() * 0.2})`;
+    c.beginPath(); c.ellipse(x, y, 8, 3.5, r() * 3, 0, TAU); c.fill(); }
+  // the gas ring and the pot
+  for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; flame(c, 1300 + Math.cos(a) * 46, 468 + Math.sin(a) * 8, 20, t, i, 'blue'); }
+  c.fillStyle = '#7a4a2a'; c.beginPath(); c.moveTo(1220, 380); c.lineTo(1380, 380); c.lineTo(1370, 460); c.lineTo(1230, 460); c.closePath(); c.fill();
+  c.fillStyle = '#4a2410'; c.beginPath(); c.ellipse(1300, 380, 80, 14, 0, 0, TAU); c.fill();
+  for (let k = 0; k < 5; k++) { const p = (t * 0.5 + k / 5) % 1; c.fillStyle = `rgba(255,240,230,${0.28 * (1 - p)})`; c.beginPath(); c.arc(1300 + Math.sin(t + k) * 20, 360 - p * 220, 12 + p * 36, 0, TAU); c.fill(); }
+  // Théo on a stool, the spoon going round
+  c.fillStyle = '#8a5a3a'; c.fillRect(1090, 700, 120, 20); c.fillRect(1100, 720, 14, 240); c.fillRect(1186, 720, 14, 240);
+  person(c, 'theo', { x: 1150, y: 704, scale: 1.2, t, pose: cueK.stir ? 'point' : 'stand', facing: 1 });
+  if (cueK.stir) { const a = t * 3; const sx = 1300 + Math.cos(a) * 40, sy = 382 + Math.sin(a) * 7;
+    c.strokeStyle = '#d9c7a0'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(1225, 470); c.lineTo(sx, sy - 40); c.stroke();
+    c.strokeStyle = 'rgba(90,40,20,0.8)'; c.lineWidth = 3; c.beginPath(); c.ellipse(1300, 380, 40, 7, 0, a, a + 2.4); c.stroke(); }
+  person(c, 'odette', { x: 1640, y: 980, scale: 1.1, t, pose: cueK.stir ? 'point' : 'stand', facing: -1 });
+  person(c, 'lea', { x: 520, y: 980, scale: 1.15, t, pose: 'lookUp', facing: 1 });
+}
+// Rio: Seu Jorge's wood oven, Davi helping him knead; knock on the loaf and it tells you
+function brazilLive(c, t, cueK) {
+  c.drawImage(room('brazil'), 0, 0);
+  // the oven's fire
+  glow(c, 1080, 700, 420, '255,120,40', 0.45 + 0.1 * noise1(t * 2));
+  for (let i = 0; i < 5; i++) flame(c, 1010 + i * 34, 752, 60 + 20 * Math.sin(t * 2 + i), t, i * 3, 'fire');
+  embers(c, 1080, 700, t, 20, 160, 300, 3, 0.9);
+  // smoke from the chimney
+  for (let k = 0; k < 5; k++) { const p = (t * 0.3 + k / 5) % 1; c.fillStyle = `rgba(230,230,230,${0.25 * (1 - p)})`; c.beginPath(); c.arc(1080 + p * 60, 110 - p * 160, 20 + p * 40, 0, TAU); c.fill(); }
+  const kneadP = Math.sin(t * 4.2), knead = cueK.knead;
+  person(c, 'seujorge', { x: 250, y: 870, scale: 1.08, t, talk: stage.amp('seujorge', t), pose: cueK.knock ? 'point' : (knead ? (kneadP > 0 ? 'point' : 'stand') : 'stand'), facing: 1 });
+  person(c, 'davi', { x: 470, y: 860, scale: 1.15, t, talk: stage.amp('davi', t), pose: cueK.ask ? 'lookUp' : (knead ? (kneadP < 0 ? 'point' : 'stand') : 'stand'), facing: -1 });
+  // the table in front of them, the dough squashing in rhythm
+  c.fillStyle = '#8a5a2b'; c.fillRect(170, 690, 580, 36); c.fillStyle = '#6a4220'; c.fillRect(200, 726, 26, 160); c.fillRect(700, 726, 26, 160);
+  const sq = knead ? 0.5 + 0.5 * kneadP : 0.5;
+  c.fillStyle = '#f3dfb4'; c.beginPath(); c.ellipse(470, 682 - 4 * (1 - sq), 70 + 26 * sq, 26 - 12 * sq, 0, Math.PI, 0); c.fill();
+  c.fillStyle = 'rgba(255,255,255,0.5)'; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(420 + i * 20, 690 - hash(i) * 6, 2, 0, TAU); c.fill(); }
+  // the baked loaf: knocked, it answers
+  const lx = 650, ly = 676;
+  c.fillStyle = '#b8742a'; c.beginPath(); c.ellipse(lx, ly, 62, 30, 0, Math.PI, 0); c.fill(); c.fillRect(lx - 62, ly - 1, 124, 6);
+  c.strokeStyle = '#7a4416'; c.lineWidth = 4; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(lx + i * 24 - 10, ly - 22); c.lineTo(lx + i * 24 + 10, ly - 8); c.stroke(); }
+  if (cueK.knock) for (const kt of cueK.knocks) { const u = t - kt; if (u < 0 || u > 1.2) continue;
+    c.strokeStyle = `rgba(255,230,150,${1 - u / 1.2})`; c.lineWidth = 5; c.beginPath(); c.arc(lx, ly - 16, 30 + u * 140, Math.PI * 1.05, Math.PI * 1.95); c.stroke(); }
+  if (cueK.loafOut > 0) { // bread passed out to the neighbours at the door
+    for (let i = 0; i < 3; i++) { const u = clamp((cueK.loafOut - i * 0.25) / 0.6); if (u <= 0) continue;
+      const x = lerp(lx, 1620 + i * 40, u), y = ly - Math.sin(Math.PI * u) * 160 - 30;
+      c.fillStyle = '#c07f30'; c.beginPath(); c.ellipse(x, y, 34, 16, 0, Math.PI, 0); c.fill(); }
+    person(c, 'cida', { x: 1700, y: 960, scale: 1.0, t, pose: 'happy', facing: -1 });
+    person(c, 'beto', { x: 1820, y: 970, scale: 1.0, t, pose: 'happy', facing: -1 });
+  }
+}
+
+function stripCam1(t) {
+  return camAt(shots([
+    { t: V1.a, x: 960, y: 540, z: 1 },
+    { t: V1.a + TR + 0.4, x: 960, y: 520, z: 1.06, move: TR },
+    { t: T.north + 0.4, x: 880, y: 400, z: 1.35, move: 2.2 },
+    { t: T.radio + 0.6, x: RX('japan', 980), y: 600, z: 1.35, move: 2.0 },
+    { t: L.odette.t0 + 0.8, x: RX('france', 1250), y: 560, z: 1.45, move: 2.0 },
+    { t: L.rio.t0 + 1.4, x: RX('brazil', 760), y: 560, z: 1.15, move: 2.2 },
+    { t: T.knead + 0.4, x: RX('brazil', 470), y: 600, z: 1.7, move: 2.2 },
+    { t: L.davi.t0 + 0.4, x: RX('brazil', 620), y: 560, z: 2.0, move: 1.6 },
+    { t: L.jorge.t0 + 0.4, x: RX('brazil', 360), y: 520, z: 1.9, move: 1.4 },
+    { t: T.knock + 0.3, x: RX('brazil', 560), y: 600, z: 2.1, move: 1.2 },
+    { t: song.t0 + 1.4, x: RX('brazil', 1000), y: 600, z: 1.25, move: 2.4 },
+    { t: V1.b - TR * 0.4, x: RX('brazil', 960), y: 540, z: 1.0, move: 2.6 },
+  ]), t, 0.5);
+}
+function stripCam3(t) {
+  return camAt(shots([
+    { t: V3.a, x: 960, y: 540, z: 1 },
+    { t: L.mariam.t0 + 0.4, x: 900, y: 560, z: 1.55, move: TR },
+    { t: T.his + 0.2, x: 700, y: 380, z: 1.3, move: 1.6 },
+    { t: L.hana.t0 + 0.6, x: RX('japan', 1100), y: 640, z: 1.6, move: 1.8 },
+    { t: L.fumiko.t0 + 1.0, x: RX('japan', 1080), y: 640, z: 1.35, move: 1.6 },
+    { t: V3.b - TR * 0.4, x: RX('japan', 960), y: 540, z: 1, move: 2.6 },
+  ]), t, 0.5);
+}
+function drawStrip(c, t, cam, rooms) {
+  withCam(c, cam, () => {
+    for (const f of rooms) {
+      const x0 = OFF[f];
+      if (cam.x + W / 2 / cam.z < x0 - 80 || cam.x - W / 2 / cam.z > x0 + W + 80) continue;
+      c.save(); c.translate(x0, 0);
+      c.beginPath(); c.rect(0, -300, W, H + 600); c.clip();
+      c.fillStyle = '#100c16'; c.fillRect(0, -300, W, H + 600);
+      const ck = cueState(t);
+      ({ oman: omanLive, japan: japanLive, france: franceLive, brazil: brazilLive })[f](c, t, ck);
+      c.restore();
+    }
+    for (let i = 1; i < 4; i++) pillar(c, i * W);
+  });
+}
+function cueState(t) {
+  return {
+    plough: Math.max(smooth(T.north - 0.6, T.north + 2.4, t), smooth(L.mariam.t0, L.mariam.t1, t)),
+    pointer: Math.max(smooth(T.north + 1.8, T.north + 3.6, t), smooth(L.mariam.t1 - 0.4, L.mariam.t1 + 1.2, t)),
+    gens: win(t, L.salim.t0 + 0.3, L.hana.t0 + 0.5, 0.8, 0.8), gensT: t - L.salim.t0,
+    wind: smooth(T.radio - 0.3, T.radio + 3.5, t) * (t < V3.a ? 1 : 0) + (t >= V3.a ? 1 : 0),
+    bowl: ramp(t, L.hana.t0, 1), hanaHold: t >= L.hana.t0 && t < V3.b, hanaLine: smooth(L.fumiko.t0 + 1, L.fumiko.t1, t),
+    stir: t >= T.stir - 0.4,
+    knead: t >= T.knead - 0.5 && t < T.knock - 0.4, ask: t >= L.davi.t0 && t < L.jorge.t1,
+    knock: t >= T.knock - 0.3 && t < V1.b, knocks: [T.knock, T.knock + 0.4, T.tells + 0.1, T.tells + 0.5],
+    loafOut: clamp((t - song.t0 - 0.5) / 4),
+  };
+}
+
+// ================================================================ the Seoul stairwell (hanji paper, dark)
+const FLOOR_H = 380, FLIGHTS = 6, SX0 = 1380, SX1 = 560;   // landings alternate right/left
+const landingY = (i) => 260 + i * FLOOR_H;
+const STAIR = (() => {
+  const c = mkCanvas(W, landingY(FLIGHTS) + 400), g = c.getContext('2d');
+  const hgt = c.height;
+  g.fillStyle = '#3a4466'; g.fillRect(0, 0, W, hgt);
+  // paper layers: back wall panels with torn edges
+  for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? '#47527a' : '#424c72'; tornPoly(g, [[i * 150 - 20, 0], [i * 150 + 170, 0], [i * 150 + 150, hgt], [i * 150 - 30, hgt]], 30 + i, 6); g.fill(); }
+  grain(g, W, hgt, 4000, 17, 'rgba(255,255,255,0.05)', 22);
+  for (let f = 0; f <= FLIGHTS; f++) {
+    const y = landingY(f), right = f % 2 === 0;
+    // the landing slab
+    g.fillStyle = '#8d9db6'; tornPoly(g, [[right ? 1200 : 300, y], [right ? 1700 : 760, y], [right ? 1700 : 760, y + 34], [right ? 1200 : 300, y + 34]], 70 + f, 4); g.fill();
+    // the floor number painted on the wall, a door beside it
+    const num = 22 - f;
+    g.fillStyle = 'rgba(246,201,168,0.55)'; g.font = '700 92px "Apple SD Gothic Neo", "Helvetica Neue", Arial, sans-serif'; g.textAlign = 'center';
+    g.fillText(String(num), right ? 1560 : 420, y - 150);
+    g.fillStyle = '#2b3150'; g.fillRect(right ? 1260 : 600, y - 230, 120, 230);
+    // the flight down to the next landing
+    if (f < FLIGHTS) {
+      const y2 = landingY(f + 1), xa = right ? 1200 : 760, xb = right ? 760 : 1200, n = 14;
+      g.fillStyle = '#7484a2';
+      for (let s = 0; s < n; s++) { const x = lerp(xa, xb, s / n), yy = lerp(y, y2, s / n); g.fillRect(Math.min(x, x + (xb - xa) / n), yy, Math.abs(xb - xa) / n + 1, y2 - yy + 30 > 60 ? 40 : 40); }
+      g.strokeStyle = '#c3b6dc'; g.lineWidth = 6; g.beginPath(); g.moveTo(xa, y - 90); g.lineTo(xb, y2 - 90); g.stroke();
+    }
+  }
+  return c;
+})();
+// Min-ho's path down: landing f (x at the far end) -> along the flight -> landing f+1; pauses for breath on landings
+const TRIP0 = () => V2.a + 0.5;
+function minhoAt(t) {
+  const per = 13.5, u = Math.max(0, t - TRIP0()), f = Math.min(FLIGHTS - 1, Math.floor(u / per)), k = (u - f * per) / per;
+  const right = f % 2 === 0, xa = right ? 1260 : 700, xb = right ? 700 : 1260;
+  const walk = smooth(0.18, 0.92, k);
+  const x = lerp(xa, xb, walk), y = lerp(landingY(f), landingY(f + 1), walk);
+  return { x, y, facing: right ? -1 : 1, moving: k > 0.18 && k < 0.92, f };
+}
+function insideStair(c, t) {
+  const m = minhoAt(t);
+  const cam = { x: lerp(960, m.x, 0.55), y: m.y - 140, z: 1.25 + 0.15 * Math.sin(t * 0.2) };
+  if (t < L.stairs.t0) { cam.z = lerp(1.0, cam.z, smooth(V2.a, L.stairs.t0, t)); }
+  withCam(c, cam, () => {
+    c.fillStyle = '#3a4466'; c.fillRect(-400, -1200, W + 800, 1300);
+    c.drawImage(STAIR, 0, 0);
+    // darkness everywhere except the beam
+    c.fillStyle = 'rgba(8,10,24,0.55)'; c.fillRect(0, 0, W, STAIR.height);
+    const hx = m.x + m.facing * 34, hy = m.y - 190;
+    const dir = m.facing, bx = hx + dir * 420, by = hy + 260;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const g = c.createRadialGradient(hx, hy, 10, hx, hy, 520); g.addColorStop(0, 'rgba(255,245,215,0.55)'); g.addColorStop(1, 'rgba(255,245,215,0)');
+    c.fillStyle = g; c.beginPath(); c.moveTo(hx, hy); c.lineTo(bx - 120 * dir, by + 140); c.lineTo(bx + 160 * dir, by - 160); c.closePath(); c.fill();
+    c.restore();
+    glow(c, bx, by, 160, '255,240,200', 0.28);
+    // dust in the beam
+    for (let i = 0; i < 24; i++) { const p = (t * 0.1 + hash(i)) % 1, dx = lerp(hx, bx, p) + Math.sin(t + i) * 30, dy = lerp(hy, by, p) + Math.cos(t * 0.7 + i) * 30;
+      c.fillStyle = `rgba(255,250,230,${0.5 * Math.sin(Math.PI * p)})`; c.beginPath(); c.arc(dx, dy, 2, 0, TAU); c.fill(); }
+    const hold = !m.moving;
+    person(c, 'minho', { x: m.x, y: m.y + 4, scale: 0.95, t, talk: stage.amp('minho', t), pose: hold ? (Math.sin(t * 1.4) > 0 ? 'sad' : 'stand') : 'walk', facing: m.facing });
+    // breath in the cold
+    for (let k = 0; k < 3; k++) { const p = ((t * 0.7 + k / 3) % 1); c.fillStyle = `rgba(235,240,255,${0.3 * (1 - p)})`;
+      c.beginPath(); c.arc(m.x + m.facing * (40 + p * 50), m.y - 360 - p * 30, 10 + p * 22, 0, TAU); c.fill(); }
+    // the flashlight in his hand
+    c.fillStyle = '#2a2a30'; c.save(); c.translate(hx, hy); c.rotate(dir > 0 ? 0.55 : Math.PI - 0.55); c.fillRect(-10, -7, 34, 14); c.restore();
+  });
+}
+
+// ================================================================ the elders' song on the apron
+const FLOOR = 990, SE = 0.42, SK = 0.42;
+const ELDERS = ['salim', 'fumiko', 'seujorge', 'odette', 'avi'];
+const KIDS = ['mariam', 'hana', 'davi', 'theo', 'tamar'];
+const CORNER = { salim: 520, fumiko: 640, seujorge: 1260, odette: 1360, avi: 1450 };
+const ROWE = { salim: 700, fumiko: 830, seujorge: 960, odette: 1090, avi: 1220 };
+const KIDA = { mariam: 840, hana: 910, davi: 980, theo: 1050, tamar: 1120 };
+const ROWK = { mariam: 760, hana: 890, davi: 1020, theo: 1150, tamar: 1270 };
+const songA = song.t0 + 6.5, together = L.youdo.t0 + 0.6;
+function elderPos(who, t) {
+  const enter = smooth(songA, songA + 6, t), gather = smooth(together, together + 2.5, t);
+  const side = CORNER[who] < 960 ? -1 : 1;
+  const x0 = (side < 0 ? 300 : 1700);
+  return { x: lerp(lerp(x0, CORNER[who], enter), ROWE[who], gather), moving: (enter > 0 && enter < 1) || (gather > 0 && gather < 1), facing: lerp(lerp(x0, CORNER[who], enter), ROWE[who], gather) < 960 ? 1 : -1 };
+}
+function kidPos(who, t) {
+  const enter = smooth(songA + 1, songA + 6, t), gather = smooth(together, together + 2.5, t);
+  return { x: lerp(lerp(960, KIDA[who], enter), ROWK[who], gather), y: FLOOR + 16 * gather, moving: gather > 0 && gather < 1 };
+}
+function handOf(x, y, scale, facing, kid) { return { x: x + facing * 40 * scale, y: y - (kid ? 120 : 210) * scale }; }
+
+function apronSong(c, t) {
+  if (t < songA - 0.5 || t > L.stairs.t0) return;
+  const corners = t < together, lit = ramp(t, L.youdo.t0 + 0.2, 0.5), elec = win(t, L.electric.t0 - 0.2, L.light.t0 + 1.2, 0.5, 0.5);
+  // pools of light: cold and grey in the corners, then warm
+  glow(c, 960, FLOOR - 120, 500, '255,170,90', 0.18 + 0.25 * lit);
+  // electric light everywhere (a blue-white wash and lit rectangles) dwarfing the candle
+  if (elec > 0.01) {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 26; i++) { const x = 380 + hash(i) * 1200, y = 640 + hash(i + 9) * 260, w = 30 + hash(i * 3) * 40;
+      c.fillStyle = `rgba(170,200,255,${elec * (0.3 + 0.2 * Math.sin(t * 6 + i))})`; c.fillRect(x, y, w, w * 0.6); }
+    c.fillStyle = `rgba(150,180,255,${0.18 * elec})`; c.fillRect(0, 0, 3000, 2000); c.restore();
+  }
+  // ancestors passing a light down to each elder ("was handed down to us")
+  const anc = win(t, L.down.t0 - 0.4, L.ask.t1 + 0.4, 0.8, 0.8);
+  if (anc > 0.01) for (const who of ELDERS) {
+    const p = elderPos(who, t);
+    for (let g = 1; g <= 2; g++) { c.save(); c.globalAlpha = anc * (0.36 - g * 0.12); c.filter = 'none';
+      person(c, who, { x: p.x - g * 18, y: FLOOR - g * 110, scale: SE * (1 - g * 0.12), t: t + g, pose: 'stand', facing: 1 }); c.restore(); }
+    const u = ((t - L.down.t0) * 0.5) % 1;
+    glow(c, p.x - lerp(66, 0, u), FLOOR - lerp(330, 120, u), 30, '255,210,120', anc * 0.9);
+  }
+  // the stars they know how to read
+  const st = win(t, L.stars.t0 - 0.2, L.bowl.t0 + 0.5, 0.6, 0.8);
+  if (st > 0.01) { const pts = [[640, 640], [700, 610], [770, 625], [830, 600], [860, 560], [940, 565], [930, 610]];
+    c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,236,190,${0.7 * st})`; c.lineWidth = 2; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); c.restore();
+    pts.forEach((p, i) => glow(c, p[0], p[1], 14, '255,240,200', st * (0.7 + 0.3 * Math.sin(t * 3 + i)))); }
+  const hug = t >= T.hug - 0.3 && t < L.know2.t0 + 0.2;
+  // the elders
+  for (const who of ELDERS) {
+    const p = elderPos(who, t), talk = talkOf(stage, who, t, EL);
+    let pose = p.moving ? 'walk' : corners ? (t < L.candle.t0 ? 'sit' : 'stand') : 'sing';
+    if (!corners && !p.moving) {
+      if (t >= L.hands.t0 && t < L.hands.t1 + 0.2) pose = 'point';
+      if (who === 'seujorge' && t >= T.cut - 0.3 && t < T.prayer) pose = 'point';
+      if (who === 'avi' && t >= T.prayer - 0.3 && t < L.bread.t1 + 0.6) pose = 'lookUp';
+      if (who === 'salim' && t >= L.stars.t0 && t < T.bake) pose = 'point';
+      if (who === 'fumiko' && t >= L.bowl.t0 - 0.2 && t < T.wait) pose = 'point';
+      if (t >= T.wait - 0.2 && t < T.hug - 0.3) pose = 'sit';
+      if (hug) pose = 'hug';
+      if (t >= L.waiting.t0 && t < L.ask.t1) pose = 'sit';
+      if (t >= L.tya.t0 && t < L.tya.t1 + 0.6) pose = 'happy';
+      if (t >= L.hold.t0) pose = 'point';
+    }
+    person(c, who, { x: p.x, y: corners ? FLOOR - 4 : FLOOR - 12, scale: SE, t, talk, pose, facing: p.facing });
+    // a candle in each elder's hand: one at "was a candle", all at "You do. Tonight."
+    const hc = handOf(p.x, FLOOR - 12, SE, p.facing, false);
+    const one = who === 'salim' ? ramp(t, L.candle.t0 + 0.6, 0.4) * (1 - ramp(t, L.light.t0, 0.4)) : 0;
+    const all = lit * (1 - ramp(t, L.hold.t0, 1.5));
+    const fa = Math.max(one * (1 - 0.6 * elec), all);
+    if (fa > 0.01 && !p.moving) { c.fillStyle = '#f4ead2'; c.fillRect(hc.x - 3, hc.y - 18, 6, 20); flame(c, hc.x, hc.y - 18, 18, t, ROWE[who], 'candle', fa); glow(c, hc.x, hc.y - 24, 50, '255,200,110', 0.4 * fa); }
+  }
+  // the bread and the cup, the bowl with gold, while they are sung
+  { const p = elderPos('seujorge', t), a = win(t, T.cut - 0.4, L.bread.t1 + 0.8, 0.4, 0.6);
+    if (a > 0.01) { const hx = p.x + 30, hy = FLOOR - 110; c.save(); c.globalAlpha = a; c.fillStyle = '#c07f30'; c.beginPath(); c.ellipse(hx, hy, 22, 10, 0, Math.PI, 0); c.fill();
+      const cut = (t * 2) % 1; c.strokeStyle = '#ddd'; c.lineWidth = 2; c.beginPath(); c.moveTo(hx - 4 + cut * 6, hy - 20); c.lineTo(hx + 2 + cut * 6, hy + 4); c.stroke(); c.restore(); } }
+  { const p = elderPos('avi', t), a = win(t, T.prayer - 0.4, L.bread.t1 + 0.8, 0.4, 0.6);
+    if (a > 0.01) { c.save(); c.globalAlpha = a; c.fillStyle = '#d9b86a'; const cx = p.x - 22, cy = FLOOR - 150; c.beginPath(); c.moveTo(cx - 8, cy); c.lineTo(cx + 8, cy); c.lineTo(cx + 3, cy + 12); c.lineTo(cx - 3, cy + 12); c.fill(); c.fillRect(cx - 1, cy + 12, 2, 8); c.restore();
+      glow(c, cx, cy, 40, '255,220,140', a * 0.5); } }
+  { const p = elderPos('fumiko', t), a = win(t, L.bowl.t0 - 0.2, T.wait + 0.4, 0.4, 0.5);
+    if (a > 0.01) { const bx = p.x + 28, by = FLOOR - 110; c.save(); c.globalAlpha = a; c.fillStyle = '#2c3446'; c.beginPath(); c.moveTo(bx - 16, by); c.quadraticCurveTo(bx, by + 20, bx + 16, by); c.fill();
+      c.strokeStyle = '#ffd25a'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(bx - 8, by + 1); c.lineTo(bx - 2, by + 8); c.lineTo(bx + 5, by + 12); c.stroke(); c.restore(); glow(c, bx, by + 6, 30, '255,200,80', a * 0.6); } }
+  // the children
+  const youdo = t >= L.youdo.t0 - 0.1 && t < L.youdo.t1 + 0.3;
+  for (const who of KIDS) {
+    const p = kidPos(who, t), talk = talkOf(stage, who, t, CH);
+    let pose = p.moving ? 'walk' : 'stand';
+    const phones = t < L.light.t0 + 0.5;
+    if (!p.moving) {
+      if (phones) pose = 'point';
+      if (youdo) pose = 'point';
+      else if (!corners) pose = 'lookUp';
+      if (t >= L.tyk.t0 - 0.2 && t < L.tyk.t1 + 0.6) pose = 'happy';
+      if (hug) pose = 'hug';
+      if (t >= L.hold.t0 - 0.3) pose = 'point';
+    }
+    const facing = corners ? (KIDA[who] < 980 ? -1 : 1) : -1;
+    person(c, who, { x: p.x, y: p.y, scale: SK, t, talk, pose, facing: youdo ? (ROWK[who] < 1000 ? -1 : 1) : facing });
+    // a glowing phone lighting the face (the machine), gone when the lights go
+    const ph = win(t, songA + 4, L.light.t0 + 0.6, 1, 0.5);
+    if (ph > 0.01) { const hx = p.x + facing * 26, hy = p.y - 70;
+      c.fillStyle = `rgba(200,225,255,${ph})`; c.fillRect(hx - 6, hy - 10, 12, 18); glow(c, hx, hy - 20, 70, '120,170,255', ph * 0.5);
+      // answers and pins rising from the screens ("every answer", "every place we'd ever been")
+      const an = win(t, L.knew.t0, L.been.t1 + 0.5, 0.5, 0.5);
+      if (an > 0.01) for (let k = 0; k < 4; k++) { const q = ((t * 0.6 + k / 4 + hash(ROWK[who])) % 1);
+        const px = hx + Math.sin(k * 2 + t) * 24, py = hy - 30 - q * 160;
+        c.fillStyle = `rgba(140,190,255,${an * (1 - q)})`;
+        if (t > L.been.t0) { c.beginPath(); c.arc(px, py, 6, Math.PI, 0); c.lineTo(px, py + 12); c.closePath(); c.fill(); }
+        else { c.fillRect(px - 10, py - 5, 20, 10); } } }
+  }
+  // the lights handed from each elder to a child ("handed down to you"), held, then handed on up to the windows
+  const give = smooth(L.you.t0, L.you.t1 + 0.4, t), held = t >= L.hold.t0, fly = smooth(L.too.t0 + 0.6, L.too.t1 + 1.2, t);
+  if (t >= L.all1.t0) ELDERS.forEach((who, i) => {
+    const e = elderPos(who, t), k = KIDS[i], kp = kidPos(k, t);
+    const a = handOf(e.x, FLOOR - 12, SE, -1, false), b = handOf(kp.x, kp.y, SK, -1, true);
+    const tgt = windows[['oman', 'japan', 'brazil', 'france', 'israel'][i]];
+    let x = lerp(a.x, b.x, give), y = lerp(a.y, b.y, give) - Math.sin(Math.PI * give) * 40;
+    if (fly > 0) { const f = fly; x = lerp(b.x, tgt.x, f) + Math.sin(Math.PI * f) * 80 * (i - 2); y = lerp(b.y, tgt.y, f) - Math.sin(Math.PI * f) * 120; }
+    const pulse = 0.8 + 0.2 * Math.sin(t * 5 + i);
+    glow(c, x, y, held ? 60 : 44, '255,200,110', 0.9 * pulse * (1 - ramp(t, L.too.t1 + 1.0, 0.8)));
+    c.fillStyle = `rgba(255,248,220,${1 - ramp(t, L.too.t1 + 1.0, 0.8)})`; c.beginPath(); c.arc(x, y, 6, 0, TAU); c.fill();
+    if (fly > 0.95) glow(c, tgt.x, tgt.y, 160, '255,190,90', 0.8 * (1 - ramp(t, L.too.t1 + 1.3, 1.6)));
+  });
+}
+
+// Gigi: stands stage right through the song, lowers her neck to the children at "You do. Tonight."
+const GIGI = { x: 1600, y: 985, s: 0.58 };
+function gigiOpts(t) {
+  const inK = smooth(songA + 2, songA + 9, t), outK = smooth(L.too.t0 - 0.5, L.too.t1, t);
+  const x = GIGI.x + (1 - inK) * 800 + outK * 800, moving = (inK > 0 && inK < 1) || (outK > 0 && outK < 1);
+  let neck = 0.1 + 0.08 * Math.sin(t * 0.4);
+  neck = lerp(neck, 0.92, win(t, L.youdo.t0 - 0.8, L.know1.t1 + 0.8, 1.3, 1.6));
+  neck = lerp(neck, 0.7, win(t, L.tyk.t0 - 0.5, L.tya.t1 + 0.5, 1.2, 1.2));
+  return { vis: t > songA + 1.9 && t < L.too.t1 + 0.1, o: { x, y: GIGI.y - (moving ? Math.abs(Math.sin(t * 2.2)) * 6 : 0), scale: GIGI.s, t, neck, sing: stage.amp('gigi', t), lookX: -0.7, facing: -1 } };
+}
+
+// the flashlight seen from outside, descending the dark Seoul tower floor by floor
+function towerBeam(c, t) {
+  const a = win(t, L.beam.t0 + 0.6, D - 0.6, 0.8, 1.2);
+  if (a <= 0.01) return;
+  const u = (t - L.beam.t0) / Math.max(1, D - L.beam.t0), fl = Math.floor(u * 8), k = u * 8 - fl;
+  const x = 1250 + ((fl % 2) ? -1 : 1) * lerp(-28, 28, k), y = 250 + fl * 22 + k * 22;
+  glow(c, x, y, 40, '255,240,200', 0.9 * a);
+  c.fillStyle = `rgba(255,250,230,${a})`; c.beginPath(); c.arc(x, y, 2.5, 0, TAU); c.fill();
+  c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,240,200,${0.25 * a})`;
+  c.beginPath(); c.moveTo(x, y); c.lineTo(x + 46, y + 26); c.lineTo(x + 30, y + 40); c.closePath(); c.fill(); c.restore();
+}
+
+// ================================================================ the wall camera between visits
+const KEYS = shots([
+  { t: 0, x: 960, y: 540, z: 1 },
+  { t: V1.a, x: 960, y: 540, z: 1, move: 0.3 },
+  { t: V1.b, x: 960, y: 540, z: 1, move: 0.1 },
+  { t: songA + 3, x: 1050, y: 760, z: 1.45, move: 3 },
+  { t: L.sat.t0 + 0.6, x: 980, y: 860, z: 1.9, move: 2.4 },
+  { t: L.machine.t0 + 0.8, x: 990, y: 900, z: 2.9, move: 2 },
+  { t: L.knew.t0 + 0.8, x: 990, y: 850, z: 2.3, move: 2 },
+  { t: L.candle.t0 + 0.6, x: 560, y: 900, z: 3.0, move: 1.8 },
+  { t: L.electric.t0 + 0.8, x: 960, y: 720, z: 1.45, move: 1.6 },
+  { t: L.light.t0 + 1.2, x: 1000, y: 860, z: 2.0, move: 2 },
+  { t: L.youdo.t0 + 1.2, x: 1100, y: 840, z: 2.2, move: 1.8 },
+  { t: L.know1.t0 + 1.5, x: 1000, y: 830, z: 1.7, move: 2.2 },
+  { t: L.hands.t0 + 0.8, x: 900, y: 900, z: 2.9, move: 1.8 },
+  { t: T.prayer + 0.2, x: 1120, y: 880, z: 2.8, move: 1.8 },
+  { t: L.stars.t0 + 0.8, x: 820, y: 780, z: 2.0, move: 1.8 },
+  { t: L.bowl.t0 + 0.6, x: 860, y: 890, z: 2.9, move: 1.8 },
+  { t: T.hug + 0.4, x: 990, y: 860, z: 2.0, move: 1.8 },
+  { t: L.down.t0 + 1.0, x: 960, y: 790, z: 1.6, move: 2.2 },
+  { t: L.ask.t0 + 0.4, x: 1000, y: 870, z: 2.3, move: 2.2 },
+  { t: L.tyk.t0 + 0.5, x: 1060, y: 910, z: 2.9, move: 1.6 },
+  { t: L.tya.t0 + 0.5, x: 920, y: 860, z: 2.7, move: 1.6 },
+  { t: L.all1.t0 + 1.0, x: 990, y: 840, z: 1.8, move: 2 },
+  { t: L.hold.t0 + 0.6, x: 1000, y: 890, z: 2.6, move: 2 },
+  { t: V2.a - 0.05, x: 960, y: 540, z: 1, move: V2.a - 0.05 - L.too.t0 },
+  { t: V3.b + 0.05, x: 960, y: 540, z: 1, move: 0.1 },
+  { t: L.beam.t0 + 3.0, x: 1230, y: 330, z: 3.2, move: 2.8 },
+  { t: L.beam.t0 + 6.4, x: 1210, y: 360, z: 2.8, move: 3.4 },
+  { t: D - 0.6, x: 960, y: 540, z: 1, move: D - 0.6 - (L.beam.t0 + 6.4) },
+]);
+const inVisit = (t) => VISITS.some((v) => t >= v.a - 0.4 && t < v.b + 0.4);
+const driftAt = (t) => ramp(t, 0.5, 2.5) * (1 - ramp(t, D - 3.6, 3)) * (inVisit(t) ? 0 : 1);
+
+function worldOverlay(c, t, skip, alpha) {
+  homeFires(c, t, windows, undefined, skip, alpha);
+  c.save(); c.globalAlpha = alpha;
+  apronSong(c, t);
+  const g = gigiOpts(t);
+  if (g.vis) drawGigi(c, g.o);
+  towerBeam(c, t);
+  c.restore();
+}
+
+const render = (t) => {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const v = VISITS.find((v) => t >= v.a && t < v.b);
+  if (v) {
+    const k = kOf(v, t), fam = t < (v.a + v.b) / 2 ? v.fam : v.out;
+    const inside = (c) => {
+      if (v === V2) insideStair(c, t);
+      else drawStrip(c, t, v === V1 ? stripCam1(t) : stripCam3(t), v === V1 ? ['oman', 'japan', 'france', 'brazil'] : ['oman', 'japan']);
+    };
+    windowShot(ctx, fam, k, inside, { t, ...WALL });
+    const wc = windowCamera(fam, k);
+    withCam(ctx, { x: wc.x, y: wc.y, z: wc.zoom }, () => worldOverlay(ctx, t, fam, 1 - smooth(0.05, 0.5, k)));
+    return;
+  }
+  const cam = camAt(KEYS, t, driftAt(t));
+  drawWall(ctx, { t, ...WALL, camera: wallCam(cam) });
+  withCam(ctx, cam, () => worldOverlay(ctx, t, null, 1));
+};
+stage.onFrame(render);
+// ?bench=T: time 30 renders around T and log the average (a smoothness probe for laptops)
+{ const bt = parseFloat(new URLSearchParams(location.search).get('bench'));
+  if (!isNaN(bt)) { render(bt); const a = performance.now(); for (let i = 0; i < 30; i++) render(bt + i / 30); console.log('BENCH', document.title, bt, ((performance.now() - a) / 30).toFixed(2) + ' ms/frame'); } }
+</script>
+</body>
+</html>
