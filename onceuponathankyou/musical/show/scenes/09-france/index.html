@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 9. France: the city of light</title>
+</head>
+<body>
+<script type="module">
+// Scene 9, "City of Light". In through the French window (power out) to the top-floor flat in Montmartre, painted
+// in impressionist brush dabs: Léa and Théo on the floor with a flashlight, Madame Odette at the door with her
+// basket and lamp, then the roofs of Paris under the stars: the song of the bread, Sacré-Cœur's bells, chimney pots
+// like little men in hats, the river full of stars. Every moment is tied to its line (found by text). Out through
+// the window, which turns warm.
+import { createStage } from '../../shared/stage.js';
+import { drawGigi } from '../../shared/gigi.js';
+import { nightShot, cueKit, camAt, shotsToKeys, applyCam, poseTrack,
+  W, H, TAU, clamp, lerp, smooth, easeIO, ramp, win, hash, noise1, mkCanvas } from '../../shared/kit-s3b.js';
+import * as FR from '../../shared/people/france.js';
+
+const stage = await createStage({ scene: 9, canvas: true });
+const { ctx } = stage;
+const D = stage.duration, K = cueKit(stage), SONG = stage.cues.song || { t0: 96, t1: 273 };
+function glow(c, x, y, r, col, a = 1) {
+  if (a <= 0.004 || r <= 0) return;
+  const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},${clamp(a)})`); g.addColorStop(1, `rgba(${col},0)`);
+  c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+}
+function addGlow(c, x, y, r, col, a) { c.save(); c.globalCompositeOperation = 'lighter'; glow(c, x, y, r, col, a); c.restore(); }
+const pick = (arr, h) => arr[Math.min(arr.length - 1, (h * arr.length) | 0)];
+function dab(c, x, y, s, col, ang = -0.6) { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, s, s * 0.42, ang, 0, TAU); c.fill(); }
+// paint a region in dabs: colFn(x, y, h) -> css colour or null
+function dabFill(c, x0, y0, x1, y1, colFn, sp = 7, sz = 7, seed = 1) {
+  for (let y = y0; y < y1; y += sp * 0.8) for (let x = x0; x < x1; x += sp) {
+    const h = hash(x * 0.131 + y * 0.917 + seed), h2 = hash(x * 0.71 + y * 0.29 + seed * 3);
+    const px = x + (h - 0.5) * sp, py = y + (h2 - 0.5) * sp, col = colFn(px, py, h);
+    if (col) dab(c, px, py, sz * (0.75 + h2 * 0.5), col, -0.7 + (h - 0.5) * 0.9);
+  }
+}
+
+// ---------------------------------------------------------------- cue moments (by text)
+const F = (re, who, fb) => K.find(re, who) || fb;
+const T = (line, word, fb) => (line ? K.wordT(line, word) : fb);
+const L = {
+  title: F('Scene nine', null, { t0: 0.4, t1: 3.7 }),
+  dark: F('Paris is dark', null, { t0: 4.3, t1: 15.5 }),
+  knock: F('A knock', null, { t0: 16.1, t1: 23.6 }),
+  bonjour1: F('never once said bonjour', 'odette', { t0: 24.2, t1: 33.1 }),
+  lea: F('Bonjour, Madame', 'lea', { t0: 33.5, t1: 34.5 }),
+  gas: F('stove is gas', 'odette', { t0: 34.9, t1: 42.5 }),
+  roofQ: F('The roof?', 'theo', { t0: 43, t1: 44 }),
+  sky: F('most beautiful sky', 'odette', { t0: 44.4, t1: 51.4 }),
+  roofs: F('The roofs of Paris', null, { t0: 52, t1: 64 }),
+  close: F('Close your eyes. Squeeze', 'odette', { t0: 64.6, t1: 70.9 }),
+  crackle: F('A crackle', null, { t0: 71.5, t1: 73.6 }),
+  noise: F('making a noise', 'theo', { t0: 74.2, t1: 76.6 }),
+  chant: F('chant du pain', 'odette', { t0: 77, t1: 95.2 }),
+  young: F("you think you've seen it all", 'odette', { t0: 114.2, t1: 118 }),
+  bridge: F('Every bridge', 'odette', { t0: 118.9, t1: 122.2 }),
+  scrolled: F('scrolled past', 'odette', { t0: 123.3, t1: 127.2 }),
+  nothingNew: F('nothing is new', 'odette', { t0: 127.7, t1: 130.6 }),
+  bite: F('Take a bite', 'odette', { t0: 131.1, t1: 134.8 }),
+  crust: F('Hear the crust', 'odette', { t0: 135.7, t1: 138.9 }),
+  wonder: F('world of wonder', 'odette', { t0: 140, t1: 144.2 }),
+  slow: F('slow enough', 'odette', { t0: 144.3, t1: 147.6 }),
+  city1: F('City of light, city of light', 'odette', { t0: 150.8, t1: 154.9 }),
+  switch: F('turned off the switch', 'odette', { t0: 155.2, t1: 158.8 }),
+  lamps: F('never the lamps that were bright', 'odette', { t0: 159.9, t1: 163.6 }),
+  again: F('Look again', 'odette', { t0: 164.1, t1: 167.3 }),
+  bells: F('bells of Sacré', 'lea', { t0: 170.9, t1: 176.2 }),
+  years: F('three years', 'lea', { t0: 179.2, t1: 184.6 }),
+  chimneys: F('little men in hats', 'theo', { t0: 187.8, t1: 191.9 }),
+  river: F('full of stars', 'lea', { t0: 192.1, t1: 195.5 }),
+  city2: F('City of light', 'family', { t0: 195.6, t1: 199.7 }),
+  wasThis: F('It was this', 'family', { t0: 200.3, t1: 203.4 }),
+  merciBread: F('Merci for the bread', 'family', { t0: 207, t1: 210.8 }),
+  miss: F('learned how to miss', 'family', { t0: 211, t1: 214.2 }),
+  merci3: F('Merci, merci, merci beaucoup', 'family', { t0: 215.7, t1: 219.2 }),
+  thousand: F('thousand times', 'family', { t0: 219.6, t1: 223.4 }),
+  never: F('never once looked', 'family', { t0: 223.8, t1: 227.7 }),
+  tonight: F('Till tonight', 'family', { t0: 228.2, t1: 235.2 }),
+  gigi: F('Gigi rises', null, { t0: 274.4, t1: 279.1 }),
+  above: F('all of Paris from above', null, { t0: 279.7, t1: 292.6 }),
+  roofsAround: F('On the roofs around them', null, { t0: 293.2, t1: 300.9 }),
+  wall: F('Merci beaucoup', 'wall', { t0: 301.4, t1: 303 }),
+};
+const tKnock = L.knock.t0 + 0.3, tDoor = T(L.knock, 'Madame Odette', 18.5);
+const tStove = T(L.gas, 'gas does not care', 37), tChoc = T(L.gas, 'I made chocolate', 39), tOnRoof = T(L.gas, 'on the roof', 41.5);
+const tBaguette = T(L.roofs, 'baguette', 60), tCheese = T(L.roofs, 'cheese', 61.5), tCups = T(L.roofs, 'three cups', 62.5), tDome = T(L.roofs, 'white dome', 57);
+const tSqueeze = T(L.close, 'Squeeze', 66.5), tEar = T(L.close, 'Next to your ear', 68.8);
+const tBaker = T(L.chant, 'Every baker', 82), tLefort = T(L.chant, 'Monsieur Lefort', 85), tSing = T(L.chant, 'could sing to you', 90);
+const tBell = T(L.bridge, 'every bell', 120), tWall = T(L.bridge, 'every wall', 121.4);
+const tTakeTime = T(L.bite, 'Take your time', 133.4), tSalt = T(L.crust, 'Taste the salt', 137);
+const tLook = T(L.switch, 'and look', 158);
+const tBells = T(L.merciBread, 'for the bells', 208.6), tNight = T(L.merciBread, 'for the night', 209.6);
+const merciT = [0, 1, 2].map((i) => L.merci3.t0 + (L.merci3.t1 - L.merci3.t0) * [0.02, 0.22, 0.45][i]);
+const tWarm = T(L.roofsAround, 'turns warm', L.roofsAround.t1 - 1.5);
+const tOutA = tWarm - 3.6, tOutB = tWarm - 0.05;
+const tRoof = L.roofs.t0;                                   // room -> roof
+
+// ---------------------------------------------------------------- A. the flat (world 0..2400 x 0..1200, floor 900)
+const OFF = {};
+function once(k, w, h, fn) { if (!OFF[k]) { const c = mkCanvas(w, h); fn(c.getContext('2d')); OFF[k] = c; } return OFF[k]; }
+function roomArt() {
+  return once('room', 1200, 600, (c) => {
+    c.scale(0.5, 0.5);
+    const wall = ['#1c2446', '#232c55', '#2a3463', '#1a2040'], floor = ['#3a2a2a', '#4a3530', '#2e2224', '#55403a'];
+    dabFill(c, -20, -20, 2420, 900, (x, y, h) => pick(wall, h), 9, 9, 1);
+    dabFill(c, -20, 900, 2420, 1220, (x, y, h) => (Math.floor(y / 40) % 2 ? pick(floor, h) : pick(floor, h * 0.7)), 9, 9, 2);
+    // the tall window: Paris dark outside, a few stars
+    dabFill(c, 260, 220, 620, 760, (x, y, h) => (y > 600 ? pick(['#0c1022', '#141a33'], h) : pick(['#0a0e24', '#111842', '#0d1230'], h)), 7, 6, 3);
+    for (let i = 0; i < 40; i++) dab(c, 270 + hash(i) * 340, 230 + hash(i * 3) * 360, 2.5, 'rgba(240,240,255,0.9)');
+    c.strokeStyle = '#3a4570'; c.lineWidth = 12; c.strokeRect(260, 220, 360, 540); c.beginPath(); c.moveTo(440, 220); c.lineTo(440, 760); c.moveTo(260, 480); c.lineTo(620, 480); c.stroke();
+    // a picture frame, a shelf, a bookcase
+    dabFill(c, 1000, 300, 1260, 480, (x, y, h) => pick(['#4a5a8a', '#6a5a7a', '#3a4a6a'], h), 6, 6, 4);
+    c.strokeStyle = '#6a5a3a'; c.lineWidth = 8; c.strokeRect(1000, 300, 260, 180);
+    dabFill(c, 1380, 380, 1620, 900, (x, y, h) => (Math.floor((y - 380) / 100) % 1 === 0 && (y - 380) % 100 < 14 ? '#4a3a2a' : pick(['#5a3a4a', '#3a4a6a', '#6a5a3a', '#2a3050'], h)), 6, 6, 5);
+    // the door frame (the door itself is drawn live)
+    c.fillStyle = '#3a2e2a'; c.fillRect(1820, 330, 260, 580);
+    dabFill(c, 1840, 350, 2060, 900, (x, y, h) => pick(['#0a0c18', '#11142a'], h), 7, 7, 6);
+  });
+}
+function door(c, t) {
+  const open = easeIO(ramp(t, tDoor - 1.2, 1.6)), shake = win(t, tKnock, tKnock + 1.4, 0.05, 0.2) * Math.sin(t * 60) * 3;
+  // warm lamplight pours in as it opens
+  if (open > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,190,110,${0.28 * open})`;
+    c.beginPath(); c.moveTo(1840, 350); c.lineTo(2060, 350); c.lineTo(1500, 1200); c.lineTo(900, 1200); c.closePath(); c.fill(); c.restore(); addGlow(c, 1950, 620, 420, '255,190,110', 0.5 * open); }
+  const w = 220 * (1 - open * 0.85);
+  c.save(); c.translate(1840 + shake, 350);
+  c.fillStyle = '#5a3a2a'; c.fillRect(0, 0, w, 550);
+  c.fillStyle = '#6a4836'; c.fillRect(w * 0.12, 30, w * 0.76, 220); c.fillRect(w * 0.12, 290, w * 0.76, 220);
+  c.fillStyle = '#c9a45a'; c.beginPath(); c.arc(w * 0.85, 290, 8, 0, TAU); c.fill();
+  c.restore();
+  // the knock: three rings of sound on the door
+  const kn = t - tKnock; if (kn > 0 && kn < 1.6) for (let i = 0; i < 3; i++) { const u = kn - i * 0.25; if (u < 0 || u > 0.8) continue;
+    c.strokeStyle = `rgba(255,220,170,${1 - u / 0.8})`; c.lineWidth = 3; c.beginPath(); c.arc(1940, 560, 30 + u * 140, -1, 1); c.stroke(); c.beginPath(); c.arc(1940, 560, 30 + u * 140, Math.PI - 1, Math.PI + 1); c.stroke(); }
+}
+// the flashlight on the floor, its beam wandering the wall; the pile of dead phones
+function roomProps(c, t) {
+  const fx = 1010, fy = 890, a = -1.9 + Math.sin(t * 0.45) * 0.5 + 0.3 * win(t, L.sky.t0, L.sky.t1, 0.5, 0.5);
+  c.save(); c.globalCompositeOperation = 'lighter';
+  const g = c.createRadialGradient(fx, fy, 10, fx, fy, 900); g.addColorStop(0, 'rgba(255,248,215,0.32)'); g.addColorStop(1, 'rgba(255,248,215,0)');
+  c.fillStyle = g; c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx + Math.cos(a - 0.2) * 900, fy + Math.sin(a - 0.2) * 900); c.lineTo(fx + Math.cos(a + 0.2) * 900, fy + Math.sin(a + 0.2) * 900); c.fill();
+  const sx = fx + Math.cos(a) * 700, sy = fy + Math.sin(a) * 700; glow(c, sx, sy, 110, '255,245,210', 0.25);
+  c.restore();
+  c.save(); c.translate(fx, fy); c.rotate(a); c.fillStyle = '#9a9aa8'; c.fillRect(-26, -7, 34, 14); c.fillStyle = '#fff6d8'; c.fillRect(8, -9, 6, 18); c.restore();
+  // phones in a pile, all dark
+  for (let i = 0; i < 3; i++) { c.save(); c.translate(1220 + i * 14, 888 - i * 7); c.rotate(-0.3 + i * 0.35); c.fillStyle = '#0c0d14'; c.beginPath(); c.roundRect(-30, -14, 60, 28, 5); c.fill(); c.fillStyle = '#181b28'; c.fillRect(-25, -10, 50, 20); c.restore(); }
+}
+
+// ---------------------------------------------------------------- B. the roofs (world 0..4000 x -700..1200)
+const SC = { x: 2650, y: 700 };                       // Sacré-Cœur: its main dome over x ~2650
+const RIVER = [[-100, 700], [400, 690], [800, 712], [1300, 700], [1800, 716], [2300, 704], [2700, 714]];
+function riverY(x) { for (let i = 1; i < RIVER.length; i++) if (x <= RIVER[i][0]) { const [x0, y0] = RIVER[i - 1], [x1, y1] = RIVER[i]; return lerp(y0, y1, (x - x0) / (x1 - x0)); } return 710; }
+function skyArt() {
+  return once('sky', 1700, 500, (c) => { c.scale(0.25, 0.25); c.translate(1200, 800);
+    dabFill(c, -1200, -800, 5600, 1200, (x, y, h) => { const k = clamp((y + 800) / 1500); return pick(k < 0.5 ? ['#05071a', '#0a0e2a', '#0d1236', '#080b22'] : ['#141c4a', '#1a2358', '#222a62', '#2b2f6a'], h); }, 22, 22, 9); });
+}
+function cityArt() { // far city, the river, the mid roofs (0.5 res)
+  return once('city', 2100, 1000, (c) => { c.scale(0.5, 0.5); c.translate(100, 700);
+    // distant city spread below the hill, with the Eiffel tower far off
+    dabFill(c, -100, 620, 4100, 760, (x, y, h) => pick(['#0e1228', '#13182f', '#0b0e22'], h), 8, 7, 10);
+    for (let i = 0; i < 160; i++) { const x = hash(i * 2.1) * 4000, y = 630 + hash(i * 3.9) * 120; dab(c, x, y, 5, pick(['#2a3152', '#323a60'], hash(i))); }
+    c.fillStyle = '#121632'; c.beginPath(); c.moveTo(560, 700); c.lineTo(600, 430); c.lineTo(606, 430); c.lineTo(646, 700); c.lineTo(628, 700); c.lineTo(603, 580); c.lineTo(578, 700); c.fill(); c.fillRect(584, 600, 38, 6);
+    // the Seine, a silver ribbon through the dark city
+    dabFill(c, -100, 670, 2800, 740, (x, y, h) => (Math.abs(y - riverY(x)) < 16 ? pick(['#3a4a7a', '#4a5a8a', '#2e3c6a'], h) : null), 6, 5, 11);
+    // bridges over it
+    for (const bx of [300, 1000, 1700, 2300]) { c.strokeStyle = '#1a1f3e'; c.lineWidth = 6; c.beginPath(); c.arc(bx, riverY(bx) + 30, 46, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); c.fillStyle = '#1a1f3e'; c.fillRect(bx - 56, riverY(bx) - 18, 112, 6); }
+    // mid roofs: zinc slopes, mansards, many dark windows
+    for (let i = 0; i < 26; i++) { const x = -60 + i * 160 + hash(i) * 40, w = 140 + hash(i * 2) * 60, top = 770 + hash(i * 3) * 60;
+      dabFill(c, x, top, x + w, 1300, (xx, yy, h) => { if (yy < top + 30) return pick(['#5a6788', '#6a7698', '#4e5a7a'], h);
+        const wx = (xx - x) % 36, wy = (yy - top - 30) % 54; return wx > 8 && wx < 26 && wy > 10 && wy < 38 ? pick(['#0c0f1e', '#12162a'], h) : pick(['#2a3050', '#323a5e', '#262b48'], h); }, 6, 6, 12 + i);
+      for (let k = 0; k < 2; k++) { const cx = x + 30 + k * (w - 60); dabFill(c, cx - 10, top - 40, cx + 10, top, (xx, yy, h) => pick(['#7a5446', '#8a6050'], h), 5, 4, 30 + i); } }
+  });
+}
+function sacreArt() { // the hill and the white basilica, pale in the starlight
+  return once('sacre', 900, 600, (c) => { c.scale(0.5, 0.5); c.translate(-SC.x + 900, -SC.y + 900);
+    const x = SC.x, y = SC.y, pale = ['#d8dbe8', '#c8ccdc', '#e6e8f2', '#b8bed2'];
+    dabFill(c, x - 700, y - 20, x + 900, y + 300, (xx, yy, h) => (yy > y + Math.cos((xx - x) / 600) * -60 ? pick(['#0b0f24', '#10162e', '#0d1228'], h) : null), 9, 9, 40);
+    const shape = (xx, yy) => { // main dome, two small domes, the nave, the bell tower
+      if (Math.hypot(xx - x, (yy - (y - 260)) * 1.25) < 120 && yy < y - 230) return true;
+      if (Math.abs(xx - x) < 6 && yy > y - 420 && yy < y - 370) return true;
+      if (Math.abs(xx - x) < 22 && yy > y - 380 && yy < y - 340) return true;
+      if (Math.abs(xx - x) < 140 && yy >= y - 240 && yy < y) return true;
+      for (const s of [-1, 1]) { const dx = x + s * 210; if (Math.hypot(xx - dx, (yy - (y - 160)) * 1.3) < 62 && yy < y - 140) return true; if (Math.abs(xx - dx) < 70 && yy >= y - 150 && yy < y) return true; }
+      if (xx > x + 300 && xx < x + 360 && yy > y - 420 && yy < y) return true; // campanile
+      if (Math.hypot(xx - (x + 330), (yy - (y - 430)) * 1.2) < 36) return true;
+      return false; };
+    dabFill(c, x - 320, y - 480, x + 400, y + 4, (xx, yy, h) => (shape(xx, yy) ? pick(pale, h) : null), 6, 6, 41);
+    for (const wx of [-90, -30, 30, 90]) dabFill(c, x + wx - 10, y - 200, x + wx + 10, y - 120, (xx, yy, h) => pick(['#4a5070', '#3a4060'], h), 5, 4, 42);
+    dabFill(c, x + 312, y - 380, x + 348, y - 320, (xx, yy, h) => pick(['#3a4060', '#2a3050'], h), 5, 4, 43); // the belfry opening
+  });
+}
+const ROOFY = 830;                                      // their roof walk
+const CHIM = [[1020, 760], [1180, 770], [2140, 770], [2290, 760]];
+function roofArt() { // their own roof: zinc, chimney stacks with pots, the railing
+  return once('roof', 1500, 500, (c) => { c.scale(0.5, 0.5); c.translate(-800, -700);
+    dabFill(c, 900, ROOFY, 2450, 1700, (x, y, h) => (y < ROOFY + 20 ? pick(['#9aa6c0', '#aab4cc', '#8a96b2'], h) : y < ROOFY + 200 ? pick(['#5e6a8a', '#6a7698', '#525e7e'], h) : pick(['#2a3254', '#323c62', '#262e4c'], h)), 7, 7, 50);
+    for (const [cx, top] of CHIM) dabFill(c, cx - 50, top, cx + 50, ROOFY, (x, y, h) => pick(['#8a5a4a', '#9a6a56', '#7a4c3e'], h), 6, 6, 51 + cx);
+    c.fillStyle = '#141a30'; for (let x = 910; x < 2450; x += 30) c.fillRect(x, ROOFY - 50, 4, 50); c.fillRect(900, ROOFY - 54, 1550, 6);
+  });
+}
+// the pots on each chimney: on "little men in hats" they get faces and hats, and bob
+function chimneyPots(c, t) {
+  const men = win(t, L.chimneys.t0 - 0.3, L.city2.t1, 0.6, 1.5);
+  for (const [i, [cx, top]] of CHIM.entries()) for (let k = -1; k <= 1; k++) {
+    const x = cx + k * 30, bob = men * Math.sin(t * 4 + i * 2 + k) * 6, y = top - 14 + bob;
+    c.fillStyle = '#b57a5a'; c.beginPath(); c.roundRect(x - 10, y - 22, 20, 30, 4); c.fill();
+    if (men > 0.02) { c.save(); c.globalAlpha = men;
+      c.fillStyle = '#1a1a2a'; c.fillRect(x - 15, y - 26, 30, 5); c.fillRect(x - 9, y - 46, 18, 22);   // a top hat
+      c.fillStyle = '#2a1a1a'; c.beginPath(); c.arc(x - 4, y - 10, 2, 0, TAU); c.arc(x + 4, y - 10, 2, 0, TAU); c.fill();
+      c.strokeStyle = '#2a1a1a'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y - 6, 4, 0.2, Math.PI - 0.2); c.stroke(); c.restore(); }
+  }
+}
+// moving dabs: the whole painting shimmers (a sparse layer of dabs that drift and breathe)
+const SHIM = Array.from({ length: 360 }, (_, i) => ({ x: hash(i * 1.3) * 4000, y: -600 + hash(i * 2.7) * 1700, h: hash(i * 5.1), p: hash(i * 7.7) * 9 }));
+function shimmer(c, t, V, slow) {
+  const tt = t * slow;
+  for (const s of SHIM) { if (s.x < V[0] || s.x > V[2] || s.y < V[1] || s.y > V[3]) continue;
+    const col = s.y < 600 ? (s.h > 0.9 ? 'rgba(255,240,200,0.7)' : pick(['rgba(40,50,110,0.6)', 'rgba(70,80,150,0.5)', 'rgba(30,36,80,0.6)'], s.h)) : pick(['rgba(110,120,170,0.5)', 'rgba(60,70,120,0.5)', 'rgba(150,130,110,0.4)'], s.h);
+    dab(c, s.x + Math.sin(tt * 0.7 + s.p) * 6, s.y + Math.cos(tt * 0.5 + s.p) * 4, 6 + 2 * Math.sin(tt + s.p), col, -0.6 + Math.sin(tt * 0.3 + s.p) * 0.3); }
+}
+// stars as dabs of light; on "city of light" they bloom; the Milky Way on "and look"
+const STARS = Array.from({ length: 420 }, (_, i) => ({ x: -200 + hash(i * 3.3) * 4400, y: -700 + hash(i * 1.9) * 1300, m: hash(i * 8.8), p: hash(i * 4.4) * 9 }));
+function stars(c, t) {
+  const bloom = 1 + 0.8 * win(t, L.city1.t0, L.again.t1 + 2, 0.8, 2) + 0.8 * win(t, L.city2.t0, L.tonight.t1, 0.8, 2);
+  const mw = win(t, tLook - 0.4, L.again.t1 + 3, 1, 2) * 0.9 + 0.25;
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 70; i++) { const u = i / 70, x = lerp(-200, 4200, u), y = lerp(-600, 200, u) + Math.sin(u * 9) * 60; dab(c, x, y, 70, `rgba(150,140,220,${0.05 * mw})`, -0.25); }
+  for (const s of STARS) { const tw = 0.55 + 0.45 * Math.sin(t * (1 + s.m * 2) + s.p), r = (s.m > 0.93 ? 4 : 1.8) * Math.min(1.6, bloom);
+    dab(c, s.x, s.y, r * 1.4, `rgba(${s.m > 0.8 ? '255,236,200' : '225,232,255'},${clamp(tw * (0.5 + 0.3 * bloom))})`, Math.sin(s.p)); }
+  c.restore();
+}
+function river(c, t) { // "the river's full of stars": sparkles riding the water
+  const a = 0.35 + 0.65 * win(t, L.river.t0 - 0.3, L.city2.t1 + 2, 0.5, 2) + 0.3 * win(t, L.bridge.t0, L.bridge.t1, 0.3, 0.6);
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 90; i++) { const x = ((hash(i) * 2800 + t * 18 * (0.5 + hash(i * 2))) % 2800) - 100, y = riverY(x) + (hash(i * 3) - 0.5) * 20;
+    dab(c, x, y, 3 + 3 * hash(i * 5), `rgba(235,240,255,${a * (0.5 + 0.5 * Math.sin(t * 3 + i))})`, 0); }
+  c.restore();
+}
+// "every bridge, every bell, every wall": each outlined in light on its word
+function highlights(c, t) {
+  const b = win(t, L.bridge.t0 - 0.1, L.bridge.t0 + 2, 0.2, 0.6), bl = win(t, tBell - 0.1, tBell + 2, 0.2, 0.6), wl = win(t, tWall - 0.1, tWall + 2.2, 0.2, 0.6);
+  c.save(); c.globalCompositeOperation = 'lighter'; c.lineWidth = 5;
+  if (b > 0) { c.strokeStyle = `rgba(255,220,160,${b})`; c.beginPath(); c.arc(1000, riverY(1000) + 30, 46, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); glow(c, 1000, riverY(1000), 120, '255,220,160', 0.4 * b); }
+  if (bl > 0) bell(c, t, bl);
+  const lb = win(t, L.bells.t0, L.years.t0 + 1, 0.3, 1); if (lb > 0) bell(c, t, lb);
+  if (wl > 0) { c.strokeStyle = `rgba(255,220,160,${wl})`; c.strokeRect(1460, 760, 220, 140); }
+  c.restore();
+}
+function bell(c, t, a) { // the bell in Sacré-Cœur's belfry swings; rings of sound
+  const x = SC.x + 330, y = SC.y - 350, sw = Math.sin(t * 3.2) * 0.5 * a;
+  c.save(); c.translate(x, y - 24); c.rotate(sw); c.fillStyle = `rgba(230,190,110,${a})`; c.beginPath(); c.moveTo(-16, 30); c.quadraticCurveTo(-14, 0, 0, -2); c.quadraticCurveTo(14, 0, 16, 30); c.closePath(); c.fill(); c.restore();
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 4; i++) { const u = ((t * 0.8 + i / 4) % 1); c.strokeStyle = `rgba(255,214,140,${a * (1 - u) * 0.8})`; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 30 + u * 360, 0, TAU); c.stroke(); }
+  c.restore();
+}
+
+// ---------------------------------------------------------------- the people
+const SR = 1.05, SROOF = 0.9;
+const ROOM = { lea: 880, theo: 1110 };
+const ROOFP = { odette: 1500, lea: 1730, theo: 1890 };
+function odetteRoomX(t) { return lerp(1950, 1580, ramp(t, L.bonjour1.t0 - 1, 3)); }
+const SP = {}; const add = (who, a, b, pose) => (SP[who] ||= []).push({ a, b, pose });
+add('lea', 0, L.lea.t0, 'kneel'); add('theo', 0, L.roofQ.t0, 'kneel');
+add('lea', L.lea.t0, L.lea.t1 + 1, 'wave'); add('theo', L.roofQ.t0, L.roofQ.t1 + 1, 'lookUp');
+add('odette', L.bonjour1.t0 + 3, L.bonjour1.t0 + 6, 'point'); add('odette', tOnRoof - 0.3, tOnRoof + 1.6, 'point'); add('odette', L.sky.t0 + 1, L.sky.t1, 'happy');
+add('lea', L.knock.t0, L.lea.t0, 'sad');
+// on the roof
+add('odette', tRoof, D, 'sit'); add('lea', tRoof, D, 'sit'); add('theo', tRoof, D, 'sit');
+add('theo', tEar - 0.5, L.noise.t1 + 1, 'kneel'); add('theo', L.noise.t0, L.noise.t1 + 0.6, 'happy');
+add('odette', L.young.t0, L.nothingNew.t1, 'sing'); add('odette', L.city1.t0, L.again.t1, 'sing'); add('odette', tLook - 0.2, tLook + 1.8, 'point');
+add('lea', L.young.t0, L.nothingNew.t1, 'sad'); add('theo', L.scrolled.t0, L.nothingNew.t1, 'sad');
+add('lea', L.again.t0, L.again.t1 + 2, 'lookUp'); add('theo', L.again.t0 + 0.3, L.again.t1 + 2, 'lookUp');
+add('lea', L.bells.t0, L.years.t1, 'point'); add('theo', L.chimneys.t0, L.chimneys.t1 + 0.4, 'point'); add('lea', L.river.t0, L.river.t1 + 0.4, 'point');
+['odette', 'lea', 'theo'].forEach((w, i) => { add(w, L.city2.t0 + i * 0.2, L.miss.t1, 'sing'); add(w, L.merci3.t0 + i * 0.2, L.never.t1, 'happy'); add(w, L.tonight.t0, L.tonight.t1 + 1, 'hug'); });
+add('odette', L.wasThis.t0, L.wasThis.t1 + 0.4, 'point');
+['lea', 'theo'].forEach((w) => add(w, L.gigi.t0 + 1, D, 'lookUp'));
+const TRACK = Object.fromEntries(['odette', 'lea', 'theo'].map((w) => [w, poseTrack('stand', SP[w] || [], 0.45)]));
+// eyes closed: "close your eyes", the bread at his ear; "close your eyes, take a bite"
+function exprOf(who, t) {
+  if (who === 'theo' && t > L.close.t0 + 0.4 && t < L.noise.t0) return 'happy';
+  if ((who === 'theo' || who === 'lea') && t > L.bite.t0 + 0.2 && t < L.wonder.t1) return 'happy';
+  return undefined;
+}
+function drawWho(c, who, x, y, s, t, facing) {
+  const P = TRACK[who](t), talk = Math.max(stage.amp(who, t), stage.amp('family', t)), expr = exprOf(who, t);
+  const o = { x, y, scale: s, t, talk, facing, expr };
+  if (!P.from) FR.drawPerson(c, who, { ...o, pose: P.pose });
+  else FR.drawPerson(c, who, { ...o, pose: { from: P.from, to: P.to, k: smooth(0, 1, P.k) } });
+}
+// what Odette carries and unpacks: the basket, the lamp, a baguette, cheese, three cups of chocolate
+function basket(c, x, y, s) { c.fillStyle = '#9a6a3a'; c.beginPath(); c.moveTo(x - 50 * s, y - 40 * s); c.lineTo(x + 50 * s, y - 40 * s); c.lineTo(x + 40 * s, y); c.lineTo(x - 40 * s, y); c.fill();
+  c.strokeStyle = '#7a4a22'; c.lineWidth = 4 * s; c.beginPath(); c.arc(x, y - 40 * s, 40 * s, Math.PI, 0); c.stroke();
+  c.fillStyle = '#e8dcc0'; c.fillRect(x - 44 * s, y - 44 * s, 88 * s, 8 * s); }
+function lamp(c, x, y, t, s = 1) { const fl = 0.85 + 0.15 * noise1(t * 5); addGlow(c, x, y, 220 * s, '255,190,110', 0.5 * fl);
+  c.fillStyle = '#3a2a1a'; c.fillRect(x - 10 * s, y + 14 * s, 20 * s, 6 * s); c.fillStyle = `rgba(255,${200 + 30 * fl | 0},130,0.95)`; c.beginPath(); c.ellipse(x, y, 12 * s, 16 * s, 0, 0, TAU); c.fill(); }
+function baguette(c, x, y, ang, s = 1) { c.save(); c.translate(x, y); c.rotate(ang); c.fillStyle = '#c9893e'; c.beginPath(); c.ellipse(0, 0, 70 * s, 12 * s, 0, 0, TAU); c.fill();
+  c.strokeStyle = '#f0c27a'; c.lineWidth = 3 * s; for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(k * 24 * s - 8 * s, -6 * s); c.lineTo(k * 24 * s + 8 * s, 4 * s); c.stroke(); } c.restore(); }
+function cup(c, x, y, t, s = 1, steam = 1) { c.fillStyle = '#e8e0d0'; c.fillRect(x - 12 * s, y - 22 * s, 24 * s, 22 * s); c.fillStyle = '#5a3020'; c.fillRect(x - 10 * s, y - 20 * s, 20 * s, 5 * s);
+  c.strokeStyle = '#e8e0d0'; c.lineWidth = 3 * s; c.beginPath(); c.arc(x + 14 * s, y - 11 * s, 6 * s, -1.4, 1.4); c.stroke();
+  if (steam > 0) for (let i = 0; i < 3; i++) { const u = ((t * 0.5 + i / 3) % 1); dab(c, x + Math.sin(u * 6 + i) * 8 * s, y - 26 * s - u * 60 * s, (5 + u * 6) * s, `rgba(230,230,240,${0.4 * (1 - u) * steam})`, 1.2); } }
+function cheese(c, x, y, s = 1) { c.fillStyle = '#f2d27a'; c.beginPath(); c.moveTo(x - 26 * s, y); c.lineTo(x + 26 * s, y); c.lineTo(x + 26 * s, y - 20 * s); c.closePath(); c.fill(); c.fillStyle = '#d9b058'; c.beginPath(); c.arc(x + 12 * s, y - 6 * s, 4 * s, 0, TAU); c.fill(); }
+
+// ---------------------------------------------------------------- the roof's song pictures
+function picnic(c, t) {
+  const bx = 1610, by = ROOFY;
+  basket(c, bx, by, 1);
+  const ub = smooth(tBaguette - 0.3, tBaguette + 0.6, t), uc = smooth(tCheese - 0.3, tCheese + 0.6, t), uu = smooth(tCups - 0.3, tCups + 0.8, t);
+  // the bread: on the cloth, then at Théo's ear, then bitten
+  const atEar = win(t, tSqueeze - 0.4, L.noise.t1 + 0.4, 0.6, 0.6), bite = win(t, L.bite.t0, L.slow.t1, 0.6, 0.6);
+  if (ub > 0) { const x0 = lerp(bx, bx + 70, ub), y0 = lerp(by - 40, by - 8, ub), tx = ROOFP.theo - 10, ty = ROOFY - 165;
+    baguette(c, lerp(x0, tx, atEar), lerp(y0, ty, atEar), lerp(0.1, -1.2, atEar), lerp(1, 0.7, atEar));
+    if (bite > 0) { baguette(c, ROOFP.lea - 30, ROOFY - 150, -0.6, 0.45 * bite); } }
+  if (uc > 0) cheese(c, lerp(bx, bx - 70, uc), by - 4, uc);
+  if (uu > 0) for (let i = 0; i < 3; i++) cup(c, bx - 120 + i * 50 + (i === 2 ? 290 : 0), by - 2 - (1 - uu) * 30, t, uu, 1);
+  lamp(c, bx - 170, by - 20, t, 0.9);
+  // "A crackle": crumbs and jagged little sound lines from the bread at his ear
+  const cr = Math.max(win(t, L.crackle.t0, L.noise.t1, 0.1, 0.5), 0.8 * win(t, L.crust.t0, L.crust.t1, 0.1, 0.5));
+  if (cr > 0) { const x = ROOFP.theo + 20, y = ROOFY - 170; c.save(); c.strokeStyle = `rgba(255,230,170,${cr})`; c.lineWidth = 3;
+    for (let i = 0; i < 5; i++) { const a = -1.2 + i * 0.5, r0 = 30 + ((t * 2 + i * 0.3) % 1) * 50; c.beginPath(); c.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); for (let k = 1; k < 4; k++) c.lineTo(x + Math.cos(a) * (r0 + k * 9) + (k % 2 ? 5 : -5), y + Math.sin(a) * (r0 + k * 9)); c.stroke(); }
+    for (let i = 0; i < 14; i++) { const u = ((t * 1.2 + hash(i)) % 1); dab(c, x - 20 + hash(i * 3) * 40, y + u * 140, 3, `rgba(210,150,70,${cr * (1 - u)})`); } c.restore(); }
+  // "salt and wheat": glittering salt, golden wheat rising around them in dabs
+  const sw = win(t, tSalt - 0.2, L.wonder.t1, 0.6, 1);
+  if (sw > 0) { for (let i = 0; i < 40; i++) { const x = 1300 + i * 22, hgt = 120 + hash(i) * 90, sway = Math.sin(t * 1.5 + i) * 10;
+      for (let k = 0; k < 6; k++) dab(c, x + sway * k / 6, ROOFY + 40 - k * hgt / 6 * sw, 6, `rgba(${200 + k * 8},${150 + k * 10},60,${0.8 * sw})`, -1.2); }
+    c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 30; i++) { const tw = Math.sin(t * 6 + i * 3); if (tw < 0.4) continue; dab(c, ROOFP.lea - 80 + hash(i) * 260, ROOFY - 260 + hash(i * 2) * 120, 3, `rgba(255,255,255,${sw * tw})`, 0.8); } c.restore(); }
+  // "a whole world of wonder in one piece of bread": a little sunlit world glows over the bread
+  const wo = win(t, L.wonder.t0, L.slow.t1, 0.6, 0.8);
+  if (wo > 0) { const x = ROOFP.lea - 30, y = ROOFY - 330, r = 110 * wo; c.save(); c.beginPath(); c.ellipse(x, y, r * 1.4, r, 0, 0, TAU); c.clip();
+    dabFill(c, x - r * 1.4, y - r, x + r * 1.4, y + r, (xx, yy, h) => (yy < y + 10 ? pick(['#f6d58a', '#ffe6a8', '#f0c070'], h) : pick(['#d9a441', '#c48a2e', '#e6b85a'], h)), 8, 8, 60);
+    dab(c, x + r * 0.5, y - r * 0.4, 18 * wo, '#fff1c0'); c.fillStyle = '#6a4a2a'; c.fillRect(x - 40, y - 30, 14, 50); for (let k = 0; k < 4; k++) { const a = t * 1.2 + k * Math.PI / 2; c.fillRect(x - 33 + Math.cos(a) * 30 - 3, y - 30 + Math.sin(a) * 30 - 3, 6, 6); }
+    c.restore(); addGlow(c, x, y, 220 * wo, '255,220,150', 0.4 * wo); }
+}
+// Monsieur Lefort at his oven at three in the morning, a memory in warm dabs
+function baker(c, t) {
+  const a = win(t, tBaker - 0.3, L.chant.t1 + 0.5, 0.6, 0.8); if (a <= 0) return;
+  const x = 1200, y = 380, r = 210;
+  c.save(); c.globalAlpha = a; c.beginPath(); c.ellipse(x, y, r * 1.3, r, 0, 0, TAU); c.clip();
+  dabFill(c, x - r * 1.3, y - r, x + r * 1.3, y + r, (xx, yy, h) => pick(['#3a2418', '#4a2e1c', '#2e1c12'], h), 9, 9, 70);
+  const fire = 0.8 + 0.2 * Math.sin(t * 7); dabFill(c, x + 40, y - 40, x + 220, y + 120, (xx, yy, h) => (Math.hypot(xx - x - 130, (yy - y - 40) * 1.3) < 90 ? pick(['#ff9a3a', '#ffb84a', '#ff7a2a'], h * fire) : null), 7, 7, 71);
+  addGlow(c, x + 130, y + 40, 200, '255,150,60', 0.6 * fire);
+  // the baker, in white, sliding loaves into the oven on his long paddle
+  c.fillStyle = '#e8e4dc'; c.beginPath(); c.ellipse(x - 120, y + 60, 46, 100, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(x - 120, y - 70, 32, 0, TAU); c.fillStyle = '#e8c8a8'; c.fill();
+  c.fillStyle = '#f4f2ee'; c.beginPath(); c.ellipse(x - 120, y - 104, 34, 20, 0, 0, TAU); c.fill();
+  const push = Math.sin(t * 1.6) * 30; c.strokeStyle = '#8a6a3a'; c.lineWidth = 6; c.beginPath(); c.moveTo(x - 90, y + 20); c.lineTo(x + 60 + push, y + 50); c.stroke(); baguette(c, x + 70 + push, y + 46, 0.1, 0.6);
+  // a clock at three
+  const cx = x - 10, cy = y - 140; c.fillStyle = '#f2ead6'; c.beginPath(); c.arc(cx, cy, 34, 0, TAU); c.fill(); c.strokeStyle = '#2a1a10'; c.lineWidth = 4; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx, cy - 26); c.moveTo(cx, cy); c.lineTo(cx + 18, cy); c.stroke();
+  c.restore();
+  // "so that this bread could sing to you": notes drift up from the bread
+  const nA = win(t, tSing - 0.2, L.chant.t1 + 1, 0.3, 0.8);
+  for (let i = 0; i < 5; i++) { const u = ((t * 0.4 + i / 5) % 1); const x0 = ROOFP.theo - 40 + Math.sin(u * 6 + i) * 30, y0 = ROOFY - 170 - u * 260; c.fillStyle = `rgba(255,220,150,${nA * (1 - u)})`; c.beginPath(); c.ellipse(x0, y0, 9, 7, -0.4, 0, TAU); c.fill(); c.fillRect(x0 + 7, y0 - 34, 3, 34); }
+}
+// "a picture you've scrolled past before": a phone-shaped frame over the city, the view scrolling, cold and grey
+function scrolled(c, t, cm) {
+  const a = win(t, L.scrolled.t0 - 0.2, L.nothingNew.t1 + 0.4, 0.4, 0.6); if (a <= 0) return;
+  const grey = smooth(L.nothingNew.t0, L.nothingNew.t1, t);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = a;
+  const x = W / 2 + 330, y = H * 0.4, w = 320, h = 560;
+  c.fillStyle = '#0a0c16'; c.beginPath(); c.roundRect(x - w / 2 - 14, y - h / 2 - 14, w + 28, h + 28, 34); c.fill();
+  c.save(); c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 24); c.clip();
+  const off = ((t - L.scrolled.t0) * 420) % 240;
+  for (let i = -1; i < 4; i++) { const yy = y - h / 2 + i * 240 - off; const g2 = c.createLinearGradient(0, yy, 0, yy + 220);
+    g2.addColorStop(0, `rgba(${lerp(90, 120, grey)},${lerp(130, 120, grey)},${lerp(230, 130, grey)},1)`); g2.addColorStop(1, `rgba(${lerp(140, 100, grey)},${lerp(100, 100, grey)},${lerp(220, 110, grey)},1)`);
+    c.fillStyle = g2; c.fillRect(x - w / 2 + 12, yy + 10, w - 24, 220); c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(x - w / 2 + 12, yy + 200, (w - 24) * 0.6, 8);
+    c.fillStyle = 'rgba(10,12,30,0.6)'; c.beginPath(); c.moveTo(x - 60, yy + 180); c.lineTo(x - 30, yy + 60); c.lineTo(x, yy + 180); c.fill(); }
+  c.restore(); c.restore();
+}
+// big chorus moments: starlight runs along every roof edge; "merci" bursts of gold dabs
+function bigLight(c, t) {
+  const a = Math.max(win(t, L.city1.t0 - 0.2, L.city1.t1 + 1.5, 0.4, 1), win(t, L.city2.t0 - 0.2, L.wasThis.t1 + 1, 0.4, 1));
+  if (a > 0) { c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 26; i++) { const x = -60 + i * 160 + hash(i) * 40, w = 140 + hash(i * 2) * 60, top = 770 + hash(i * 3) * 60, run = ((t * 0.6 + hash(i * 9)) % 1);
+      c.strokeStyle = `rgba(220,230,255,${0.6 * a})`; c.lineWidth = 3; c.beginPath(); c.moveTo(x, top); c.lineTo(x + w, top); c.stroke(); dab(c, x + run * w, top, 10, `rgba(255,255,255,${a})`, 0); }
+    c.restore(); }
+  for (let i = 0; i < 3; i++) { const age = t - merciT[i]; if (age < 0 || age > 2.4) continue;
+    const cx = 900 + i * 700, cy = 150 - i * 40; c.save(); c.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 40; k++) { const an = k / 40 * TAU, r = age * 220 * (0.7 + 0.3 * hash(k + i * 40)); dab(c, cx + Math.cos(an) * r, cy + Math.sin(an) * r * 0.8 + age * age * 30, 6 * (1 - age / 2.4) + 2, `rgba(255,${200 + (k % 3) * 20},120,${1 - age / 2.4})`, an); }
+    c.restore(); }
+  // "merci for the bread, for the bells, for the night"
+  const mb = win(t, L.merciBread.t0, tBells, 0.2, 0.4); if (mb > 0) addGlow(c, 1610, ROOFY - 30, 200, '255,210,140', 0.6 * mb);
+  const ml = win(t, tBells - 0.1, tBells + 2.5, 0.2, 0.6); if (ml > 0) bell(c, t, ml);
+}
+// neighbours climbing out onto the roofs around them, one by one, to look up
+const NEIGH = Array.from({ length: 30 }, (_, i) => ({ x: -40 + i * 140 + hash(i * 3) * 60, top: 0, t: 0, h: hash(i * 7) }))
+  .map((n, i) => ({ ...n, top: 770 + hash(Math.floor((n.x + 60) / 160) * 3) * 60 }))
+  .filter((n) => Math.abs(n.x - 1700) > 380 && !(n.x > 2350 && n.x < 3100));
+NEIGH.forEach((n, i) => { n.t = lerp(SONG.t1 - 25, L.roofsAround.t0 + 2, (i + hash(i * 11)) / NEIGH.length); });
+function neighbours(c, t) {
+  for (const n of NEIGH) { const a = smooth(n.t, n.t + 1.2, t); if (a <= 0) continue;
+    const x = n.x, y = n.top + (1 - a) * 30, col = pick(['#3a2a4a', '#2a3a5a', '#4a3a2a'], n.h), bl = pick(['#8a4a4a', '#4a6a8a', '#7a6a4a'], n.h * 0.7);
+    c.save(); c.globalAlpha = a; c.beginPath(); c.rect(x - 90, 0, 180, n.top); c.clip(); c.translate(x, n.top); c.scale(1.7, 1.7); c.translate(-x, -n.top);
+    for (let k = 0; k < 14; k++) dab(c, x + (hash(k + x) - 0.5) * 30, y - 10 - k * 5, 9, k > 8 ? bl : col, -1.2);
+    dab(c, x, y - 92 - Math.sin(t + n.h * 9) * 2, 10, '#e0c0a0', 0); c.restore();
+    addGlow(c, x, y - 92, 40, '220,230,255', 0.15 * a); }
+}
+
+// ---------------------------------------------------------------- Gigi behind the dome; Léa's view from above
+const GIGI = { x: 2520, y: 760, s: 1.2 };
+function gigi(c, t) {
+  const a = win(t, L.gigi.t0 - 0.5, L.above.t0 + 1, 1, 1) ; if (a <= 0) return;
+  const rise = easeIO(ramp(t, L.gigi.t0 - 0.5, 2.6)), neck = easeIO(ramp(t, L.gigi.t0 + 1.6, 3));
+  c.save(); c.globalAlpha = a; drawGigi(c, { x: GIGI.x, y: GIGI.y + (1 - rise) * 600, scale: GIGI.s, t, neck, sing: 0.3, lookX: -0.5, facing: -1 }); c.restore();
+}
+function aerial(c, t, a) {
+  if (a <= 0.01) return;
+  const art = once('aerial', W, H, (g) => {
+    dabFill(g, 0, 0, W, H, (x, y, h) => pick(['#0c1030', '#121842', '#0a0d26', '#161c48'], h), 11, 11, 80);
+    for (let i = 0; i < 260; i++) { const x = hash(i * 1.1) * W, y = hash(i * 2.3) * H; if (Math.abs(y - (H * 0.5 + Math.sin(x / 260) * 120)) < 70) continue;
+      dabFill(g, x, y, x + 50 + hash(i) * 50, y + 30 + hash(i * 3) * 30, (xx, yy, h) => pick(['#3a4466', '#4a5476', '#2e3858'], h), 6, 6, 81 + i); }
+  });
+  c.save(); c.globalAlpha = a;
+  const z = 1.05 + (t - L.above.t0) * 0.012; c.translate(W / 2, H / 2); c.scale(z, z); c.rotate((t - L.above.t0) * 0.006); c.translate(-W / 2, -H / 2);
+  c.drawImage(art, 0, 0);
+  // the river, silver with starlight
+  c.globalCompositeOperation = 'lighter';
+  for (let x = 0; x < W; x += 9) { const y = H * 0.5 + Math.sin(x / 260) * 120; dab(c, x, y + (hash(x) - 0.5) * 36, 9, `rgba(180,195,255,${0.4 + 0.3 * Math.sin(t * 2 + x * 0.05)})`, 0); }
+  // rooftops where, one by one, people are climbing out to look
+  for (let i = 0; i < 180; i++) { const on = smooth(L.above.t0 + 1.5 + i * 0.06, L.above.t0 + 2 + i * 0.06, t); if (on <= 0) continue;
+    const x = hash(i * 3.7) * W, y = hash(i * 5.3) * H; if (Math.abs(y - (H * 0.5 + Math.sin(x / 260) * 120)) < 80) continue; glow(c, x, y, 18, '255,220,160', on * (0.6 + 0.4 * Math.sin(t * 3 + i))); }
+  // the white dome of Sacré-Cœur and their own little roof
+  dab(c, W * 0.66, H * 0.24, 30, 'rgba(230,232,245,0.9)', 0); glow(c, W * 0.42, H * 0.3, 60, '255,200,130', 0.8);
+  c.restore();
+}
+
+// ---------------------------------------------------------------- cameras
+const faceR = (who, z) => ({ x: ROOM[who] ?? odetteRoomX(30), y: 900 - (who === 'odette' ? 390 : 160) * SR + 60 / z, z });
+const faceF = (who, z, dx = 0) => ({ x: ROOFP[who] + dx, y: ROOFY - (who === 'odette' ? 250 : 150) * SROOF + 90 / z, z });
+const roomShots = [
+  { t: 0, x: 1000, y: 640, z: 1.0, move: 0.1 },
+  { t: L.dark.t0 + 3, x: 1000, y: 600, z: 1.3, move: 3 },
+  { t: T(L.dark, 'flashlight', 11) + 0.5, x: 1060, y: 700, z: 1.7, move: 2.2 },
+  { t: tKnock + 0.6, x: 1700, y: 600, z: 1.15, move: 1.4 },
+  { t: tDoor + 1.5, x: 1850, y: 580, z: 1.5, move: 2 },
+  { t: L.bonjour1.t0 + 2, x: 1500, y: 590, z: 1.05, move: 2 },
+  { t: L.lea.t0 + 0.2, ...faceR('lea', 2.2), move: 0.9 },
+  { t: L.gas.t0 + 1, x: 1400, y: 560, z: 1.3, move: 1.4 },
+  { t: tOnRoof + 0.3, x: 1300, y: 300, z: 1.0, move: 1.4 },
+  { t: L.roofQ.t0 + 0.2, ...faceR('theo', 2.3), move: 0.8 },
+  { t: L.sky.t0 + 1.2, x: 700, y: 480, z: 1.4, move: 2 },
+  { t: L.sky.t1, x: 900, y: 200, z: 1.2, move: 1.5 },
+];
+const roofShots = [
+  { t: tRoof - 2, x: 1600, y: 150, z: 0.7, move: 0.1 },
+  { t: tRoof + 2.5, x: 1400, y: 500, z: 0.55, move: 3 },
+  { t: tDome + 0.6, x: 2700, y: 450, z: 0.9, move: 2.4 },
+  { t: tBaguette + 0.2, x: 1650, y: 700, z: 1.5, move: 2.2 },
+  { t: L.close.t0 + 0.6, ...faceF('odette', 1.8, 60), move: 1.4 },
+  { t: tEar + 0.3, ...faceF('theo', 2.3), move: 1.2 },
+  { t: L.noise.t0 + 0.3, ...faceF('theo', 2.6), move: 0.8 },
+  { t: L.chant.t0 + 1, ...faceF('odette', 1.9, 40), move: 1.4 },
+  { t: tBaker + 0.4, x: 1300, y: 580, z: 1.1, move: 1.6 },
+  { t: L.chant.t1, x: 1700, y: 640, z: 1.3, move: 2 },
+  { t: SONG.t0 + 6, x: 1500, y: 450, z: 0.6, move: 5 },
+  { t: SONG.t0 + 14, x: 1750, y: 640, z: 1.1, move: 4 },
+  { t: L.young.t0 + 0.6, ...faceF('odette', 1.7, 80), move: 1.6 },
+  { t: L.bridge.t0 + 0.4, x: 1300, y: 560, z: 0.75, move: 1.4 },
+  { t: tBell + 0.3, x: 2800, y: 480, z: 0.9, move: 1.2 },
+  { t: L.scrolled.t0 + 0.5, x: 1650, y: 640, z: 1.05, move: 1.4 },
+  { t: L.bite.t0 + 0.4, ...faceF('lea', 2.0, 60), move: 1.4 },
+  { t: L.crust.t0 + 1, x: 1720, y: 620, z: 1.2, move: 1.6 },
+  { t: L.wonder.t0 + 0.6, x: 1700, y: 520, z: 1.5, move: 1.6 },
+  { t: L.slow.t1, x: 1700, y: 540, z: 1.65, move: 3 },
+  { t: L.city1.t0 + 0.6, x: 1500, y: 420, z: 0.52, move: 2.2 },
+  { t: tLook + 0.8, x: 1700, y: -80, z: 0.6, move: 2 },
+  { t: L.lamps.t1, x: 1400, y: 560, z: 0.8, move: 2.4 },
+  { t: L.again.t0 + 0.6, ...faceF('lea', 1.8, 80), move: 1.6 },
+  { t: L.bells.t0 + 1, x: 2900, y: 420, z: 1.0, move: 1.8 },
+  { t: L.years.t0 + 0.4, ...faceF('lea', 2.2), move: 1.6 },
+  { t: L.chimneys.t0 + 0.6, x: 2200, y: 640, z: 1.5, move: 1.4 },
+  { t: L.chimneys.t1 - 0.5, x: 1100, y: 640, z: 1.5, move: 2.2 },
+  { t: L.river.t0 + 0.8, x: 1200, y: 600, z: 0.9, move: 1.6 },
+  { t: L.city2.t0 + 1, x: 1700, y: 520, z: 0.62, move: 2 },
+  { t: L.wasThis.t0 + 0.4, x: 1700, y: 620, z: 1.15, move: 1.6 },
+  { t: L.merciBread.t0 + 0.2, x: 1650, y: 700, z: 1.4, move: 1.2 },
+  { t: tBells + 0.3, x: 2850, y: 460, z: 0.9, move: 1.2 },
+  { t: tNight + 0.5, x: 1800, y: 100, z: 0.6, move: 1.6 },
+  { t: L.merci3.t0 + 0.5, x: 1600, y: 380, z: 0.5, move: 1.4 },
+  { t: L.thousand.t0 + 1, x: 900, y: 560, z: 0.8, move: 2.4 },
+  { t: L.never.t1, x: 1700, y: 620, z: 1.2, move: 3 },
+  { t: L.tonight.t0 + 2, ...faceF('lea', 1.6, -80), move: 2.4 },
+  { t: SONG.t1 - 26, x: 1600, y: 380, z: 0.55, move: 6 },
+  { t: SONG.t1 - 10, x: 2400, y: 420, z: 0.6, move: 10 },
+  { t: L.gigi.t0 + 0.4, x: 2200, y: 300, z: 0.6, move: 2 },
+  { t: L.gigi.t1, x: 2050, y: 480, z: 0.66, move: 2.5 },
+  { t: L.roofsAround.t0 + 0.6, x: 1700, y: 380, z: 0.5, move: 1.4 },
+];
+const RK = shotsToKeys(roomShots, 2), FK = shotsToKeys(roofShots, 2);
+// keep feet above the caption band whenever the people's heads are on screen (soft, so moves stay smooth)
+function guard(cm, floor, headH, x0, x1) {
+  const sx0 = (x0 - cm.x) * cm.z + W / 2, sx1 = (x1 - cm.x) * cm.z + W / 2;
+  if (sx1 < -100 || sx0 > W + 100) return cm;
+  const headS = (floor - headH - cm.y) * cm.z + H / 2, w = 1 - smooth(1000, 1200, headS);
+  cm.x = Math.max(cm.x, -60 + W / 2 / cm.z);
+  const need = floor - 320 / cm.z;
+  if (need > cm.y) cm.y = lerp(cm.y, need, w);
+  return cm;
+}
+
+// ---------------------------------------------------------------- the inside of the window
+function inside(c, t) {
+  const toRoof = smooth(tRoof - 1.4, tRoof + 0.8, t);
+  if (toRoof < 1) { // A: the flat
+    const cm = guard(camAt(RK, t, 1), 900, 300, 800, 2000);
+    if (t > tRoof - 1.4) cm.y -= (t - (tRoof - 1.4)) * 260; // tilting up through the ceiling toward the roof
+    c.save(); applyCam(c, cm);
+    c.drawImage(roomArt(), 0, 0, 2400, 1200);
+    door(c, t); roomProps(c, t);
+    drawWho(c, 'lea', ROOM.lea, 900, SR, t, 1); drawWho(c, 'theo', ROOM.theo, 900, SR, t, -1);
+    const oa = smooth(tDoor - 0.6, tDoor + 0.6, t);
+    if (oa > 0) { const ox = odetteRoomX(t); c.save(); c.globalAlpha = oa; drawWho(c, 'odette', ox, 900, SR, t, -1);
+      basket(c, ox - 70, 900 - 150, 0.8); lamp(c, ox + 70, 900 - 260 + Math.sin(t * 2) * 3, t, 1); c.restore();
+      // "my stove is gas ... I made chocolate": a blue gas flame and a steaming pot, in her thoughts
+      const st = win(t, tStove - 0.3, tChoc + 2.5, 0.4, 0.6); if (st > 0) { const x = ox - 220, y = 900 - 520; c.save(); c.globalAlpha = st;
+        dab(c, x, y, 60, 'rgba(40,40,60,0.6)', 0); for (let k = 0; k < 10; k++) { const an = k / 10 * TAU; dab(c, x + Math.cos(an) * 26, y + 10 + Math.sin(an) * 8, 7, `rgba(90,140,255,${0.6 + 0.4 * Math.sin(t * 9 + k)})`, -1.5); }
+        if (t > tChoc - 0.2) { c.fillStyle = '#7a3020'; c.fillRect(x - 30, y - 36, 60, 36); cup(c, x, y - 34, t, 1.4, 1); } c.restore(); } }
+    c.restore();
+  }
+  if (toRoof > 0) { // B: the roofs of Paris
+    const cm = guard(camAt(FK, t, 1), ROOFY, 230, 1400, 1960), V = [cm.x - W / 2 / cm.z, cm.y - H / 2 / cm.z, cm.x + W / 2 / cm.z, cm.y + H / 2 / cm.z];
+    const slow = t > L.slow.t0 && t < L.slow.t1 + 1 ? 0.35 : 1;
+    c.save(); c.globalAlpha = toRoof; applyCam(c, cm);
+    c.drawImage(skyArt(), -1200, -800, 6800, 2000);
+    stars(c, t);
+    c.drawImage(cityArt(), -100, -700, 4200, 2000);
+    river(c, t);
+    gigi(c, t);
+    c.drawImage(sacreArt(), SC.x - 900, SC.y - 900, 1800, 1200);
+    neighbours(c, t);
+    bigLight(c, t);
+    c.drawImage(roofArt(), 800, 700, 3000, 1000);
+    chimneyPots(c, t);
+    shimmer(c, t, V, slow);
+    highlights(c, t);
+    baker(c, t);
+    drawWho(c, 'odette', ROOFP.odette, ROOFY, SROOF, t, 1);
+    drawWho(c, 'lea', ROOFP.lea, ROOFY, SROOF, t, -1);
+    drawWho(c, 'theo', ROOFP.theo, ROOFY, SROOF, t, -1);
+    picnic(c, t);
+    c.restore();
+    scrolled(c, t, cm);
+    aerial(c, t, win(t, L.above.t0 - 0.3, L.roofsAround.t0 + 0.3, 1, 1));
+  }
+}
+
+// ---------------------------------------------------------------- the frame: in through the window, out again
+const render = stage.onFrame((t) => {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const kIn = easeIO(ramp(t, L.title.t0 + 0.2, Math.max(2.5, L.dark.t0 + 0.6 - L.title.t0)));
+  const kOut = easeIO(ramp(t, tOutA, tOutB - tOutA));
+  const k = Math.min(kIn, 1 - kOut);
+  const warm = { brazil: 1, japan: 1, oman: 1, france: t >= tWarm ? 1 : 0 };
+  nightShot(ctx, 'france', k, t, (c) => inside(c, t), { warm });
+  if (k < 0.05 && t > L.wall.t0 - 0.3) { const a = win(t, L.wall.t0 - 0.3, D + 3, 0.3, 1), u = ramp(t, L.wall.t0 - 0.3, 1.2);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,210,130,${0.6 * a})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(960, 238, 44 + u * 60, 0, TAU); ctx.stroke(); ctx.restore(); }
+});
+{ const qb = new URLSearchParams(location.search).get('bench');
+  if (qb) { const b0 = performance.now(); for (let i = 0; i < 20; i++) { render(parseFloat(qb) + i * 0.1); ctx.getImageData(0, 0, 1, 1); } document.documentElement.dataset.benchMs = ((performance.now() - b0) / 20).toFixed(1); } }
+</script>
+</body>
+</html>
