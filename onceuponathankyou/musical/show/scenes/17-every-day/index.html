@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 17. Every day</title>
+</head>
+<body>
+<script type="module">
+// Scene 17. Every day (ensemble).
+// Opens on the whole wall of eight windows in the last hour before dawn: seven warm, the US farmhouse dark. The
+// children come to their windows. For the song we go into the scene's own space: a row of eight great arched windows,
+// each home drawn in its own family's art style, where each family shows its daily thank you. After the song we come
+// back to the wall, and the scene closes on the whole wall (the default wall camera, so the player can cut).
+// Every moment is found from the cue text; render(t) is a pure function of t.
+import { createStage, clamp, hash, noise1 } from '../../shared/stage.js';
+import { drawWall, windows, WORDS } from '../../shared/wall.js';
+import * as japan from '../../shared/people/japan.js';
+import * as israel from '../../shared/people/israel.js';
+import * as oman from '../../shared/people/oman.js';
+import * as korea from '../../shared/people/korea.js';
+import * as peru from '../../shared/people/peru.js';
+import * as france from '../../shared/people/france.js';
+import * as brazil from '../../shared/people/brazil.js';
+import * as us from '../../shared/people/us.js';
+
+const MOD = { japan, israel, oman, korea, peru, france, brazil, us };
+const stage = await createStage({ scene: 17, canvas: true });
+const { ctx, width: W, height: H } = stage;
+const DUR = stage.duration;
+
+// ------------------------------------------------------------------ cue helpers
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = (k) => { k = clamp(k, 0, 1); return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; };
+const ramp = (t, a, d = 1) => clamp((t - a) / d, 0, 1);
+const win = (t, a, b, fi = 1, fo = 1) => (a == null || b == null) ? 0 : ease(ramp(t, a, fi)) * (1 - ease(ramp(t, b, fo)));
+const L = (re, who) => stage.findLine(re, who);
+const T0 = (re, who, fb) => { const l = L(re, who); return l ? l.t0 : fb * DUR; };
+const T1 = (re, who, fb) => { const l = L(re, who); return l ? l.t1 : fb * DUR; };
+const PT = (re, word, fb, who) => {
+  const l = L(re, who); if (!l) return fb * DUR;
+  const i = Math.max(0, l.text.toLowerCase().indexOf(word.toLowerCase()));
+  return l.t0 + (l.t1 - l.t0) * (i / l.text.length);
+};
+const song = stage.cues.song || { t0: 0.155 * DUR, t1: 0.83 * DUR };
+const allLines = (re, who) => stage.lines.filter((l) => (!who || l.who === who) && re.test(l.text));
+
+const M = {
+  title1: T1(/^Scene seventeen/i, null, 0.016),
+  seven: PT(/last hour before dawn/i, 'Seven warm', 0.03), gather: PT(/last hour before dawn/i, 'children gather', 0.045), worried: PT(/last hour before dawn/i, 'worried', 0.054),
+  hana: T0(/will we forget/i, 'hana', 0.059), theo: T0(/He said we'd forget/i, 'theo', 0.085), screens: PT(/He said we'd forget/i, 'screens', 0.11, 'theo'),
+  mariam: T0(/How do you remember/i, 'mariam', 0.124), salim: T0(/You practice/i, 'salim', 0.132), salimEnd: T1(/You practice/i, 'salim', 0.148),
+  v1: T0(/don't say it when we feel/i, 'elders', 0.225), v2: T0(/say it every day/i, 'elders', 0.243), v3: T0(/First thing in the morning/i, 'elders', 0.263),
+  v4: T0(/world gets in the way/i, 'elders', 0.275), v5: T0(/don't wait to be grateful/i, 'elders', 0.296), v6: T0(/feeling follows/i, 'elders', 0.311),
+  v7: T0(/Say it today/i, 'elders', 0.332), v8: T0(/all of the tomorrows/i, 'elders', 0.353),
+  rJapan: T0(/humbly receive/i, 'elders', 0.371), rOman: T0(/Bismillah/i, 'elders', 0.383), rKorea: T0(/Jal meok/i, 'elders', 0.41),
+  rPeru: T0(/first drop/i, 'elders', 0.439), rFrance: T0(/Monsieur Lefort/i, 'elders', 0.458), rBrazil: T0(/Graças a Deus/i, 'elders', 0.487),
+  rBrazilEnd: T1(/Graças a Deus/i, 'elders', 0.5),
+  nRound: T0(/Around the wall/i, null, 0.834), nBless: PT(/Around the wall/i, 'blessing', 0.86), nBow: PT(/Around the wall/i, 'bow to the cook', 0.87),
+  nDrop: PT(/Around the wall/i, 'first drop', 0.88), nBaker: PT(/Around the wall/i, 'baker', 0.89),
+  itada: T0(/Itadakimasu/i, 'fumiko', 0.9), modeh: T0(/Modeh ani/i, 'avi', 0.911), modehEnd: T1(/Modeh ani/i, 'avi', 0.948),
+  six: T0(/Six notes/i, null, 0.951), seventh: PT(/Six notes/i, 'then a seventh', 0.965), stillDark: PT(/Six notes/i, 'One window', 0.98), nyEnd: T1(/Six notes/i, null, 0.997),
+};
+// the company choruses (two of them), each line
+const CH = allLines(/./, 'company');
+const chorusStarts = CH.filter((l) => /^Every morning/i.test(l.text)).map((l) => l.t0);
+const pathLines = CH.filter((l) => /path, not a feeling|wears in/i.test(l.text));
+const bornLines = CH.filter((l) => /born again/i.test(l.text));
+const sayEvery = CH.filter((l) => /Say thank you every day/i.test(l.text));
+const ch1 = chorusStarts[0] ?? 0.51 * DUR, ch2 = chorusStarts[1] ?? 0.65 * DUR;
+// into the scene's own space after the intro, back to the wall when the song ends
+M.toSpace0 = song.t0 + 4.5; M.toSpace1 = song.t0 + 8.5;
+M.toWall0 = song.t1 - 1.2; M.toWall1 = song.t1 + 2.4;
+
+// ------------------------------------------------------------------ the families
+const WARM7 = { brazil: 1, japan: 1, oman: 1, france: 1, israel: 1, korea: 1, peru: 1, us: 0 };
+const ELDERS = ['fumiko', 'salim', 'minho', 'rosa', 'odette', 'seujorge', 'avi'];
+const amp = (who, t) => {
+  let a = stage.amp(who, t);
+  if (ELDERS.includes(who)) a = Math.max(a, stage.amp('elders', t));
+  a = Math.max(a, stage.amp('company', t));
+  return a;
+};
+// the row of homes in the scene's own space (left to right), and who stands in each
+const ROW = ['japan', 'oman', 'korea', 'peru', 'france', 'brazil', 'israel', 'us'];
+const PW = 1100, FLOOR = 330;
+const PX = Object.fromEntries(ROW.map((f, i) => [f, i * PW]));
+const CAST = {
+  japan: [['fumiko', -150, 1], ['hana', 140, -1]],
+  oman: [['salim', -160, 1], ['mariam', 120, -1], ['hamad', 260, -1]],
+  korea: [['minho', -200, 1], ['jun', -20, 1], ['seoyeon', 220, -1]],
+  peru: [['rosa', -140, 1], ['killa', 120, -1], ['inti', 250, -1]],
+  france: [['odette', -220, 1], ['theo', -40, 1], ['lea', 90, 1]],
+  brazil: [['seujorge', 200, -1], ['davi', -40, 1], ['bia', -190, 1]],
+  israel: [['avi', -180, 1], ['tamar', 80, -1], ['eitan', 230, -1]],
+  us: [],
+};
+const RITUAL = { japan: M.rJapan, oman: M.rOman, korea: M.rKorea, peru: M.rPeru, france: M.rFrance, brazil: M.rBrazil };
+const ritualOn = (fam, t) => {
+  const a = RITUAL[fam]; if (a == null) return 0;
+  return ease(ramp(t, a - 0.6, 1.2));
+};
+
+function poseFor(fam, who, t) {
+  const r = ritualOn(fam, t), active = fam in RITUAL && t >= RITUAL[fam] - 0.6 && t < RITUAL[fam] + 6;
+  const singing = amp(who, t) > 0.05;
+  if (fam === 'japan' && active) return 'kneel';
+  if (fam === 'oman' && active) return who === 'salim' ? 'sit' : (t > PT(/Bismillah/i, 'Alhamdulillah', 0.39, 'elders') ? 'happy' : 'sit');
+  if (fam === 'korea' && active) return who === 'seoyeon' ? 'happy' : 'bow';
+  if (fam === 'peru' && active) return who === 'inti' ? 'stand' : 'kneel';
+  if (fam === 'france' && active) return who === 'odette' ? 'wave' : who === 'theo' ? 'wave' : 'stand';
+  if (fam === 'brazil' && active) return who === 'seujorge' ? 'happy' : 'point';
+  if (fam === 'israel' && t >= M.modeh - 1 && t < M.modehEnd) return who === 'tamar' ? 'sit' : 'sing';
+  // "we start, and the feeling follows": the child copies the elder a beat later
+  if (t >= M.v5 && t < M.v7) {
+    const lead = ELDERS.includes(who);
+    const ph = Math.floor((t - M.v5 - (lead ? 0 : 0.8)) / 1.6);
+    if (ph >= 0) return ['happy', 'wave', 'lookUp', 'sing'][ph % 4];
+  }
+  if (t >= M.v3 && t < M.v4 + 1) return 'lookUp';
+  if (singing) return 'sing';
+  if (t >= ch1 && t < song.t1) return 'happy';
+  return 'stand';
+}
+function drawFamPerson(g, fam, who, opt) {
+  try { MOD[fam].drawPerson(g, who, opt); } catch (e) { /* a pose a module lacks: fall back to standing */ MOD[fam].drawPerson(g, who, { ...opt, pose: 'stand' }); }
+}
+
+// ------------------------------------------------------------------ the scene's own space: eight homes in their styles
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+function arch(g, x, y, w, h) { // centre (x, y)
+  const l = x - w / 2, top = y - h / 2, r = w / 2;
+  g.moveTo(l, y + h / 2); g.lineTo(l, top + r); g.arc(x, top + r, r, Math.PI, 0); g.lineTo(l + w, y + h / 2); g.closePath();
+}
+const AW = 960, AH = 1060, AY = -150;   // each home's great arched window
+function panelBack(g, fam, cx, t, S) {
+  const top = AY - AH / 2, bot = AY + AH / 2;
+  if (fam === 'japan') {      // sumi-e on paper
+    g.fillStyle = '#efe6d2'; g.fillRect(cx - AW / 2, top, AW, AH);
+    for (let i = 0; i < 6; i++) { g.fillStyle = `rgba(40,40,45,${0.12 + 0.05 * i})`; g.beginPath(); g.ellipse(cx - 380 + i * 150, -120 + (i % 2) * 40, 140, 60 + i * 8, -0.1, Math.PI, 0); g.fill(); }
+    g.strokeStyle = 'rgba(20,20,20,0.7)'; g.lineWidth = 9; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx + 260, -560); g.quadraticCurveTo(cx + 240, -360, cx + 300, -180); g.stroke();
+    g.fillStyle = '#c0392b'; g.beginPath(); g.arc(cx - 300, -470, 46, 0, 7); g.fill();
+    g.fillStyle = '#3b2a20'; g.fillRect(cx - 160, FLOOR - 80, 320, 18);                 // low table
+    for (const bx of [-80, 0, 80]) { g.fillStyle = '#2a2a2a'; g.beginPath(); g.ellipse(cx + bx, FLOOR - 92, 30, 18, 0, 0, Math.PI); g.fill(); g.strokeStyle = '#d8a64a'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + bx - 14, FLOOR - 92); g.lineTo(cx + bx + 4, FLOOR - 80); g.stroke(); }
+  } else if (fam === 'oman') { // eight-point stars on indigo
+    g.fillStyle = '#16204a'; g.fillRect(cx - AW / 2, top, AW, AH);
+    g.strokeStyle = 'rgba(190,200,230,0.35)'; g.lineWidth = 3;
+    for (let i = -4; i <= 4; i++) for (let j = 0; j < 8; j++) {
+      const x = cx + i * 120, y = top + 60 + j * 120, r = 46, rot = (i + j) % 2 ? 0 : Math.PI / 8 * Math.sin(t * 0.3);
+      g.beginPath(); for (let k = 0; k < 16; k++) { const a = rot + k * Math.PI / 8, rr = k % 2 ? r * 0.55 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.stroke();
+    }
+    g.fillStyle = '#c9a66b'; g.fillRect(cx - AW / 2, FLOOR - 10, AW, bot - FLOOR + 10);
+    g.fillStyle = '#7a3b2a'; g.beginPath(); g.ellipse(cx - 10, FLOOR - 4, 220, 26, 0, 0, 7); g.fill();       // the mat
+    g.fillStyle = '#c0c8d8'; g.beginPath(); g.ellipse(cx - 10, FLOOR - 18, 50, 16, 0, 0, 7); g.fill();      // a bowl of dates
+    g.fillStyle = '#5a2a1a'; for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(cx - 34 + k * 10, FLOOR - 26 - (k % 2) * 5, 6, 4, 0.3, 0, 7); g.fill(); }
+    g.strokeStyle = '#9fc6e8'; g.lineWidth = 10; g.beginPath(); g.moveTo(cx - AW / 2, FLOOR + 50); g.lineTo(cx + AW / 2, FLOOR + 50); g.stroke();   // the falaj
+  } else if (fam === 'korea') { // hanji paper towers
+    g.fillStyle = '#e8e2f0'; g.fillRect(cx - AW / 2, top, AW, AH);
+    const cols = ['#f4c9d0', '#c9e6da', '#d6cdee', '#f6e3b8'];
+    for (let i = 0; i < 7; i++) { const x = cx - 420 + i * 130 + 12 * Math.sin(t * 0.4 + i), h = 300 + hash(i * 3) * 380; g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(x + 8, FLOOR - h + 8, 110, h); g.fillStyle = cols[i % 4]; g.fillRect(x, FLOOR - h, 110, h); g.fillStyle = 'rgba(255,255,255,0.5)'; for (let k = 0; k < h / 60 - 1; k++) g.fillRect(x + 20, FLOOR - h + 30 + k * 60, 26, 26); }
+    g.fillStyle = '#b08a60'; g.fillRect(cx - 120, FLOOR - 70, 240, 16);
+    g.fillStyle = '#f3f0e8'; for (const bx of [-70, 0, 70]) { g.beginPath(); g.ellipse(cx + bx, FLOOR - 76, 26, 14, 0, Math.PI, 0); g.fill(); }
+  } else if (fam === 'peru') { // the woven grid
+    const cs = 24;
+    for (let y = top; y < bot; y += cs) for (let x = cx - AW / 2; x < cx + AW / 2; x += cs) {
+      const u = Math.floor((x - cx) / cs), v = Math.floor((y - top) / cs);
+      let c = y > FLOOR ? (v % 2 ? '#5a3520' : '#7a4a2a') : (v < 14 ? (v % 3 === 0 ? '#2a1f3d' : '#1b1433') : (v % 2 ? '#1f6b3a' : '#2e5a33'));
+      if (y <= FLOOR && v > 9 && v < 14 && Math.abs((u + v * 2) % 12) < 6 && v - 9 > Math.abs(((u % 12) + 12) % 12 - 6) - 2) c = '#3a2c4a';
+      if (v === 18 && u % 4 === 0) c = '#f2b53a';
+      g.fillStyle = c; g.fillRect(x, y, cs, cs);
+    }
+    g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 2;
+    for (let x = cx - AW / 2; x < cx + AW / 2; x += cs) { g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot); g.stroke(); }
+  } else if (fam === 'france') { // impressionist dabs, Montmartre at night
+    for (let i = 0; i < 520; i++) {
+      const x = cx - AW / 2 + hash(i * 1.7) * AW, y = top + hash(i * 3.1) * AH, a = hash(i) * 3 + Math.sin(t + i) * 0.2;
+      const roof = y > -60 && y < FLOOR, isLamp = Math.hypot(x - (cx + 280), y + 200) < 120;
+      g.fillStyle = isLamp ? ['#ffd27a', '#f5b04a', '#fff0b0'][i % 3] : y > FLOOR ? ['#3a2a3a', '#4a3a48'][i % 2] : roof ? ['#3a4a7a', '#2a3a6a', '#5a5a8a'][i % 3] : ['#1a2a5a', '#24346a', '#2f3f7a', '#162050'][i % 4];
+      g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.ellipse(0, 0, 26, 11, 0, 0, 7); g.fill(); g.restore();
+    }
+    // the bakery counter and Monsieur Lefort
+    g.fillStyle = '#8a5a3a'; g.fillRect(cx + 150, FLOOR - 120, 300, 120);
+    g.fillStyle = '#e8c48a'; for (let k = 0; k < 4; k++) { g.save(); g.translate(cx + 190 + k * 62, FLOOR - 132); g.rotate(-0.3); g.beginPath(); g.ellipse(0, 0, 34, 10, 0, 0, 7); g.fill(); g.restore(); }
+    const bob = Math.sin(t * 2) * 4;
+    g.fillStyle = '#f5f0e6'; g.beginPath(); g.ellipse(cx + 330, FLOOR - 200 + bob, 56, 90, 0, 0, 7); g.fill();
+    g.fillStyle = '#e0b090'; g.beginPath(); g.arc(cx + 330, FLOOR - 320 + bob, 40, 0, 7); g.fill();
+    g.fillStyle = '#f5f0e6'; g.fillRect(cx + 300, FLOOR - 390 + bob, 60, 38);
+    g.fillStyle = '#3a2418'; g.beginPath(); g.arc(cx + 316, FLOOR - 324 + bob, 4, 0, 7); g.arc(cx + 344, FLOOR - 324 + bob, 4, 0, 7); g.fill();
+    g.strokeStyle = '#3a2418'; g.lineWidth = 3; g.beginPath(); g.arc(cx + 330, FLOOR - 312 + bob, 12, 0.3, Math.PI - 0.3); g.stroke();
+  } else if (fam === 'brazil') { // bold blocks and the wave pavement
+    const blocks = ['#2f9e57', '#f2c230', '#2a6fdb', '#ee6aa7', '#f08a2c'];
+    for (let i = 0; i < 5; i++) { g.fillStyle = blocks[i]; g.fillRect(cx - AW / 2 + i * AW / 5, top, AW / 5 + 1, FLOOR - top); }
+    g.fillStyle = 'rgba(255,255,255,0.25)'; g.beginPath(); g.arc(cx - 250, -380, 90, 0, 7); g.fill();
+    g.fillStyle = '#f7f3ea'; g.fillRect(cx - AW / 2, FLOOR, AW, bot - FLOOR);
+    g.strokeStyle = '#111'; g.lineWidth = 16;
+    for (let r = 0; r < 4; r++) { g.beginPath(); for (let x = cx - AW / 2; x <= cx + AW / 2; x += 10) g.lineTo(x, FLOOR + 30 + r * 50 + Math.sin(x * 0.02 + t * 1.2 + r) * 14); g.stroke(); }
+    // Seu Jorge's tray of bread
+    g.fillStyle = '#8a5a32'; g.fillRect(cx + 120, FLOOR - 220, 170, 14);
+    g.fillStyle = '#e0a860'; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(cx + 145 + k * 40, FLOOR - 230, 16, 0, 7); g.fill(); }
+  } else if (fam === 'israel') { // papercut on deep blue
+    g.fillStyle = '#0f1f4a'; g.fillRect(cx - AW / 2, top, AW, AH);
+    g.fillStyle = '#d8a64a';
+    for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; g.beginPath(); g.ellipse(cx + Math.cos(a) * 300, -300 + Math.sin(a) * 160, 22, 10, a, 0, 7); g.fill(); }
+    for (let i = 0; i < 24; i++) { const x = cx - AW / 2 + 20 + i * 40; g.beginPath(); g.moveTo(x, top + 40); g.lineTo(x + 20, top + 80); g.lineTo(x + 40, top + 40); g.fill(); }
+    g.beginPath(); g.arc(cx, -300, 60, 0, 7); g.fill(); g.fillStyle = '#0f1f4a'; g.beginPath(); g.arc(cx + 20, -310, 54, 0, 7); g.fill();   // a crescent of morning
+    // the bed Tamar wakes in
+    g.fillStyle = '#d8a64a'; g.fillRect(cx - 20, FLOOR - 90, 300, 90); g.fillStyle = '#e9e2d6'; g.fillRect(cx - 10, FLOOR - 110, 280, 30);
+  } else if (fam === 'us') { // the dark farmhouse: no light at all
+    g.fillStyle = '#0b0e18'; g.fillRect(cx - AW / 2, top, AW, AH);
+    g.fillStyle = '#141a2a'; g.beginPath(); g.moveTo(cx - 280, FLOOR); g.lineTo(cx - 280, -120); g.lineTo(cx, -330); g.lineTo(cx + 280, -120); g.lineTo(cx + 280, FLOOR); g.fill();
+    g.strokeStyle = 'rgba(120,130,170,0.25)'; g.setLineDash([8, 8]); g.lineWidth = 3; g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#05070d'; g.fillRect(cx - 60, -60, 120, 140);
+  }
+}
+const FRAME = { japan: '#2a2a2a', oman: '#c9b07a', korea: '#d6cdee', peru: '#c0392b', france: '#c9b98f', brazil: '#2a6fdb', israel: '#d8a64a', us: '#3a3a44' };
+function drawPanel(g, fam, t, S) {
+  const cx = PX[fam];
+  g.save(); g.beginPath(); arch(g, cx, AY, AW, AH); g.clip();
+  panelBack(g, fam, cx, t, S);
+  // the family in their home
+  for (const [who, dx, facing] of CAST[fam]) {
+    const isKid = !ELDERS.includes(who);
+    drawFamPerson(g, fam, who, { x: cx + dx, y: FLOOR, scale: isKid ? 1.05 : 0.95, t: t + dx * 0.01, talk: amp(who, t), pose: poseFor(fam, who, t), facing });
+  }
+  ritualProps(g, fam, cx, t);
+  // the warm lamp light of a home won back (none in the dark farmhouse)
+  if (fam !== 'us') {
+    g.save(); g.globalCompositeOperation = 'lighter';
+    const k = 0.18 + 0.1 * Math.sin(t * 1.3 + cx) + 0.25 * S.pulse[fam];
+    const gr = g.createRadialGradient(cx, -60, 0, cx, -60, 700); gr.addColorStop(0, `rgba(255,190,100,${k})`); gr.addColorStop(1, 'rgba(255,190,100,0)');
+    g.fillStyle = gr; g.fillRect(cx - AW / 2, AY - AH / 2, AW, AH); g.restore();
+  } else {
+    g.fillStyle = `rgba(30,40,90,${0.2 + 0.1 * Math.sin(t)})`; g.fillRect(cx - AW / 2, AY - AH / 2, AW, AH);
+  }
+  g.restore();
+  // the frame
+  g.save(); g.beginPath(); arch(g, cx, AY, AW, AH); g.lineWidth = 34; g.strokeStyle = FRAME[fam]; g.stroke();
+  g.lineWidth = 4; g.strokeStyle = 'rgba(255,240,210,0.35)'; g.setLineDash(fam === 'us' ? [10, 8] : []); g.beginPath(); arch(g, cx, AY, AW - 50, AH - 50); g.stroke(); g.setLineDash([]); g.restore();
+  // the family's word above its window, glowing when they sing it
+  if (fam !== 'us' && S.words > 0.01) {
+    const w = WORDS[fam];
+    g.save(); g.font = w.font.replace('SIZE', String(Math.round(w.size * 3.2))); g.textAlign = 'center';
+    const glowK = S.words * (0.7 + 0.3 * Math.sin(t * 3 + cx));
+    g.shadowColor = 'rgba(255,200,110,0.9)'; g.shadowBlur = 40 * glowK; g.fillStyle = `rgba(255,226,150,${glowK})`;
+    g.fillText(w.text, cx, AY - AH / 2 - 50 - 10 * Math.sin(t * 2 + cx)); g.restore();
+  }
+}
+function ritualProps(g, fam, cx, t) {
+  const r = ritualOn(fam, t);
+  if (r <= 0.01) return;
+  if (fam === 'peru') { // a cup tilting: the first drop is for the earth
+    const x = cx + 60, y = FLOOR - 120, tilt = Math.min(1.4, ramp(t, M.rPeru, 1) * 1.4);
+    g.save(); g.translate(x, y); g.rotate(tilt); g.fillStyle = '#f3e3c3'; g.fillRect(-16, -26, 32, 32); g.fillStyle = '#6a2a6a'; g.fillRect(-12, -22, 24, 12); g.restore();
+    if (tilt > 1.1) for (let k = 0; k < 4; k++) { const yy = y + 10 + ((t * 200 + k * 30) % 110); g.fillStyle = '#8a3d82'; g.fillRect(x + 20, yy, 10, 14); }
+  }
+  if (fam === 'korea') { // steam from the cook's pot
+    for (let k = 0; k < 5; k++) { const ph = (t * 0.6 + k / 5) % 1; g.fillStyle = `rgba(255,255,255,${0.5 * (1 - ph)})`; g.beginPath(); g.arc(PX.korea + 220 + Math.sin(ph * 6 + k) * 14, FLOOR - 160 - ph * 140, 14 + ph * 16, 0, 7); g.fill(); }
+  }
+  if (fam === 'japan') { // steam over the rice
+    for (let k = 0; k < 4; k++) { const ph = (t * 0.5 + k / 4) % 1; g.strokeStyle = `rgba(80,80,80,${0.5 * (1 - ph)})`; g.lineWidth = 4; g.beginPath(); g.moveTo(cx - 80 + k * 50, FLOOR - 100 - ph * 120); g.quadraticCurveTo(cx - 60 + k * 50, FLOOR - 130 - ph * 120, cx - 80 + k * 50, FLOOR - 160 - ph * 120); g.stroke(); }
+  }
+}
+
+// the path across every home: "it's a path, not a feeling: walk it and it wears in"
+function drawPath(g, t, S) {
+  if (S.path <= 0.01) return;
+  const x0 = PX[ROW[0]] - AW / 2, x1 = PX.us + AW / 2;
+  for (let x = x0, i = 0; x < x1; x += 70, i++) {
+    const wear = clamp(S.wear * 1.4 - (x - x0) / (x1 - x0) * 0.4, 0, 1);
+    const shown = (x - x0) / (x1 - x0) < S.path;
+    if (!shown) break;
+    const y = FLOOR + 60 + Math.sin(i * 0.7) * 6;
+    g.fillStyle = `rgba(${lerp(120, 255, wear) | 0},${lerp(110, 210, wear) | 0},${lerp(100, 130, wear) | 0},0.9)`;
+    g.beginPath(); g.ellipse(x, y, 28, 10, 0, 0, 7); g.fill();
+  }
+  // the children walking it
+  for (let k = 0; k < 3; k++) {
+    const u = ((t * 0.035 + k * 0.33) % 1) * S.path, x = lerp(x0, x1, u);
+    const fam = ROW[Math.min(ROW.length - 1, Math.floor((x - x0 + PW / 2) / PW))];
+    const who = { japan: 'hana', oman: 'mariam', korea: 'jun', peru: 'killa', france: 'theo', brazil: 'davi', israel: 'tamar', us: null }[fam];
+    if (who && fam !== 'us') drawFamPerson(g, fam, who, { x, y: FLOOR + 66, scale: 0.55, t, talk: amp(who, t), pose: 'walk', facing: 1 });
+  }
+}
+// three small signs over the row: a sunrise (every morning), a bowl (every meal), a moon (every night)
+function drawSigns(g, t, S, cam) {
+  const items = [['sun', S.sun], ['meal', S.meal], ['moon', S.moonK]];
+  items.forEach(([kind, k], i) => {
+    if (k <= 0.01) return;
+    const x = cam.x + (i - 1) * 520 / cam.zoom, y = cam.y - 330 / cam.zoom, r = 70 / cam.zoom * ease(k);
+    g.save(); g.translate(x, y); g.globalAlpha = clamp(k * 1.5, 0, 1);
+    if (kind === 'sun') { g.fillStyle = '#ffcf6a'; g.beginPath(); g.arc(0, 0, r, Math.PI, 0); g.fill(); for (let a = 0; a < 7; a++) { const an = Math.PI + (a + 0.5) * Math.PI / 7 + 0.05 * Math.sin(t * 2); g.fillRect(Math.cos(an) * r * 1.2, Math.sin(an) * r * 1.2, r * 0.15, r * 0.15); } g.fillRect(-r * 1.4, 0, r * 2.8, r * 0.08); }
+    if (kind === 'meal') { g.fillStyle = '#f3e6c8'; g.beginPath(); g.ellipse(0, 0, r, r * 0.5, 0, 0, Math.PI); g.fill(); g.fillStyle = 'rgba(255,255,255,0.7)'; for (let s = 0; s < 3; s++) { g.beginPath(); g.arc(-r * 0.4 + s * r * 0.4, -r * 0.3 - ((t * 30 + s * 20) % (r * 0.8)), r * 0.12, 0, 7); g.fill(); } }
+    if (kind === 'moon') { g.fillStyle = '#f3e6c8'; g.beginPath(); g.arc(0, 0, r * 0.8, 0, 7); g.fill(); g.fillStyle = '#0d1230'; g.beginPath(); g.arc(r * 0.3, -r * 0.15, r * 0.7, 0, 7); g.fill(); }
+    g.restore();
+  });
+}
+
+// ------------------------------------------------------------------ the scene's own space: camera and state
+const KEYS = [];
+const key = (time, x, y, zoom) => { if (time != null && isFinite(time)) KEYS.push({ time, x, y, zoom }); };
+const C = (f, dx = 0) => PX[f] + dx;
+key(M.toSpace0, C('peru', -550), -100, 0.24);
+key(M.toSpace1, C('korea', 500), -80, 0.42);
+key(M.v1, C('oman', 500), 0, 0.5); key(M.v2, C('japan'), 60, 0.85); key(M.v3, C('israel'), -100, 0.6);
+key(M.v4, C('france'), 20, 0.75); key(M.v5, C('korea'), 60, 0.9); key(M.v6, C('korea', 60), 80, 1.2); key(M.v7, C('peru', -550), 0, 0.42); key(M.v8, C('france', -550), -80, 0.3);
+key(M.rJapan, C('japan'), 80, 1.15); key(M.rOman, C('oman'), 90, 1.15); key(M.rKorea, C('korea'), 80, 1.1); key(M.rPeru, C('peru'), 90, 1.15);
+key(M.rFrance, C('france', 60), 60, 1.05); key(M.rBrazil, C('brazil'), 80, 1.1); key(M.rBrazilEnd + 0.4, C('brazil', 500), 0, 0.55);
+for (const [i, l] of CH.entries()) {
+  const fam = ROW[(i * 3) % 7];
+  const wide = /every day$|born again|Every morning/i.test(l.text);
+  key(l.t0, wide ? C('korea', 550) : C(fam), wide ? -130 : 40, wide ? (l.t0 >= ch2 ? 0.27 : 0.34) : 0.95);
+}
+key(song.t1 - 4, C('korea', 550), -130, 0.24);
+KEYS.sort((a, b) => a.time - b.time);
+function spaceCamera(t) {
+  let i = 0; while (i < KEYS.length - 1 && KEYS[i + 1].time <= t) i++;
+  const a = KEYS[i], b = KEYS[i - 1] || a;
+  const gap = KEYS[i + 1] ? KEYS[i + 1].time - a.time : 4;
+  const k = ease(ramp(t, a.time, clamp(gap * 0.7, 1.0, 2.6)));
+  const z = Math.exp(lerp(Math.log(b.zoom), Math.log(a.zoom), k));
+  return { x: lerp(b.x, a.x, k) + 30 * Math.sin(t * 0.21), y: lerp(b.y, a.y, k) + 12 * Math.sin(t * 0.17), zoom: z * (1 + 0.015 * Math.sin(t * 0.13)) };
+}
+function spaceState(t) {
+  const S = {};
+  const sayT = sayEvery.map((l) => l.t0), bornT = bornLines.map((l) => l.t0);
+  S.words = Math.max(...sayT.map((a, i) => win(t, a, (bornLines[i] ? bornLines[i].t1 : a + 5) + 1.5, 0.6, 1.5)), 0.35 * win(t, ch1, song.t1, 2, 2));
+  S.path = Math.max(...pathLines.map((l) => ease(ramp(t, l.t0, 4))), 0);
+  S.wear = clamp(pathLines.filter((l) => t >= l.t0).length / Math.max(1, pathLines.length), 0, 1) * ease(ramp(t, pathLines[0] ? pathLines[0].t0 : 1e9, 3));
+  const morningLines = CH.filter((l) => /^Every morning/i.test(l.text));
+  S.sun = Math.max(0, win(t, M.v3, M.v4 + 1, 0.6, 1.2), ...morningLines.map((l) => win(t, l.t0, l.t1 + 3.5, 0.4, 1)), win(t, M.v7, M.v8 + 3, 1, 1.5));
+  S.meal = Math.max(0, ...morningLines.map((l) => win(t, l.t0 + (l.t1 - l.t0) * 0.45, l.t1 + 3.5, 0.4, 1)));
+  S.moonK = Math.max(0, ...CH.filter((l) => /night before you sleep/i.test(l.text)).map((l) => win(t, l.t0, l.t1 + 1.8, 0.4, 1)));
+  S.pulse = {};
+  for (const f of ROW) S.pulse[f] = RITUAL[f] != null ? win(t, RITUAL[f] - 0.4, RITUAL[f] + 4, 0.5, 1.5) : 0;
+  const born = Math.max(0, ...bornT.map((a) => win(t, a, a + 4, 0.5, 2)));
+  for (const f of ROW) S.pulse[f] = Math.max(S.pulse[f], born);
+  S.born = born;
+  S.wall = win(t, M.v4, M.v5, 0.6, 1);     // "before the world gets in the way": cold screen glints
+  return S;
+}
+// cheap starry backdrop behind the row of homes
+const BG = mk(W, H);
+{ const b = BG.getContext('2d'); const gr = b.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#060818'); gr.addColorStop(0.7, '#141a3a'); gr.addColorStop(1, '#2a2440'); b.fillStyle = gr; b.fillRect(0, 0, W, H);
+  for (let i = 0; i < 260; i++) { b.fillStyle = `rgba(255,250,230,${0.3 + hash(i) * 0.6})`; b.fillRect(hash(i * 3.3) * W, hash(i * 7.1) * H * 0.75, 1.5 + hash(i * 1.1) * 1.5, 1.5 + hash(i * 1.1) * 1.5); } }
+function drawSpace(g, t) {
+  const cam = spaceCamera(t), S = spaceState(t);
+  g.drawImage(BG, 0, 0);
+  // the dawn coming up behind the homes (it rises with every "born again")
+  const dawn = 0.15 + 0.25 * ramp(t, ch1, song.t1 - ch1) + 0.35 * S.born;
+  const dg = g.createLinearGradient(0, H * 0.35, 0, H); dg.addColorStop(0, 'rgba(255,170,90,0)'); dg.addColorStop(1, `rgba(255,150,90,${dawn * 0.5})`);
+  g.fillStyle = dg; g.fillRect(0, 0, W, H);
+  g.save();
+  g.translate(W / 2, H / 2); g.scale(cam.zoom, cam.zoom); g.translate(-cam.x, -cam.y);
+  // the ground the homes stand on
+  g.fillStyle = '#1a1626'; g.fillRect(PX.japan - 1400, FLOOR + 20, PX.us - PX.japan + 2800, 1400);
+  const vx0 = cam.x - W / 2 / cam.zoom - AW, vx1 = cam.x + W / 2 / cam.zoom + AW;
+  for (const f of ROW) if (PX[f] > vx0 && PX[f] < vx1) drawPanel(g, f, t, S);
+  drawPath(g, t, S);
+  // before the world gets in the way: cold screens blink on in every home, then go out
+  if (S.wall > 0.01) for (const f of ROW) { if (f === 'us') continue; const x = PX[f] + 300, y = FLOOR - 260; g.fillStyle = `rgba(110,150,255,${S.wall * (0.5 + 0.5 * Math.sin(t * 20 + x))})`; g.fillRect(x, y, 70, 120); }
+  drawSigns(g, t, S, cam);
+  g.restore();
+}
+
+// ------------------------------------------------------------------ the wall: tour and window people
+function archClip(g, wn) { g.beginPath(); arch(g, wn.x, wn.y, wn.w * 0.86, wn.h * 0.9); g.clip(); }
+const WIN_PEOPLE = {
+  japan: [['hana', 'japan', 8, -1], ['fumiko', 'japan', -14, 1]],
+  france: [['theo', 'france', 6, -1], ['lea', 'france', -14, 1]],
+  oman: [['mariam', 'oman', 8, -1], ['salim', 'oman', -14, 1]],
+  korea: [['jun', 'korea', 6, -1], ['minho', 'korea', -14, 1]],
+  peru: [['killa', 'peru', 8, -1], ['rosa', 'peru', -14, 1]],
+  brazil: [['davi', 'brazil', 8, -1], ['seujorge', 'brazil', -14, 1]],
+  israel: [['tamar', 'israel', 8, -1], ['avi', 'israel', -14, 1]],
+};
+function wallTour(t) {
+  // camera keys for the wall (default = whole wall)
+  const D = { x: 960, y: 540, zoom: 1 };
+  const w = (f, z = 4.2) => ({ x: windows[f].x, y: windows[f].y + 4, zoom: z });
+  const keys = [
+    [0, D], [M.title1, D], [M.seven, { x: 960, y: 520, zoom: 1.35 }], [M.gather, { x: 900, y: 470, zoom: 1.7 }],
+    [M.hana - 0.4, w('japan')], [M.theo - 0.4, w('france')], [M.screens - 1, { x: 1080, y: 290, zoom: 2.4 }], [M.mariam - 0.4, w('oman')],
+    [M.salimEnd, { x: 760, y: 520, zoom: 1.6 }], [song.t0 + 1.5, D], [M.toSpace0, { x: 960, y: 540, zoom: 1.6 }],
+    [M.toWall0, { x: 960, y: 500, zoom: 1.6 }], [M.nRound, { x: 960, y: 500, zoom: 1.35 }], [M.nBless, w('oman', 3.4)], [M.nBow, w('korea', 3.4)],
+    [M.nDrop, w('peru', 3.4)], [M.nBaker, w('brazil', 3.4)], [M.itada - 0.4, w('japan')], [M.modeh - 0.3, w('israel')],
+    [M.six, { x: 960, y: 520, zoom: 1.05 }], [Math.min(M.stillDark - 0.8, DUR - 6), w('us', 2.6)], [DUR - 2.6, D],
+  ].sort((a, b) => a[0] - b[0]);
+  let i = 0; while (i < keys.length - 1 && keys[i + 1][0] <= t) i++;
+  const a = keys[i][1], b = (keys[i - 1] || keys[i])[1];
+  const gap = keys[i + 1] ? keys[i + 1][0] - keys[i][0] : 3;
+  const k = ease(ramp(t, keys[i][0], clamp(gap * 0.75, 0.8, 2.4)));
+  const z = Math.exp(lerp(Math.log(b.zoom), Math.log(a.zoom), k));
+  // a slight drift, gone at the very start and the very end so the frames match the wall exactly
+  const d = win(t, M.title1, DUR - 2.4, 1.5, 1.5);
+  return { x: lerp(b.x, a.x, k) + 10 * Math.sin(t * 0.3) * d, y: lerp(b.y, a.y, k) + 6 * Math.sin(t * 0.23) * d, zoom: z * (1 + 0.01 * Math.sin(t * 0.17) * d) };
+}
+function drawWindowPeople(g, t, cam, vis) {
+  if (vis <= 0.01) return;
+  g.save();
+  g.translate(W / 2, H / 2); g.scale(cam.zoom, cam.zoom); g.translate(-cam.x, -cam.y);
+  for (const [fam, list] of Object.entries(WIN_PEOPLE)) {
+    const wn = windows[fam];
+    const sx = (wn.x - cam.x) * cam.zoom + W / 2; if (sx < -200 || sx > W + 200) continue;
+    g.save(); archClip(g, wn); g.globalAlpha = vis;
+    // who is at the window: the child (worried), the elder joins when they speak or for the ritual
+    const ritual = Math.max(win(t, { oman: M.nBless, korea: M.nBow, peru: M.nDrop, brazil: M.nBaker, japan: M.itada, israel: M.modeh, france: M.nBaker }[fam] - 0.5, M.six, 0.8, 1.5),
+      fam === 'oman' ? win(t, M.salim - 0.6, song.t0 + 2, 0.6, 1) : 0);
+    for (const [who, mf, dx, facing] of list) {
+      const isElder = ELDERS.includes(who);
+      if (isElder && ritual < 0.02) continue;
+      const kid = !isElder;
+      const sc = kid ? 0.3 : 0.24;
+      const pose = !isElder && (t < M.salimEnd && t > M.gather) ? 'sad' : (ritual > 0.5 ? (fam === 'korea' ? 'bow' : fam === 'israel' ? 'sing' : 'happy') : 'stand');
+      g.globalAlpha = vis * (isElder ? ritual : 1);
+      drawFamPerson(g, mf, who, { x: wn.x + dx * (isElder ? 1 : 0.5), y: wn.y + wn.h * 0.62, scale: sc, t, talk: amp(who, t), pose, facing });
+    }
+    g.restore();
+  }
+  g.restore();
+}
+// six notes, then a seventh: the seven warm words ring one by one on the wall
+function drawNotes(g, t, cam) {
+  if (t < M.six) return;
+  const order = ['france', 'korea', 'israel', 'japan', 'oman', 'brazil', 'peru'];
+  const span = Math.max(1, M.seventh - M.six);
+  g.save(); g.globalCompositeOperation = 'lighter';
+  order.forEach((f, i) => {
+    const at = i < 6 ? M.six + 0.4 + i * (span - 0.4) / 6 : M.seventh + 0.3;
+    const k = win(t, at, at + 0.9, 0.15, 0.8);
+    if (k <= 0.01) return;
+    const wn = windows[f], x = (wn.x - cam.x) * cam.zoom + W / 2, y = (wn.y - wn.h * 0.9 - cam.y) * cam.zoom + H / 2, r = 120 * cam.zoom * (0.6 + 0.4 * k);
+    const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(255,215,130,${0.6 * k})`); gr.addColorStop(1, 'rgba(255,215,130,0)');
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  });
+  g.restore();
+}
+
+// ------------------------------------------------------------------ the frame
+const sceneC = mk(W, H), sceneX = sceneC.getContext('2d');
+stage.onFrame((t) => {
+  const space = Math.min(ease(ramp(t, M.toSpace0, M.toSpace1 - M.toSpace0)), 1 - ease(ramp(t, M.toWall0, M.toWall1 - M.toWall0)));
+  ctx.save();
+  if (space < 0.999) {
+    const cam = wallTour(t);
+    const dark = { us: 1 };
+    // MORE's billboard flickers when Théo says "he said"
+    const bb = 0.05 + 0.5 * win(t, M.theo, M.mariam, 0.3, 0.8) * (0.5 + 0.5 * Math.sin(t * 23));
+    drawWall(ctx, { t, warm: WARM7, dark, glow: lerp(0.12, 0.22, ramp(t, M.six, 8)), camera: cam, billboard: bb });
+    const vis = Math.max(win(t, M.gather - 0.5, song.t0 + 3, 1.2, 2), win(t, M.nRound, DUR - 3, 1.2, 2.2));
+    drawWindowPeople(ctx, t, cam, vis);
+    drawNotes(ctx, t, cam);
+  }
+  if (space > 0.001) {
+    if (space < 0.999) { sceneX.setTransform(1, 0, 0, 1, 0, 0); drawSpace(sceneX, t); ctx.globalAlpha = space; ctx.drawImage(sceneC, 0, 0); ctx.globalAlpha = 1; }
+    else drawSpace(ctx, t);
+  }
+  ctx.restore();
+});
+</script>
+</body>
+</html>

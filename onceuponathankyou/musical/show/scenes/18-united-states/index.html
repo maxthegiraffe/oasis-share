@@ -151,9 +151,12 @@ function drawTree(g, segs, col, tint) {
   g.setLineDash([]); g.globalAlpha = 1;
 }
 
+let VIEW = [-1e9, -1e9, 1e9, 1e9];
+const inView = (x, y, w, h) => x + w > VIEW[0] && x < VIEW[2] && y + h > VIEW[1] && y < VIEW[3];
 function drawWorld(g, t, S) {
   // sky patchwork
   for (const s of SKY) {
+    if (!inView(s.x, s.y, 150, 150)) continue;
     rectP(g, s.x, s.y, 150, 150, s.c, { stitch: 'rgba(255,244,220,0.35)' });
     if (s.diag) { g.fillStyle = 'rgba(255,255,255,0.04)'; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x + 150, s.y); g.lineTo(s.x, s.y + 150); g.fill(); }
   }
@@ -161,6 +164,7 @@ function drawWorld(g, t, S) {
   circP(g, 1420, 150, 62, P.cream, { stitch: '#c9b98f' });
   g.fillStyle = 'rgba(200,185,150,0.5)'; g.beginPath(); g.arc(1400, 140, 12, 0, 7); g.arc(1440, 172, 8, 0, 7); g.fill();
   for (const s of STARS) {
+    if (!inView(s.x - 20, s.y - 20, 40, 40)) continue;
     const tw = 0.75 + 0.25 * Math.sin(t * 1.7 + s.p);
     g.save(); g.translate(s.x, s.y); g.rotate(Math.sin(t * 0.6 + s.p) * 0.25); star(g, 0, 0, s.r * tw, s.r > 12 ? P.mustard : P.cream); g.restore();
   }
@@ -181,6 +185,7 @@ function drawWorld(g, t, S) {
   // ground: patchwork rows
   for (let r = 0; r < 4; r++) for (let i = -6; i < 16; i++) {
     const x = i * 180 + (r % 2) * 90, y = GY - 20 + r * 70;
+    if (!inView(x, y, 180, 70)) continue;
     rectP(g, x, y, 180, 70, ['#4a5a3a', '#5e6f4c', '#3f4f35', 'calico', '#6a5a3a'][Math.floor(hash(i * 5 + r * 17) * 5)], { stitch: 'rgba(255,244,220,0.45)' });
   }
   // the oldest tree (June planted it)
@@ -514,6 +519,7 @@ function drawScarf(g, t, S) {
 // ------------------------------------------------------------------ the inside
 function drawInside(g, t) {
   const cam = camera(t), S = state(t);
+  VIEW = [cam.x - W / 2 / cam.zoom - 10, cam.y - H / 2 / cam.zoom - 10, cam.x + W / 2 / cam.zoom + 10, cam.y + H / 2 / cam.zoom + 10];
   g.save();
   g.translate(W / 2 - cam.x * cam.zoom, H / 2 - cam.y * cam.zoom); g.scale(cam.zoom, cam.zoom);
   drawWorld(g, t, S);
