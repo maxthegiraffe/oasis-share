@@ -136,7 +136,14 @@ export function person(ctx, who, o) {
   if (pose && typeof pose === 'object' && !RIGB.has(fam)) pose = pose.k > 0.5 ? pose.to : pose.from; // pose.js families snap at the midpoint
   if (!RIGB.has(fam) && pose === 'bow') pose = 'sad';
   if (!RIGB.has(fam) && pose === 'wave') pose = 'happy';
-  try { MOD[fam].drawPerson(ctx, who, { ...o, pose }); } catch (e) { console.error('person', who, e); }
+  try {
+    if (RIGB.has(fam)) { // these modules paint through an offscreen at `scale`: render at the real zoom so they stay crisp
+      const m = ctx.getTransform(), s = Math.max(0.05, Math.hypot(m.a, m.b));
+      ctx.save(); ctx.scale(1 / s, 1 / s);
+      MOD[fam].drawPerson(ctx, who, { ...o, pose, x: o.x * s, y: o.y * s, scale: (o.scale || 1) * s });
+      ctx.restore();
+    } else MOD[fam].drawPerson(ctx, who, { ...o, pose });
+  } catch (e) { console.error('person', who, e); }
 }
 /** mouth for `who` at t: their own lines plus any group lines they belong to (elders, children, family, company) */
 export function talkOf(stage, who, t, groups = []) {

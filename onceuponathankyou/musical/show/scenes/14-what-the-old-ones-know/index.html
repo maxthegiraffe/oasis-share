@@ -509,7 +509,7 @@ function worldOverlay(c, t, skip, alpha) {
   c.restore();
 }
 
-stage.onFrame((t) => {
+const render = (t) => {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const v = VISITS.find((v) => t >= v.a && t < v.b);
   if (v) {
@@ -526,7 +526,11 @@ stage.onFrame((t) => {
   const cam = camAt(KEYS, t, driftAt(t));
   drawWall(ctx, { t, ...WALL, camera: wallCam(cam) });
   withCam(ctx, cam, () => worldOverlay(ctx, t, null, 1));
-});
+};
+stage.onFrame(render);
+// ?bench=T: time 30 renders around T and log the average (a smoothness probe for laptops)
+{ const bt = parseFloat(new URLSearchParams(location.search).get('bench'));
+  if (!isNaN(bt)) { render(bt); const a = performance.now(); for (let i = 0; i < 30; i++) render(bt + i / 30); console.log('BENCH', document.title, bt, ((performance.now() - a) / 30).toFixed(2) + ' ms/frame'); } }
 </script>
 </body>
 </html>

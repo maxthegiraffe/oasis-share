@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 15. Korea: twenty generations</title>
+</head>
+<body>
+<script type="module">
+// Scene 15. Through the dark Korean window into the street below the tower, 5:30 AM, freezing, all in hanji paper
+// layers: Jun on the curb staring across the river at the one bright tower; Harabeoji out of the dark doorway with
+// barley tea and the jokbo. The song: four ancestors bloom from the book as paper cards (rice on a stone hill, the
+// famine, the walk to Seoul, the mother crossing the frozen river in '51), twenty paper lanterns rise one by one,
+// Do-hyun's things count up in cold blue, Gigi comes down the street and lowers her neck to Jun, the lanterns arc
+// down to carry him. After it: twenty figures with lights climb the dark staircase, Seo-yeon in the doorway, the bow,
+// and the Korean window turns warm as we pull back out. Moments come from the cue text; render(t) is pure in t.
+import { createStage } from '../../shared/stage.js';
+import { windowShot, windows } from '../../shared/wall.js';
+import { drawGigi, gigiHeadPos } from '../../shared/gigi.js';
+import { W, H, TAU, clamp, lerp, smooth, ramp, win, hash, noise1, rng, mkCanvas, cueKit, camAt, shots, withCam,
+  glow, flame, person, talkOf, tornPoly, grain, brush } from '../../shared/kit-s5.js';
+
+const stage = await createStage({ scene: 15, canvas: true });
+const { ctx } = stage;
+const D = stage.duration, song = stage.cues.song || { t0: D * 0.19, t1: D * 0.88 };
+const C = cueKit(stage);
+const sp = (re, who, after) => C.span(re, who, 0, 3, after);
+const wd = (w, who, after, fb) => C.when(w, who, fb ?? 0, after);
+const FAMG = ['family', 'company'];
+
+// ---------------------------------------------------------------- the story, found by its words
+const L = {
+  street: sp('street outside'), comes: sp('comes out of the dark doorway'), walked: sp('twenty-two floors?', 'jun'), heart: sp('heart comes back', 'minho'),
+  thermos: sp('opens the thermos'), tea: sp('Barley tea', 'minho'), gen: sp('has a generator', 'jun'), saw: sp('I saw', 'minho'), book: sp('opens the book'), jokbo: sp('Our jokbo', 'minho'),
+  sideways: sp('looking sideways', 'minho'), boy: sp('boy across the river', 'minho'), smallest: sp('smallest way', 'minho'), turn: sp('Turn around', 'minho'),
+  rice: sp('planted rice', 'minho'), famine: sp('famine', 'minho'), seoul: sp('walked to Seoul', 'minho'), mother: sp('my mother', 'minho'),
+  back: sp('Carried me on her back', 'minho'), river: sp('frozen river', 'minho'), nothing: sp('nothing but me', 'minho'),
+  tg1: C.span('Twenty generations', 'minho', 0, 3, C.span('nothing but me', 'minho', 0, 3).t0), row1: sp('names in a row', 'minho'), held1: sp('held on', 'minho'), snow: sp('hunger and the snow', 'minho'),
+  curb: sp('sit on a curb', 'minho'), darkest: sp('darkest night', 'minho'), forget: sp('forget that', 'minho'), fought: sp('Fought to get him here', 'minho'),
+  counting: sp('counting what he has', 'jun'), trips: sp('His trips', 'jun'), never: sp('never counted this', 'jun'), gave: sp('gave more', 'jun'),
+  jtg: sp('Twenty generations', 'jun'), last: sp('last one is me', 'jun'), got: sp("I've got twenty", 'jun'), strength: sp('strength I couldn', 'jun'),
+  ftg: sp('Twenty generations', 'family'), frow: sp('names in a row', 'family'), fheld: sp('held on', 'family'), fhold: sp('So I hold on', 'family'),
+  look: sp('Look back, not sideways', 'family'), see: sp("you'll see", 'family'), ftg2: sp('Twenty generations', 'family', 0), carry: sp('Carrying me', 'family'),
+  kam: sp('Kamsahamnida', 'jun'), lanterns: sp('lanterns appear'), gigi: sp('Gigi comes down the street'), seo: sp('Seo-yeon appears'), wall: sp('Kamsahamnida', 'wall'),
+};
+L.ftg2 = C.span('Twenty generations', 'family', 0, 3, L.see.t0);
+const T = {
+  bright: wd('one bright tower'), sits: wd('sits down beside him'), drink: wd('Drink.', 'minho'), flash: wd('under the flashlight'),
+  things: wd('his things', 'jun'), floor: wd('his floor', 'jun'), figures: wd('twenty figures'), looksUp: wd('He looks up'), seesAll: wd('sees them all'),
+  stands: wd('Jun stands'), bows: wd('bows deeply'), warm: wd('turns warm'),
+};
+const PULL1 = T.warm + 0.9, PULL0 = PULL1 - 3.4;   // the pull back out through the window
+const OPEN1 = 3.4;                                 // the flight in
+
+// ---------------------------------------------------------------- places (inside the street world)
+const CURB = 930;                       // the street line (feet)
+const JUN = { x: 940 }, MINHO = { x: 760 }, DOOR = { x: 520, y: 930 };
+const BOOK = { x: 830, y: 842 };
+const BRIGHT = { x: 1660, y: 470 };     // Do-hyun's tower across the river (far layer)
+const STAIR = { x: 330, y0: 860, dy: 58 }; // our tower's staircase windows: floor i at y0 - i*dy
+const slot = (i) => ({ x: STAIR.x + ((i % 2) ? 34 : -34), y: STAIR.y0 - i * STAIR.dy });
+
+// ---------------------------------------------------------------- static paper layers (cached)
+const PAPER = (() => { const c = mkCanvas(256, 256), g = c.getContext('2d'); grain(g, 256, 256, 500, 5, 'rgba(255,255,255,0.07)', 26); grain(g, 256, 256, 300, 6, 'rgba(0,0,0,0.05)', 16); return c; })();
+function paperFill(g, col, seed, pts, amp = 5) {
+  g.save(); g.translate(5, 6); tornPoly(g, pts, seed, amp); g.fillStyle = 'rgba(20,16,40,0.28)'; g.fill(); g.restore();
+  tornPoly(g, pts, seed, amp); g.fillStyle = col; g.fill();
+  g.save(); g.clip(); g.fillStyle = g.createPattern(PAPER, 'repeat'); g.fillRect(-2000, -2000, 6000, 6000); g.restore();
+  tornPoly(g, pts, seed, amp); g.strokeStyle = 'rgba(255,250,240,0.35)'; g.lineWidth = 2; g.stroke();
+}
+// far city across the river: stacked paper towers, one of them blazing with its own generator
+const FAR = (() => {
+  const X0 = 700, Y0 = 120, c = mkCanvas(2300, 640), g = c.getContext('2d'); g.translate(-X0, -Y0);
+  const r = rng(12);
+  for (let i = 0; i < 16; i++) {
+    const x = 760 + i * 135 + r() * 40, w = 90 + r() * 70, top = 330 + r() * 200;
+    if (Math.abs(x - BRIGHT.x) < 120) continue;
+    paperFill(g, ['#5b6488', '#4f587c', '#6a6f96'][i % 3], 50 + i, [[x, 700], [x, top], [x + w, top + 10], [x + w, 700]], 4);
+    g.fillStyle = 'rgba(20,24,50,0.5)'; for (let y = top + 20; y < 680; y += 26) for (let xx = x + 10; xx < x + w - 10; xx += 20) g.fillRect(xx, y, 8, 12);
+  }
+  // Do-hyun's tower: every window lit
+  const bx = BRIGHT.x - 90, bw = 180, top = 190;
+  paperFill(g, '#d9dcef', 99, [[bx, 700], [bx, top + 30], [bx + bw / 2, top], [bx + bw, top + 30], [bx + bw, 700]], 4);
+  for (let y = top + 50; y < 690; y += 28) for (let xx = bx + 14; xx < bx + bw - 14; xx += 24) { g.fillStyle = (Math.floor(y / 28) + Math.floor(xx / 24)) % 5 ? '#fff4c8' : '#bcd4ff'; g.fillRect(xx, y, 14, 16); }
+  // the river and the far bank
+  paperFill(g, '#2d3560', 7, [[700, 690], [3000, 690], [3000, 760], [700, 760]], 3);
+  return { c, X0, Y0 };
+})();
+// our tower: dark, its staircase a column of small windows; a doorway at the bottom
+const TOWER = (() => {
+  const X0 = 40, Y0 = -560, c = mkCanvas(720, 1520), g = c.getContext('2d'); g.translate(-X0, -Y0);
+  paperFill(g, '#3d4466', 21, [[100, 940], [100, -500], [660, -520], [660, 940]], 6);
+  paperFill(g, '#353b5c', 22, [[260, 930], [260, -480], [400, -490], [400, 930]], 5);   // the stair shaft
+  for (let i = 0; i < 22; i++) { const s = slot(i); g.fillStyle = '#1a1d36'; g.fillRect(s.x - 18, s.y - 40, 36, 40); }
+  for (let y = -460; y < 900; y += 64) for (let x = 450; x < 640; x += 46) { g.fillStyle = '#23284a'; g.fillRect(x, y, 26, 34); }
+  // doorway
+  g.fillStyle = '#12142a'; g.beginPath(); g.roundRect(DOOR.x - 60, 720, 120, 212, [40, 40, 0, 0]); g.fill();
+  g.strokeStyle = '#8d9db6'; g.lineWidth = 6; g.stroke();
+  return { c, X0, Y0 };
+})();
+// the street and the curb
+const STREET = (() => {
+  const X0 = -900, Y0 = 880, c = mkCanvas(3900, 260), g = c.getContext('2d'); g.translate(-X0, -Y0);
+  paperFill(g, '#59628a', 31, [[-900, 905], [3000, 905], [3000, 1140], [-900, 1140]], 4);
+  paperFill(g, '#8d9db6', 32, [[-900, 890], [3000, 890], [3000, 912], [-900, 912]], 3);    // the curb stone
+  g.fillStyle = 'rgba(235,240,255,0.5)'; const r = rng(4); for (let i = 0; i < 500; i++) g.fillRect(-900 + r() * 3900, 912 + r() * 200, 2 + r() * 6, 1.5);  // frost
+  return { c, X0, Y0 };
+})();
+
+// ---------------------------------------------------------------- camera (inside the street)
+const KEYS = shots([
+  { t: 0, x: 960, y: 540, z: 1 },
+  { t: OPEN1, x: 960, y: 560, z: 1.02, move: OPEN1 },
+  { t: L.street.t0 + 3.5, x: 920, y: 720, z: 1.7, move: 3.5 },
+  { t: T.bright + 0.4, x: 1500, y: 520, z: 1.5, move: 2.4 },
+  { t: L.comes.t0 + 1.0, x: 700, y: 700, z: 1.45, move: 2.2 },
+  { t: L.walked.t0 + 0.3, x: 900, y: 720, z: 2.3, move: 2 },
+  { t: L.heart.t0 + 0.4, x: 790, y: 700, z: 2.3, move: 1.4 },
+  { t: L.thermos.t0 + 0.4, x: 830, y: 760, z: 2.5, move: 1.4 },
+  { t: L.gen.t0 + 0.3, x: 1560, y: 480, z: 2.0, move: 1.3 },
+  { t: L.saw.t0 + 0.6, x: 800, y: 720, z: 2.2, move: 1.4 },
+  { t: L.book.t0 + 0.6, x: 830, y: 800, z: 2.8, move: 1.6 },
+  { t: song.t0 + 3, x: 880, y: 640, z: 1.5, move: 3.5 },
+  { t: song.t0 + 12, x: 1000, y: 600, z: 1.25, move: 6 },
+  { t: L.sideways.t0 + 1.2, x: 1100, y: 640, z: 1.6, move: 3 },
+  { t: L.boy.t0 + 1.2, x: 1640, y: 450, z: 2.6, move: 2.4 },
+  { t: L.smallest.t0 + 1.2, x: 860, y: 700, z: 2.2, move: 2.4 },
+  { t: L.turn.t0 + 1.4, x: 700, y: 560, z: 1.35, move: 2.4 },
+  { t: L.rice.t0 + 0.8, x: 560, y: 340, z: 2.0, move: 2.2 },
+  { t: L.famine.t0 + 0.8, x: 880, y: 300, z: 2.0, move: 2 },
+  { t: L.seoul.t0 + 0.8, x: 1200, y: 340, z: 2.0, move: 2 },
+  { t: L.mother.t0 + 1.0, x: 960, y: 420, z: 1.6, move: 2.4 },
+  { t: L.river.t0 + 0.6, x: 980, y: 420, z: 2.0, move: 3 },
+  { t: L.nothing.t1, x: 960, y: 460, z: 1.2, move: 3 },
+  { t: L.row1.t0 + 1, x: 960, y: 380, z: 1.0, move: 3 },
+  { t: L.curb.t0 + 0.8, x: 900, y: 740, z: 2.4, move: 2.2 },
+  { t: L.fought.t0 + 1.0, x: 880, y: 560, z: 1.3, move: 2.4 },
+  { t: L.trips.t0 + 0.4, x: 1600, y: 470, z: 2.2, move: 2.0 },
+  { t: L.never.t0 + 0.6, x: 1080, y: 640, z: 1.35, move: 2.0 },
+  { t: L.gave.t0 + 2.0, x: 1000, y: 700, z: 1.9, move: 2.0 },
+  { t: L.last.t0 + 0.6, x: 940, y: 760, z: 2.6, move: 1.8 },
+  { t: L.strength.t0 + 2.0, x: 960, y: 480, z: 1.0, move: 3.5 },
+  { t: L.look.t0 + 0.6, x: 700, y: 560, z: 1.4, move: 2.4 },
+  { t: L.carry.t0 + 0.5, x: 960, y: 520, z: 1.05, move: 3 },
+  { t: L.kam.t0 + 0.4, x: 850, y: 720, z: 2.4, move: 2 },
+  { t: L.lanterns.t0 + 2.0, x: 500, y: 520, z: 1.2, move: 3.5 },
+  { t: L.lanterns.t1, x: 470, y: 300, z: 1.25, move: 6 },
+  { t: T.looksUp - 0.4, x: 900, y: 640, z: 1.6, move: 3 },
+  { t: T.seesAll + 0.8, x: 600, y: 420, z: 0.95, move: 3 },
+  { t: L.seo.t0 + 1.4, x: 700, y: 700, z: 1.8, move: 2.2 },
+  { t: T.bows + 0.6, x: 820, y: 700, z: 2.0, move: 1.6 },
+  { t: PULL0, x: 960, y: 560, z: 1, move: PULL0 - T.bows - 0.6 },
+]);
+
+// ---------------------------------------------------------------- moments
+const CARDS = [
+  { line: L.rice, kind: 'rice', x: 520, y: 330 },
+  { line: L.famine, kind: 'famine', x: 860, y: 290 },
+  { line: L.seoul, kind: 'seoul', x: 1200, y: 330 },
+  { line: L.mother, kind: 'mother', x: 960, y: 420, big: true, settle: L.nothing.t1 + 1.5, sx: 1520, sy: 300 },
+];
+const lanternT = (i) => lerp(L.tg1.t0, L.fought.t0, i / 19);          // twenty lanterns, one at a time through the chorus
+const lanternRow = (i, t) => ({ x: 170 + i * 84 + Math.sin(t * 0.8 + i) * 6, y: 150 + Math.sin(i * 0.9) * 34 + Math.sin(t * 1.1 + i * 2) * 8 });
+const carryK = (t) => smooth(L.ftg.t0, L.see.t1, t) * (1 - smooth(L.kam.t1 + 2, song.t1, t));
+function lanternArc(i, t) { // an arc from high on the tower down to Jun's hands ("carrying me")
+  const u = i / 19;
+  return { x: lerp(STAIR.x + 40, JUN.x - 20, u) + Math.sin(Math.PI * u) * 260, y: lerp(-80, 760, u) - Math.sin(Math.PI * u) * 140 + Math.sin(t * 1.3 + i) * 6 };
+}
+function paperLantern(c, x, y, s, t, i, a = 1) {
+  if (a <= 0.01) return;
+  glow(c, x, y, s * 4, '255,180,110', 0.5 * a * (0.85 + 0.15 * noise1(t * 3 + i)));
+  c.save(); c.globalAlpha = a;
+  c.fillStyle = ['#f6c9a8', '#e8a0a8', '#f5d46e'][i % 3]; c.beginPath(); c.ellipse(x, y, s * 0.75, s, 0, 0, TAU); c.fill();
+  c.fillStyle = 'rgba(255,250,230,0.55)'; c.beginPath(); c.ellipse(x - s * 0.15, y - s * 0.1, s * 0.35, s * 0.6, 0, 0, TAU); c.fill();
+  c.fillStyle = '#7a3a2a'; c.fillRect(x - s * 0.4, y - s * 1.05, s * 0.8, s * 0.18); c.fillRect(x - s * 0.4, y + s * 0.88, s * 0.8, s * 0.18);
+  c.strokeStyle = 'rgba(122,58,42,0.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y + s * 1.06); c.lineTo(x, y + s * 1.5); c.stroke();
+  c.restore();
+}
+// an ancestor card: a minhwa vignette on torn hanji
+function card(c, k, t, a, cx, cy, s) {
+  if (a <= 0.01) return;
+  const w = 260 * s, h = 180 * s;
+  c.save(); c.globalAlpha = a; c.translate(cx, cy); c.rotate(Math.sin(t * 0.6 + cx) * 0.03);
+  paperFill(c, '#f4ecd8', 80 + cx, [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], 5 * s);
+  c.beginPath(); c.rect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12); c.clip();
+  c.scale(s, s);
+  if (k === 'rice') {               // rice planted on a hill made of stone: green terraces, a figure bending
+    c.fillStyle = '#9a96a6'; c.beginPath(); c.moveTo(-130, 90); c.lineTo(0, -60); c.lineTo(130, 90); c.fill();
+    for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#8fc59a' : '#a9cdb9'; c.fillRect(-110 + i * 18, 70 - i * 30, 220 - i * 36, 12); }
+    const b = Math.sin(t * 2) * 0.2; ancestor(c, 20, 40, 0.5, '#e8a0a8', b, 'bend');
+    for (let i = 0; i < 5; i++) { c.strokeStyle = '#3f7a4a'; c.lineWidth = 2; c.beginPath(); c.moveTo(-60 + i * 14, 70); c.lineTo(-62 + i * 14, 60 - (t * 2 + i) % 4); c.stroke(); }
+  } else if (k === 'famine') {      // through the famine, still singing at home: a small house, notes rising
+    c.fillStyle = '#c3b6dc'; c.fillRect(-60, 0, 120, 80); c.fillStyle = '#8d9db6'; c.beginPath(); c.moveTo(-80, 4); c.lineTo(0, -50); c.lineTo(80, 4); c.fill();
+    c.fillStyle = '#f5d46e'; c.fillRect(-14, 30, 28, 30);
+    ancestor(c, 0, 62, 0.42, '#a9c1de', 0, 'sing');
+    for (let i = 0; i < 4; i++) { const p = (t * 0.5 + i / 4) % 1; c.fillStyle = `rgba(58,48,43,${1 - p})`; const nx = 30 + p * 60, ny = -10 - p * 70;
+      c.beginPath(); c.ellipse(nx, ny, 6, 4.5, -0.4, 0, TAU); c.fill(); c.fillRect(nx + 4, ny - 20, 2, 20); }
+  } else if (k === 'seoul') {       // walking to Seoul with one pair of shoes
+    c.fillStyle = '#c3b6dc'; for (let i = 0; i < 6; i++) c.fillRect(40 + i * 16, -30 - (i % 3) * 14, 12, 90 + (i % 3) * 14);
+    c.strokeStyle = '#b07a3a'; c.lineWidth = 6; c.beginPath(); c.moveTo(-130, 70); c.quadraticCurveTo(0, 40, 130, 60); c.stroke();
+    const wx = -90 + ((t * 18) % 120); ancestor(c, wx, 60, 0.45, '#f6c9a8', 0, 'walk', t);
+    c.fillStyle = '#e57f6e'; c.fillRect(wx - 9, 58, 8, 4); c.fillRect(wx + 2, 58, 8, 4);
+    glow(c, wx, 60, 22, '255,120,100', 0.5);
+  } else {                          // my mother, carrying me on her back across a frozen river in the winter of '51
+    c.fillStyle = '#4b5878'; c.fillRect(-140, -100, 280, 200);
+    c.fillStyle = '#dfe8f4'; c.beginPath(); c.moveTo(-140, 40); c.lineTo(140, 20); c.lineTo(140, 100); c.lineTo(-140, 100); c.fill();
+    c.strokeStyle = 'rgba(120,140,180,0.8)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-60, 50); c.lineTo(-30, 70); c.lineTo(-40, 90); c.moveTo(40, 40); c.lineTo(60, 66); c.stroke();
+    const wx = -110 + ((t - CARDS[3].line.t0) * 7) % 220;
+    ancestor(c, wx, 50, 0.55, '#c3b6dc', 0.1, 'walk', t);
+    c.fillStyle = '#e8a0a8'; c.beginPath(); c.ellipse(wx - 12, 4, 11, 14, 0, 0, TAU); c.fill(); c.fillStyle = '#f2cfb3'; c.beginPath(); c.arc(wx - 13, -12, 7, 0, TAU); c.fill();
+    const r = rng(3); for (let i = 0; i < 40; i++) { const x = -140 + r() * 280, y = ((r() * 200 + t * (20 + r() * 20)) % 200) - 100; c.fillStyle = 'rgba(255,255,255,0.85)'; c.beginPath(); c.arc(x + Math.sin(t + i) * 4, y, 1.4 + r(), 0, TAU); c.fill(); }
+  }
+  c.restore();
+}
+// a paper-cut ancestor silhouette (simple: head, robe, arms); pose 'walk' | 'bend' | 'sing' | 'stand'
+function ancestor(c, x, y, s, col, lean = 0, pose = 'stand', t = 0) {
+  c.save(); c.translate(x, y); c.scale(s, s); c.rotate(lean);
+  const st = pose === 'walk' ? Math.sin(t * 6) * 10 : 0;
+  c.fillStyle = col; c.beginPath(); c.moveTo(-18, 0); c.lineTo(-12 - st * 0.3, -70); c.lineTo(12, -70); c.lineTo(18 + st * 0.3, 0); c.closePath(); c.fill();
+  c.fillStyle = '#3a302b'; c.fillRect(-10 + st * 0.4, -4, 8, 6); c.fillRect(3 - st * 0.4, -4, 8, 6);
+  c.fillStyle = '#f2cfb3'; c.beginPath(); c.arc(0, pose === 'bend' ? -72 : -84, 13, 0, TAU); c.fill();
+  c.fillStyle = '#3a302b'; c.beginPath(); c.arc(0, pose === 'bend' ? -76 : -88, 13, Math.PI, 0); c.fill();
+  if (pose === 'sing') { c.beginPath(); c.arc(4, -80, 3, 0, TAU); c.fill(); }
+  c.restore();
+}
+// Do-hyun's things counted in cold blue: a plane, boxes, his high floor
+function counting(c, t) {
+  const a = win(t, L.counting.t0 - 0.2, L.never.t0 + 0.6, 0.5, 0.8);
+  const a2 = win(t, L.boy.t0, L.smallest.t0 + 0.6, 0.6, 0.8);
+  if (a2 > 0.01) { // the boy across the river at his lit window, his screens glowing
+    c.save(); c.globalAlpha = a2; c.fillStyle = '#bcd4ff'; c.fillRect(BRIGHT.x - 40, BRIGHT.y - 66, 80, 62); c.restore();
+    c.save(); c.globalAlpha = a2; person(c, 'dohyun', { x: BRIGHT.x, y: BRIGHT.y, scale: 0.22, t, pose: 'wave', facing: -1 }); c.restore();
+    glow(c, BRIGHT.x + 26, BRIGHT.y - 40, 40, '120,170,255', 0.6 * a2);
+  }
+  if (a <= 0.01) return;
+  const items = [{ k: 'plane', t: wd('trips', 'jun') }, { k: 'box', t: T.things }, { k: 'box2', t: T.things + 0.3 }, { k: 'floor', t: T.floor }];
+  items.forEach((it, i) => {
+    const u = ramp(t, it.t - 0.2, 0.6) * a;
+    if (u <= 0.01) return;
+    const x = BRIGHT.x - 160 + i * 90, y = BRIGHT.y - 150 - Math.sin(t * 1.5 + i) * 10;
+    c.save(); c.globalAlpha = u; c.strokeStyle = '#8fd0ff'; c.fillStyle = 'rgba(80,140,255,0.35)'; c.lineWidth = 3;
+    if (it.k === 'plane') { c.beginPath(); c.moveTo(x - 30, y); c.lineTo(x + 30, y); c.moveTo(x, y - 4); c.lineTo(x - 10, y - 26); c.moveTo(x, y + 4); c.lineTo(x - 10, y + 26); c.moveTo(x - 26, y); c.lineTo(x - 34, y - 12); c.stroke(); }
+    else if (it.k === 'floor') { glow(c, BRIGHT.x, 220, 120, '120,170,255', 0.7 * u); c.strokeRect(BRIGHT.x - 80, 200, 160, 30); }
+    else { c.fillRect(x - 20, y - 18, 40, 36); c.strokeRect(x - 20, y - 18, 40, 36); c.beginPath(); c.moveTo(x - 20, y - 4); c.lineTo(x + 20, y - 4); c.stroke(); }
+    c.restore();
+    glow(c, x, y, 40, '120,170,255', 0.3 * u);
+  });
+}
+
+// ---------------------------------------------------------------- the frame inside the window
+function snow(c, t, cam) {
+  const r = rng(77);
+  c.save(); c.fillStyle = 'rgba(245,248,255,0.8)';
+  for (let i = 0; i < 160; i++) {
+    const sx = r() * 2600 - 300, sp = 20 + r() * 30, ph = r() * 1400;
+    const y = ((ph + t * sp) % 1400) - 500, x = sx + Math.sin(t * 0.6 + i) * 20;
+    c.beginPath(); c.arc(x, y, 1.2 + r() * 2, 0, TAU); c.fill();
+  }
+  c.restore();
+}
+function sky(c, cam, t, dawn) {
+  const g = c.createLinearGradient(0, -900, 0, 900);
+  g.addColorStop(0, '#1d2148'); g.addColorStop(0.6, '#3d4370'); g.addColorStop(1, lerpCol(dawn));
+  c.fillStyle = g; c.fillRect(-1400, -1400, 4800, 2600);
+  const r = rng(5);
+  for (let i = 0; i < 140; i++) { const x = r() * 3000 - 500, y = r() * 1200 - 700, tw = 0.5 + 0.5 * Math.sin(t * (0.7 + r() * 2) + i);
+    c.fillStyle = `rgba(255,248,230,${(0.25 + 0.5 * tw) * (1 - dawn * 0.6)})`; c.beginPath(); c.arc(x, y, 1 + r() * 1.4, 0, TAU); c.fill(); }
+  // a hanji moon
+  c.fillStyle = '#f4ecd8'; c.beginPath(); c.arc(1320, -40, 60, 0, TAU); c.fill(); glow(c, 1320, -40, 200, '250,240,210', 0.25);
+}
+const lerpCol = (k) => `rgb(${Math.round(lerp(75, 246, k * 0.7))},${Math.round(lerp(88, 201, k * 0.6))},${Math.round(lerp(120, 168, k * 0.6))})`;
+
+function gigiOpts(t) {
+  const in0 = L.never.t0 - 3.5, in1 = L.never.t0 + 1.2;
+  const near = smooth(L.gigi.t0, T.looksUp, t);               // the narration: she comes down the street, closer
+  const inK = smooth(in0, in1, t);
+  const back = smooth(L.kam.t1, song.t1, t) * (1 - near);   // steps back up the street after the song, comes down again
+  const x = lerp(2400, 1520, inK) + back * 260;
+  let neck = 0.1 + 0.08 * Math.sin(t * 0.4);
+  neck = lerp(neck, 0.95, win(t, L.gave.t0 - 0.5, L.got.t0, 1.4, 1.6));       // lowers her neck to Jun
+  neck = lerp(neck, 0.0, win(t, L.carry.t0 - 1, L.kam.t0, 1.4, 1.4));          // head high for "carrying me"
+  neck = lerp(neck, 0.95, win(t, L.gigi.t0 + 1.5, L.seo.t0 + 0.5, 2, 2));      // and again, as the narration says
+  const moving = (inK > 0 && inK < 1) || (near > 0 && near < 1);
+  return { vis: t > in0, o: { x, y: 1000 - (moving ? Math.abs(Math.sin(t * 2.2)) * 7 : 0), scale: 0.74, t, neck, sing: stage.amp('gigi', t), lookX: -0.8, facing: -1 } };
+}
+
+function inside(c, t) {
+  const cam = camAt(KEYS, t, ramp(t, OPEN1, 2) * (1 - ramp(t, PULL0 - 2, 2)));
+  const dawn = ramp(t, L.carry.t0, 20) * 0.5 + ramp(t, L.seo.t0, 8) * 0.3;
+  withCam(c, cam, () => {
+    sky(c, cam, t, dawn);
+    // far layer drifts with a little extra parallax
+    c.save(); c.translate((cam.x - 960) * 0.25, (cam.y - 540) * 0.12);
+    c.drawImage(FAR.c, FAR.X0, FAR.Y0);
+    // the generator's glow and hum
+    glow(c, BRIGHT.x, 450, 360, '255,240,190', 0.25 + 0.05 * Math.sin(t * 7));
+    // reflections in the river
+    for (let i = 0; i < 14; i++) { c.fillStyle = `rgba(255,240,190,${0.25 + 0.2 * Math.sin(t * 2 + i)})`; c.fillRect(BRIGHT.x - 70 + hash(i) * 140 + Math.sin(t + i) * 8, 712 + i * 3, 20 + hash(i + 2) * 30, 2); }
+    counting(c, t);
+    c.restore();
+    // our tower, its staircase, the doorway
+    c.drawImage(TOWER.c, TOWER.X0, TOWER.Y0);
+    // twenty figures with lights climbing the staircase, one at a time, floor by floor
+    const climb0 = L.lanterns.t0 + 0.6, climb1 = T.figures + 3.5;
+    for (let i = 0; i < 20; i++) {
+      const ti = lerp(climb0, climb1, i / 19);
+      const a = ramp(t, ti, 0.6);
+      if (a <= 0.01) continue;
+      const s = slot(i + 1), rise = (1 - ramp(t, ti, 1.2)) * 30;
+      glow(c, s.x, s.y - 20 + rise, 50, '255,200,120', 0.7 * a);
+      c.save(); c.beginPath(); c.rect(s.x - 18, s.y - 40, 36, 40); c.clip();
+      ancestor(c, s.x, s.y + rise, 0.4, ['#e8a0a8', '#a9cdb9', '#c3b6dc', '#f5d46e', '#a9c1de'][i % 5], 0, 'stand');
+      c.restore();
+      c.fillStyle = `rgba(255,230,160,${a})`; c.beginPath(); c.arc(s.x + 8, s.y - 22 + rise, 4, 0, TAU); c.fill();
+    }
+    // Seo-yeon in the doorway in her coat
+    const seo = ramp(t, L.seo.t0 + 0.2, 1.2);
+    if (seo > 0.01) { glow(c, DOOR.x, 840, 120, '255,210,150', 0.3 * seo); c.save(); c.globalAlpha = seo; person(c, 'seoyeon', { x: DOOR.x, y: DOOR.y, scale: 0.9, t, pose: t > T.bows ? 'happy' : 'stand', facing: 1 }); c.restore(); }
+    // the street
+    c.drawImage(STREET.c, STREET.X0, STREET.Y0);
+    // Gigi comes down the street
+    const g = gigiOpts(t);
+    if (g.vis) drawGigi(c, g.o);
+    // the ancestors' cards rising from the jokbo
+    for (const cd of CARDS) {
+      const l = cd.line; if (!l) continue;
+      const k = smooth(l.t0 - 0.3, l.t0 + 1.6, t), fade = 1 - ramp(t, L.ftg.t0 - 1, 2);
+      if (k <= 0 || fade <= 0) continue;
+      let x = lerp(BOOK.x, cd.x, k), y = lerp(BOOK.y - 20, cd.y, k), s = lerp(0.2, cd.big ? 1.7 : 1.0, k);
+      if (cd.settle) { const st = smooth(cd.settle, cd.settle + 2.5, t); x = lerp(x, cd.sx, st); y = lerp(y, cd.sy, st); s = lerp(s, 1.0, st); }
+      card(c, cd.kind, t, Math.min(1, k * 2) * fade, x, y, s);
+    }
+    // the twenty lanterns: rise one by one, flare, then arc down to carry Jun
+    const flare = win(t, L.strength.t0, L.strength.t1 + 0.8, 0.4, 1.2);
+    for (let i = 0; i < 20; i++) {
+      const ti = lanternT(i), up = smooth(ti - 0.2, ti + 1.6, t);
+      const fadeOut = 1 - ramp(t, song.t1 - 2, 3);
+      if (up <= 0 || fadeOut <= 0) continue;
+      const row = lanternRow(i, t), arc = lanternArc(i, t), ck = carryK(t);
+      let x = lerp(BOOK.x, row.x, up), y = lerp(BOOK.y - 10, row.y, up) + Math.sin(Math.PI * up) * 40;
+      x = lerp(x, arc.x, ck); y = lerp(y, arc.y, ck);
+      paperLantern(c, x, y, 14 + flare * 6, t, i, fadeOut);
+      if (flare > 0.01) glow(c, x, y, 120, '255,210,140', flare * 0.4 * fadeOut);
+    }
+    // Jun's own light ("and the last one is me")
+    const mine = win(t, L.last.t0, song.t1, 0.6, 2);
+    // the jokbo, the thermos, the flashlight
+    const bookOpen = smooth(L.book.t0, L.book.t0 + 1.5, t), bookA = 1 - ramp(t, L.seo.t0, 2);
+    if (bookA > 0.01 && t > L.comes.t0) {
+      c.save(); c.globalAlpha = bookA; c.translate(BOOK.x, BOOK.y);
+      c.fillStyle = '#6f3a3a'; c.fillRect(-46, -6, 92, 10);
+      for (const sd of [-1, 1]) { c.save(); c.scale(sd, 1); c.transform(1, 0, 0, lerp(0.15, 1, bookOpen), 0, 0);
+        c.fillStyle = '#f4ecd8'; c.beginPath(); c.moveTo(0, 0); c.lineTo(44, -4); c.lineTo(44, -56); c.lineTo(0, -52); c.fill();
+        c.fillStyle = 'rgba(40,30,30,0.85)'; for (let col = 0; col < 5; col++) for (let rw = 0; rw < 4; rw++) c.fillRect(6 + col * 8, -48 + rw * 11, 3, 8);
+        c.fillStyle = '#c0392b'; c.fillRect(36, -50, 5, 5); c.restore(); }
+      c.restore();
+      const fl = ramp(t, T.flash - 0.3, 0.6) * bookA;
+      if (fl > 0.01) { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,245,210,${0.28 * fl})`; c.beginPath(); c.moveTo(MINHO.x + 30, 760); c.lineTo(BOOK.x - 60, BOOK.y - 30); c.lineTo(BOOK.x + 50, BOOK.y - 40); c.closePath(); c.fill(); c.restore();
+        glow(c, BOOK.x, BOOK.y - 30, 90, '255,245,210', 0.45 * fl); }
+    }
+    // thermos and steam, the cup of barley tea passed to Jun
+    const th = ramp(t, L.comes.t0 + 4, 1) * (1 - ramp(t, L.seo.t0, 2));
+    if (th > 0.01) {
+      c.save(); c.globalAlpha = th; c.fillStyle = '#a9cdb9'; c.fillRect(MINHO.x - 70, 870, 26, 56); c.fillStyle = '#6f9a83'; c.fillRect(MINHO.x - 72, 864, 30, 10); c.restore();
+      const open = ramp(t, L.thermos.t0, 0.8);
+      for (let k = 0; k < 4; k++) { const p = (t * 0.5 + k / 4) % 1; c.fillStyle = `rgba(250,250,255,${0.3 * (1 - p) * open * th})`; c.beginPath(); c.arc(MINHO.x - 57 + Math.sin(t * 2 + k) * 8, 860 - p * 90, 6 + p * 16, 0, TAU); c.fill(); }
+      const cup = smooth(T.drink - 0.6, T.drink + 0.6, t);
+      if (L.tea.t0 < t) { const cx = lerp(MINHO.x + 40, JUN.x + 30, cup), cy = lerp(830, 808, cup);
+        c.save(); c.globalAlpha = th; c.fillStyle = '#f4ecd8'; c.fillRect(cx - 9, cy - 14, 18, 16); c.restore();
+        for (let k = 0; k < 3; k++) { const p = (t * 0.6 + k / 3) % 1; c.fillStyle = `rgba(250,250,255,${0.3 * (1 - p) * th})`; c.beginPath(); c.arc(cx + Math.sin(t * 3 + k) * 4, cy - 18 - p * 50, 4 + p * 10, 0, TAU); c.fill(); } }
+    }
+    // their seats: a stone block for Jun, an upturned crate for Harabeoji (paper cut-outs)
+    if (t > L.comes.t0 || true) { c.save(); c.fillStyle = '#8d9db6'; tornPoly(c, [[JUN.x - 70, CURB - 58], [JUN.x + 20, CURB - 58], [JUN.x + 20, CURB], [JUN.x - 70, CURB]], 61, 3); c.fill();
+      c.fillStyle = '#b07a3a'; tornPoly(c, [[MINHO.x - 80, CURB - 98], [MINHO.x + 20, CURB - 98], [MINHO.x + 20, CURB], [MINHO.x - 80, CURB]], 62, 3); c.fill();
+      c.strokeStyle = 'rgba(60,40,20,0.6)'; c.lineWidth = 3; c.beginPath(); c.moveTo(MINHO.x - 80, CURB - 50); c.lineTo(MINHO.x + 20, CURB - 50); c.stroke(); c.restore(); }
+    // Harabeoji and Jun
+    const out = smooth(L.comes.t0, T.sits - 0.4, t);
+    const mx = lerp(DOOR.x, MINHO.x, out), walking = out > 0 && out < 1;
+    const turned = t >= L.turn.t0 + 1.2 && t < L.counting.t0 || t >= L.never.t0 + 0.4;
+    const standUp = smooth(T.stands - 0.4, T.stands + 1.0, t);
+    const bow = win(t, T.bows - 0.2, PULL0 + 2.5, 0.8, 1.2);
+    const bowFirst = win(t, L.kam.t0 - 0.3, L.kam.t1 + 2.2, 0.6, 1);
+    if (t > L.comes.t0) {
+      const mt = talkOf(stage, 'minho', t, FAMG);
+      let mpose = walking ? 'walk' : 'sit';
+      if (!walking && t >= L.mother.t0 && t < L.nothing.t1) mpose = { from: 'sit', to: 'sad', k: 0.35 };
+      if (bow > 0.01) mpose = { from: 'sit', to: 'happy', k: bow * 0.6 };
+      person(c, 'minho', { x: mx, y: CURB, scale: 1.02, t, talk: mt, pose: mpose, facing: walking ? 1 : 1 });
+      if (walking || t < L.walked.t0) for (let k = 0; k < 3; k++) { const p = (t * 1.4 + k / 3) % 1; c.fillStyle = `rgba(240,244,255,${0.35 * (1 - p)})`; c.beginPath(); c.arc(mx + 40 + p * 40, CURB - 360 - p * 20, 8 + p * 18, 0, TAU); c.fill(); }
+    }
+    const jt = talkOf(stage, 'jun', t, FAMG);
+    let jpose = t >= T.looksUp - 0.5 && t < L.seo.t0 ? { from: 'sit', to: 'lookUp', k: 0.7 } : 'sit';
+    if (t >= L.never.t0 && t < L.got.t1) jpose = { from: 'sit', to: 'lookUp', k: 0.8 };
+    if (bowFirst > 0.01) jpose = { from: 'sit', to: 'bow', k: bowFirst * 0.7 };
+    if (standUp > 0) jpose = { from: 'sit', to: bow > 0.01 ? 'bow' : 'stand', k: Math.max(standUp, bow) };
+    person(c, 'jun', { x: JUN.x, y: CURB, scale: 1.02, t, talk: jt, pose: jpose, facing: turned || standUp > 0.5 ? -1 : 1 });
+    // his own light in his hands
+    if (mine > 0.01) { const fade = 1 - carryK(t) * 0.0; paperLantern(c, JUN.x + (turned ? -40 : 40), 790 - Math.sin(t * 1.2) * 4, 16, t, 21, mine * fade); }
+    snow(c, t, cam);
+  });
+  // a cold blue wash on the moments when Jun looks sideways
+  const cold = win(t, L.sideways.t0, L.turn.t0 + 1, 1, 1.5) * 0.12;
+  if (cold > 0.005) { c.fillStyle = `rgba(80,110,200,${cold})`; c.fillRect(0, 0, W, H); }
+}
+
+const render = (t) => {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const k = Math.min(smooth(0.3, OPEN1, t), 1 - smooth(PULL0, PULL1, t));
+  const warmK = t >= T.warm ? 1 : 0;
+  windowShot(ctx, 'korea', k, (c) => inside(c, t), {
+    t, warm: { brazil: 1, japan: 1, oman: 1, france: 1, israel: 1, korea: warmK, peru: 0, us: 0 },
+    dark: { korea: 1 - warmK, peru: 1, us: 1 }, glow: 0.04 + 0.04 * warmK, billboard: 0.05,
+  });
+};
+stage.onFrame(render);
+// ?bench=T: time 30 renders around T and log the average (a smoothness probe for laptops)
+{ const bt = parseFloat(new URLSearchParams(location.search).get('bench'));
+  if (!isNaN(bt)) { render(bt); const a = performance.now(); for (let i = 0; i < 30; i++) render(bt + i / 30); console.log('BENCH', document.title, bt, ((performance.now() - a) / 30).toFixed(2) + ' ms/frame'); } }
+</script>
+</body>
+</html>
