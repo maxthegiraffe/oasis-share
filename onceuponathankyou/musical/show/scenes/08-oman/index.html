@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene 8. Oman: every drop</title>
+</head>
+<body>
+<script type="module">
+// Scene 8, "Every Drop". In through the Omani window (power out) to Misfat al Abriyeen near midnight, drawn as
+// Islamic geometric art: indigo night, eight-point stars, sand-stone terraces, the falaj in silver. Jaddi Salim
+// leads Hamad, Mariam and the goat down to the channel; the star over the notch in the ridge measures their turn.
+// Every moment is tied to the line that names it (found by its text). Out through the window, which turns warm.
+import { createStage } from '../../shared/stage.js';
+import { drawGigi, gigiHeadPos } from '../../shared/gigi.js';
+import { nightShot, starfield, milkyWay, cueKit, camAt, shotsToKeys, applyCam, poseTrack, drawPosed,
+  W, H, TAU, clamp, lerp, smooth, easeIO, ramp, win, hash, noise1, mkCanvas } from '../../shared/kit-s3b.js';
+import * as OM from '../../shared/people/oman.js';
+
+const stage = await createStage({ scene: 8, canvas: true });
+const { ctx } = stage;
+const D = stage.duration, K = cueKit(stage), SONG = stage.cues.song || { t0: 125, t1: 296 };
+function glow(c, x, y, r, col, a = 1) {
+  if (a <= 0.004 || r <= 0) return;
+  const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${col},${clamp(a)})`); g.addColorStop(1, `rgba(${col},0)`);
+  c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+}
+function addGlow(c, x, y, r, col, a) { c.save(); c.globalCompositeOperation = 'lighter'; glow(c, x, y, r, col, a); c.restore(); }
+function star8(c, x, y, R, rot = 0) { c.beginPath(); for (let i = 0; i < 16; i++) { const a = rot + i * Math.PI / 8, r = i % 2 ? R * 0.72 : R; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); }
+
+// ---------------------------------------------------------------- cue moments (by text)
+const F = (re, who, fb) => K.find(re, who) || fb;
+const T = (line, word, fb) => (line ? K.wordT(line, word) : fb);
+const L = {
+  title: F('Scene eight', null, { t0: 0.4, t1: 3.2 }),
+  village: F('Misfat', null, { t0: 3.8, t1: 15.6 }),
+  worst: F('worst holiday', 'hamad', { t0: 16.2, t1: 25.1 }),
+  cold: F("it's cold", 'mariam', { t0: 25.6, t1: 27 }),
+  inOman: F('In Oman', 'hamad', { t0: 27.5, t1: 29.9 }),
+  stands: F('takes a lantern', null, { t0: 30.5, t1: 32.2 }),
+  come: F('Bring the goat', 'salim', { t0: 32.8, t1: 36.3 }),
+  where: F('Where?', 'hamad', { t0: 36.7, t1: 37.4 }),
+  turn: F('Our turn is coming', 'salim', { t0: 37.8, t1: 39.4 }),
+  leads: F('leads them down', null, { t0: 40, t1: 50.8 }),
+  cut: F("grandfather's grandfather", 'salim', { t0: 51.4, t1: 70.5 }),
+  points: F('points to a bright star', null, { t0: 71.1, t1: 74.4 }),
+  byStars: F('by the stars', 'salim', { t0: 75, t1: 92.4 }),
+  dead: F('phones are dead', 'mariam', { t0: 92.8, t1: 94.7 }),
+  notDead: F('stars are not', 'salim', { t0: 95.2, t1: 97.6 }),
+  alham: F("'ala kulli hal", 'salim', { t0: 97.8, t1: 119 }),
+  doesnt: F("when it doesn't", 'hamad', { t0: 119.5, t1: 120.7 }),
+  read: F('learn to read the stars', 'salim', { t0: 121.1, t1: 123.8 }),
+  hands: F('nothing but hands', 'salim', { t0: 146.1, t1: 149.6 }),
+  road: F('Cut this road', 'salim', { t0: 150.7, t1: 154.1 }),
+  down: F('comes down the mountain to each', 'salim', { t0: 155.8, t1: 159.6 }),
+  notOne: F('Not to one', 'salim', { t0: 160.2, t1: 163.1 }),
+  rich: F('rich man', 'salim', { t0: 165.2, t1: 169.7 }),
+  loud: F('loudest', 'salim', { t0: 169.8, t1: 172.7 }),
+  byTurns: F('By turns', 'salim', { t0: 174.3, t1: 178.9 }),
+  rest: F('come to the rest', 'salim', { t0: 179, t1: 182.4 }),
+  drop1: F('Every drop, every drop', 'salim', { t0: 184.1, t1: 185.7 }),
+  toYou1: F('mountain to you', 'salim', { t0: 186.3, t1: 189.2 }),
+  waiting: F('waiting there too', 'salim', { t0: 195.8, t1: 198.7 }),
+  early1: F("When it's early", 'salim', { t0: 202.8, t1: 205.1 }),
+  late1: F("When it's late", 'salim', { t0: 205.2, t1: 207.4 }),
+  yourTurn: F('Your turn will come', 'salim', { t0: 207.6, t1: 209.8 }),
+  shukran1: F('say shukran', 'salim', { t0: 209.9, t1: 212.9 }),
+  signal: F('No signal up here', 'hamad', { t0: 216.9, t1: 221.2 }),
+  noLights: F('No lights in the house', 'mariam', { t0: 221.6, t1: 225.7 }),
+  heater: F('No heater', 'hamad', { t0: 226.3, t1: 230.7 }),
+  goatBath: F('goat in the bathroom', 'mariam', { t0: 231.1, t1: 235.1 }),
+  counted: F('I counted', 'hamad', { t0: 235.3, t1: 238.7 }),
+  coins: F('coins in a hand', 'hamad', { t0: 240.2, t1: 243.7 }),
+  haveCame: F('things that we have', 'mariam', { t0: 245.2, t1: 249.8 }),
+  bowl: F('filled up the bowl', 'mariam', { t0: 251.1, t1: 252.5 }),
+  fam1: F('Every drop, every drop', 'family', { t0: 256.9, t1: 258.6 }),
+  famEarly: F("When it's early", 'family', { t0: 266.3, t1: 268.6 }),
+  famLate: F("When it's late", 'family', { t0: 268.7, t1: 271 }),
+  everyState: F('In every state', 'family', { t0: 271.7, t1: 276 }),
+  famShukran: F('Shukran, shukran', 'family', { t0: 276.3, t1: 281.2 }),
+  clears: F('star clears the notch', null, { t0: 297.3, t1: 305.6 }),
+  gigi: F('Gigi lowers her neck', null, { t0: 306.2, t1: 309.9 }),
+  above: F('whole mountain from above', null, { t0: 310.5, t1: 320.5 }),
+  warm: F('Omani window turns warm', null, { t0: 321.1, t1: 323 }),
+  wall: F('Shukran', 'wall', { t0: 323.6, t1: 324.3 }),
+};
+const drop2 = K.find('Every drop, every drop', 'salim', L.drop1.t0 + 0.5) || { t0: 193.4, t1: 195.2 };
+const tNoSignal = T(L.worst, 'No signal', 18.5), tHotWater = T(L.worst, 'No hot water', 20.5), tNoLights = T(L.worst, 'Now no lights', 23);
+const tSpring = T(L.cut, 'spring up there', 57), tTurns = T(L.cut, 'in turns', 62), tSun = T(L.cut, 'by the sun', 66), tByNight = T(L.cut, 'By night', 69);
+const tClearsRock = T(L.byStars, 'When that one', 77), tTaught = T(L.byStars, 'grandfather taught', 81), tForty = T(L.byStars, 'forty years', 86), tClock = T(L.byStars, 'Every clock', 89);
+const tWaterComes = T(L.alham, 'When the water comes', 103), tLate = T(L.alham, 'when it is late', 106), tLightsOn = T(L.alham, 'When the lights are on', 109), tNot = T(L.alham, 'when they are not', 112), tAlways = T(L.alham, 'the turn always', 115);
+const tGate = T(L.clears, 'lifts the small wooden gate', 300.5), tPour = T(L.clears, 'water pours', 302.5);
+const tHearWater = T(L.signal, 'But I can hear', 219), tLookSky = T(L.noLights, 'But look', 223.6), tBlanket = T(L.heater, "Jaddi's old blanket", 228.5);
+const tOutA = L.warm.t0 - 3.6, tOutB = L.warm.t0 - 0.05, tWarm = T(L.warm, 'turns warm', L.warm.t0 + 1);
+
+// ---------------------------------------------------------------- the land: terraces stepping down left to right
+const S = 0.95;                                  // people scale
+function ground(x) {
+  if (x < 1050) return 600;
+  if (x < 1200) return lerp(600, 760, (x - 1050) / 150);
+  if (x < 2330) return 760;
+  if (x < 2470) return lerp(760, 920, (x - 2330) / 140);
+  return 920;
+}
+const DOOR = { x: 600, y: 600 };
+const NOTCH = { x: 2700, y: -40 }, ROCK = { x: 2770, y: -96 };
+// the star's path: low by the notch when Jaddi points at it, clear of the rock when the narration says so
+const tPoint = L.points.t0, tClear = L.clears.t0 + 0.6;
+function starPos(t) {
+  const u = clamp((t - tPoint + 6) / (tClear - tPoint + 6));
+  return { x: lerp(2560, 2800, u), y: lerp(10, -150, Math.pow(u, 1.15)) };
+}
+// the falaj: the spring high on the mountain, behind the house, along the second terrace, the gate, the field
+const FALAJ = [[180, -120], [380, 40], [620, 200], [930, 400], [1090, 610], [1200, 712], [2300, 712]];
+const BELOW = [[2300, 712], [3700, 712]];                // on downstream to the next families
+const INTO = [[2300, 712], [2330, 800], [2380, 890], [2500, 900]]; // through the gate into their field
+const GATE = { x: 2302, y: 712 };
+function polyLen(P) { let s = 0; for (let i = 1; i < P.length; i++) s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return s; }
+function along(P, u) { let tot = polyLen(P) * clamp(u); for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (tot <= l) { const k = tot / l; return [lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)]; } tot -= l; } return P[P.length - 1]; }
+function pathTo(c, P, u = 1) { c.beginPath(); c.moveTo(P[0][0], P[0][1]); const tot = polyLen(P) * u; let s = 0; for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (s + l >= tot) { const k = (tot - s) / l; c.lineTo(lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k)); return; } c.lineTo(P[i][0], P[i][1]); s += l; } }
+
+// ---------------------------------------------------------------- static layers (cached once)
+const OFF = {};
+function once(k, w, h, fn) { if (!OFF[k]) { const c = mkCanvas(w, h); fn(c.getContext('2d')); OFF[k] = c; } return OFF[k]; }
+// the eight-point star tessellation, a faint lattice over the sky (screen space)
+function lattice() {
+  return once('lat', W, H, (c) => {
+    c.strokeStyle = 'rgba(170,185,255,1)'; c.lineWidth = 1.2;
+    const s = 120;
+    for (let y = -s; y < H + s; y += s) for (let x = -s; x < W + s; x += s) {
+      star8(c, x, y, s * 0.42, Math.PI / 8); c.stroke();
+      c.beginPath(); c.moveTo(x + s * 0.42, y); c.lineTo(x + s * 0.58, y); c.moveTo(x, y + s * 0.42); c.lineTo(x, y + s * 0.58); c.stroke();
+      c.beginPath(); c.rect(x + s / 2 - s * 0.12, y + s / 2 - s * 0.12, s * 0.24, s * 0.24); c.stroke();
+    }
+  });
+}
+// the ridge (with its notch) and far mountains, world coordinates x -400..4200, y -400..700, half resolution
+function ridge() {
+  return once('ridge', 2300, 550, (c) => {
+    c.scale(0.5, 0.5); c.translate(400, 400);
+    c.fillStyle = '#141a44';
+    c.beginPath(); c.moveTo(-400, 700);
+    for (let x = -400; x <= 4200; x += 40) { let y = 120 + Math.sin(x * 0.004) * 70 + Math.sin(x * 0.013) * 25; c.lineTo(x, y); }
+    c.lineTo(4200, 700); c.fill();
+    c.fillStyle = '#0c1033';
+    c.beginPath(); c.moveTo(-400, 700); c.lineTo(-400, 160);
+    const pts = [[600, 60], [1400, -20], [2200, -10], [2560, -60], [2650, -70], [NOTCH.x, NOTCH.y], [ROCK.x, ROCK.y], [2830, -60], [3300, 0], [4200, 120]];
+    for (const [x, y] of pts) c.lineTo(x, y);
+    c.lineTo(4200, 700); c.fill();
+    // moonlit edges in silver
+    c.strokeStyle = 'rgba(170,185,230,0.45)'; c.lineWidth = 3; c.beginPath(); c.moveTo(-400, 160); for (const [x, y] of pts) c.lineTo(x, y); c.stroke();
+  });
+}
+// the village and terraces, world x 0..3800, y 100..1200 (0.75 resolution)
+const LR = 0.75;
+function land() {
+  return once('land', Math.ceil(3800 * LR), Math.ceil(1150 * LR), (c) => {
+    c.scale(LR, LR); c.translate(0, -100);
+    // the mountainside behind the house, down to the terraces
+    c.fillStyle = '#2b2550';
+    c.beginPath(); c.moveTo(0, 100); c.lineTo(0, -100); c.lineTo(500, 120); c.lineTo(1100, 560); c.lineTo(1300, 700); c.lineTo(3800, 700); c.lineTo(3800, 1300); c.lineTo(0, 1300); c.fill();
+    // terrace walls: sand stone courses with a geometric band
+    const wall = (x0, x1, yTop, yBot) => {
+      c.fillStyle = '#6d5a49'; c.fillRect(x0, yTop, x1 - x0, yBot - yTop);
+      c.fillStyle = '#5c4b3d'; for (let y = yTop; y < yBot; y += 20) for (let x = x0 + ((y / 20) % 2 ? 0 : 16); x < x1; x += 32) c.fillRect(x, y, 30, 18);
+      c.fillStyle = '#83705c'; c.fillRect(x0, yTop, x1 - x0, 8);
+      c.strokeStyle = 'rgba(214,190,150,0.5)'; c.lineWidth = 1.5;
+      for (let x = x0 + 24; x < x1 - 10; x += 48) { star8(c, x, yTop + 26, 9, Math.PI / 8); c.stroke(); }
+    };
+    // terrace 1 (house level) top y 600, terrace 2 at 760, terrace 3 at 920
+    c.fillStyle = '#3a3156'; c.fillRect(0, 600, 1100, 10);
+    wall(0, 1060, 610, 1300);
+    c.fillStyle = '#3a3156'; c.fillRect(1060, 760, 1310, 10);
+    wall(1060, 2340, 770, 1300);
+    c.fillStyle = '#2f2a4c'; c.fillRect(2340, 920, 1460, 10);
+    wall(2340, 3800, 930, 1300);
+    // steps between terraces
+    c.fillStyle = '#7d6a58'; for (let i = 0; i < 8; i++) c.fillRect(1050 + i * 19, 600 + i * 20, 24, 8); for (let i = 0; i < 8; i++) c.fillRect(2330 + i * 18, 760 + i * 20, 24, 8);
+    // houses of the village, stacked up the slope (all dark tonight)
+    const house = (x, y, w, h, door) => {
+      c.fillStyle = '#7d6a58'; c.fillRect(x, y - h, w, h);
+      c.fillStyle = '#6a5948'; for (let yy = y - h; yy < y; yy += 22) for (let xx = x + ((yy / 22) % 2 ? 0 : 18); xx < x + w - 10; xx += 36) c.fillRect(xx, yy, 34, 20);
+      c.fillStyle = '#7d6a58'; for (let xx = x; xx < x + w - 10; xx += 28) c.fillRect(xx, y - h - 16, 16, 16);
+      c.fillStyle = '#151933'; for (let xx = x + 30; xx < x + w - 40; xx += 80) { c.beginPath(); c.moveTo(xx, y - h * 0.45); c.lineTo(xx, y - h * 0.65); c.arc(xx + 15, y - h * 0.65, 15, Math.PI, 0); c.lineTo(xx + 30, y - h * 0.45); c.fill(); }
+      if (door) { c.fillStyle = '#121633'; c.beginPath(); c.moveTo(door - 60, y); c.lineTo(door - 60, y - 150); c.arc(door, y - 150, 60, Math.PI, 0); c.lineTo(door + 60, y); c.fill(); }
+    };
+    house(140, 340, 260, 200); house(-40, 240, 200, 150); house(330, 600, 560, 300, DOOR.x); house(960, 440, 180, 150);
+    // the door's lattice: eight-point stars in the arch, and a star-shaped bulb socket above it
+    c.strokeStyle = 'rgba(200,210,240,0.45)'; c.lineWidth = 1.6;
+    for (let y = 450; y < 590; y += 34) for (let x = 560; x < 650; x += 34) { star8(c, x, y, 12, Math.PI / 8); c.stroke(); }
+    // palms (silhouette) and the field below with its rows
+    const palm = (x, y, s) => { c.strokeStyle = '#141633'; c.lineWidth = 9 * s; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 18 * s, y - 120 * s, x + 6 * s, y - 230 * s); c.stroke();
+      c.fillStyle = '#141633'; for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.48; c.beginPath(); c.ellipse(x + 6 * s + Math.cos(a) * 60 * s, y - 230 * s + Math.sin(a) * 30 * s + 18 * s, 66 * s, 11 * s, a + (i < 3 ? -0.4 : 0.4), 0, TAU); c.fill(); } };
+    palm(1250, 760, 1.1); palm(1990, 760, 0.9); palm(3050, 920, 1.2); palm(3550, 920, 1.0); palm(80, 600, 0.9);
+    // their field: rows of furrows, an eight-point star tile on each bund
+    c.fillStyle = '#3d3a2e'; c.fillRect(2480, 880, 900, 40);
+    for (let i = 0; i < 9; i++) { c.fillStyle = i % 2 ? '#2e3f2a' : '#384a30'; c.fillRect(2490 + i * 98, 884, 90, 30); }
+    // the neighbour's house downstream
+    house(3420, 920, 260, 180);
+  });
+}
+
+// ---------------------------------------------------------------- the inside world, drawn under its camera
+function sky(c, t, cm) {
+  // in screen space: indigo night, the lattice, deep stars
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#05061c'); g.addColorStop(0.7, '#141a4a'); g.addColorStop(1, '#262a62'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const latA = 0.05 + 0.22 * win(t, L.everyState.t0 - 0.3, L.famShukran.t1 + 1, 0.8, 2) + 0.1 * win(t, L.shukran1.t0, L.shukran1.t1 + 1, 0.5, 1) + 0.12 * win(t, SONG.t0, L.hands.t0, 2, 2);
+  c.globalAlpha = latA; c.drawImage(lattice(), -((cm.x * 0.05) % 120), -((cm.y * 0.05) % 120)); c.globalAlpha = 1;
+  const px = -cm.x * 0.08, py = -cm.y * 0.08;
+  milkyWay(c, t, 1, { x: px, y: py - 100, w: W + 400, h: H }, -0.25);
+  const bright = 1 + 0.6 * win(t, L.notDead.t0, L.notDead.t1 + 1.5, 0.3, 1);
+  starfield(c, t, Math.min(1, 0.85 * bright), { x: px - 200, y: py - 200, w: W + 600, h: H + 200 }, 700, 31);
+  if (bright > 1.05) starfield(c, t + 3, (bright - 1) * 1.4, { x: px - 200, y: py - 200, w: W + 600, h: H + 200 }, 120, 32);
+  c.restore();
+}
+function worldBack(c, t) {
+  c.drawImage(ridge(), -400, -400, 4600, 1100);
+  // the star over the notch: Jaddi's clock
+  const sp = starPos(t), a = smooth(tPoint - 2, tPoint, t) * 0.7 + 0.3, hi = win(t, L.points.t0, L.byStars.t0 + 6, 0.5, 2) + win(t, L.yourTurn.t0, L.yourTurn.t1 + 1, 0.3, 1) + win(t, L.clears.t0, L.clears.t0 + 4, 0.3, 1.5);
+  addGlow(c, sp.x, sp.y, 60 + 60 * hi, '230,236,255', 0.5 * a + 0.4 * hi);
+  c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,255,250,${a})`; star8(c, sp.x, sp.y, 9 + 5 * hi, t * 0.3); c.fill(); c.restore();
+  if (hi > 0.05 && t < L.clears.t0 + 4) { c.save(); c.strokeStyle = `rgba(210,220,255,${0.6 * Math.min(1, hi)})`; c.lineWidth = 2; c.beginPath(); c.arc(sp.x, sp.y, 34 + 6 * Math.sin(t * 3), 0, TAU); c.stroke();
+    // "when that one clears the rock": a dotted line from the star to the rock's tip
+    const dl = win(t, tClearsRock - 0.3, tClearsRock + 4, 0.4, 1) + win(t, L.yourTurn.t0, L.yourTurn.t1 + 0.6, 0.3, 0.6);
+    if (dl > 0) { c.setLineDash([6, 8]); c.lineDashOffset = -t * 20; c.strokeStyle = `rgba(210,220,255,${0.7 * Math.min(1, dl)})`; c.beginPath(); c.moveTo(sp.x, sp.y); c.lineTo(ROCK.x, ROCK.y); c.stroke(); c.setLineDash([]); }
+    c.restore(); }
+  c.drawImage(land(), 0, 100, 3800, 1150);
+}
+// the bulb over the door (dead), the dark tap ("no hot water"), the lantern on the ledge
+function doorProps(c, t) {
+  const sw = Math.sin(t * 1.3) * 0.12 + win(t, tNoLights - 0.2, tNoLights + 2, 0.2, 1) * Math.sin(t * 6) * 0.3;
+  c.save(); c.translate(DOOR.x, 390); c.rotate(sw); c.strokeStyle = '#222'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 30); c.stroke();
+  const fl = win(t, tNoLights - 0.1, tNoLights + 0.5, 0.05, 0.3) * (noise1(t * 30) > 0.5 ? 1 : 0);
+  c.fillStyle = fl ? '#fff3c8' : '#3a3d52'; c.beginPath(); c.arc(0, 40, 11, 0, TAU); c.fill(); if (fl) addGlow(c, 0, 40, 80, '255,230,170', 0.7);
+  c.restore();
+  // the tap by the door, a last drip that freezes: "no hot water"
+  const tx = 860, ty = 520; c.fillStyle = '#8a8ea6'; c.fillRect(tx - 4, ty - 30, 8, 30); c.fillRect(tx - 4, ty - 4, 22, 8); c.fillRect(tx + 12, ty - 4, 6, 14); c.fillStyle = '#5c5f74'; c.beginPath(); c.ellipse(tx + 15, ty + 74, 34, 12, 0, 0, Math.PI); c.fill(); c.fillRect(tx - 19, ty + 66, 68, 8);
+  const ha = win(t, tHotWater - 0.3, tHotWater + 2.5, 0.3, 0.6); if (ha > 0) { const u = ((t - tHotWater) * 1.2) % 1; c.fillStyle = `rgba(200,220,255,${ha})`; c.beginPath(); c.ellipse(tx + 15, ty + 8 + u * 60, 3, 5, 0, 0, TAU); c.fill();
+    c.strokeStyle = `rgba(170,210,255,${ha})`; c.lineWidth = 2; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(tx + 26 + i * 10, ty - 20); c.lineTo(tx + 30 + i * 10, ty - 30); c.stroke(); } }
+}
+
+// ---------------------------------------------------------------- where everyone is, and what they do
+// keys: [t, x, pose?]; between keys they walk
+const tWalk0 = L.leads.t0 + 0.4, tWalk1 = L.leads.t1 - 1.5;
+const tToGate0 = SONG.t1 - 12, tToGate1 = SONG.t1 - 4;
+const PATHS = {
+  salim: [[0, 470], [tWalk0, 470], [tWalk1, 1780], [tToGate0, 1780], [tToGate1, 2230]],
+  mariam: [[0, 545], [tWalk0 + 0.8, 545], [tWalk1 + 0.6, 1880], [tToGate0 + 0.5, 1880], [tToGate1 + 0.5, 2110]],
+  goat: [[0, 610], [tWalk0 + 1.4, 610], [tWalk1 + 1.2, 2040], [tToGate0 + 1, 2040], [tToGate1 + 1, 2180]],
+  hamad: [[0, 680], [tWalk0 + 1.1, 680], [tWalk1 + 1.0, 1960], [tToGate0 + 0.7, 1960], [tToGate1 + 0.7, 2040]],
+};
+function posOf(who, t) {
+  const P = PATHS[who]; let x = P[0][1], moving = false, dir = 1;
+  for (let i = 1; i < P.length; i++) { const [ta, xa] = P[i - 1], [tb, xb] = P[i];
+    if (t >= tb) { x = xb; continue; } if (t > ta) { const u = (t - ta) / (tb - ta); x = lerp(xa, xb, u); moving = xb !== xa; dir = xb > xa ? 1 : -1; } break; }
+  return { x, y: ground(x), moving, dir };
+}
+const SP = {}; const add = (who, a, b, pose) => (SP[who] ||= []).push({ a, b, pose });
+const sitEnd = { salim: L.stands.t0 + 0.6, hamad: L.come.t1, mariam: L.come.t1 + 0.4 };
+add('salim', 0, sitEnd.salim, 'sit'); add('hamad', 0, sitEnd.hamad, 'sit'); add('mariam', 0, sitEnd.mariam, 'sit'); add('goat', 0, tWalk0, 'sit');
+add('hamad', tNoSignal - 0.2, tNoSignal + 2, 'point');
+add('hamad', L.inOman.t0, L.inOman.t1 + 0.3, 'happy');
+add('mariam', L.cold.t0, L.cold.t1 + 0.4, 'hug');
+add('salim', L.come.t0, L.come.t0 + 1.8, 'point');
+add('salim', L.cut.t0 + 1, L.cut.t0 + 4, 'point'); add('salim', tSpring - 0.2, tSpring + 2.2, 'point'); add('salim', tByNight, tByNight + 1.5, 'lookUp');
+add('salim', L.points.t0, L.points.t1 + 1.5, 'point'); add('hamad', L.points.t0 + 0.5, L.byStars.t0 + 3, 'lookUp'); add('mariam', L.points.t0 + 0.8, L.byStars.t0 + 3, 'lookUp');
+add('mariam', L.dead.t0, L.dead.t1, 'sad'); add('salim', L.notDead.t0, L.notDead.t1 + 0.5, 'lookUp');
+add('salim', tWaterComes, tLate, 'happy'); add('salim', tAlways, L.alham.t1 + 0.4, 'point');
+add('hamad', L.doesnt.t0, L.doesnt.t1 + 0.4, 'point'); add('salim', L.read.t0, L.read.t1 + 1, 'point');
+add('hamad', L.read.t1 + 0.5, L.hands.t0, 'lookUp'); add('mariam', L.read.t1 + 1.2, L.hands.t0, 'point');
+add('salim', L.hands.t0, L.rest.t1, 'sing'); add('salim', L.notOne.t0, L.notOne.t1, 'point');
+add('hamad', L.hands.t0, L.drop1.t0, 'sit'); add('mariam', L.hands.t0, L.drop1.t0, 'sit');
+add('salim', L.drop1.t0, L.shukran1.t1, 'sing'); add('salim', L.shukran1.t0, L.shukran1.t1 + 0.5, 'hug');
+add('hamad', L.drop1.t0, L.signal.t0, 'lookUp'); add('mariam', L.drop1.t0 + 0.4, L.signal.t0, 'happy');
+add('hamad', L.signal.t0, tHearWater, 'point'); add('hamad', tHearWater, L.signal.t1 + 0.3, 'lookUp');
+add('mariam', L.noLights.t0, tLookSky, 'sad'); add('mariam', tLookSky, L.noLights.t1 + 0.5, 'point');
+add('hamad', L.heater.t0, L.heater.t1, 'sad'); add('hamad', tBlanket, L.heater.t1 + 0.6, 'hug');
+add('mariam', L.goatBath.t0, L.goatBath.t1, 'happy'); add('goat', L.goatBath.t0, L.goatBath.t1 + 0.5, 'happy');
+add('hamad', L.counted.t0, L.coins.t1, 'sad'); add('mariam', L.haveCame.t0, L.bowl.t1 + 0.5, 'sing');
+['salim', 'hamad', 'mariam'].forEach((w, i) => { add(w, L.fam1.t0 + i * 0.2, L.famShukran.t1, 'sing'); add(w, L.everyState.t0 + i * 0.2, L.everyState.t1, 'happy'); });
+add('salim', L.clears.t0 + 1, tGate + 1.5, 'kneel'); add('hamad', tPour, L.gigi.t0, 'happy'); add('mariam', tPour + 0.3, L.gigi.t0, 'happy'); add('goat', tPour + 0.5, tPour + 4, 'happy');
+add('hamad', L.gigi.t0, D, 'lookUp'); add('mariam', L.gigi.t0 + 0.6, D, 'lookUp');
+const TRACK = Object.fromEntries(['salim', 'hamad', 'mariam', 'goat'].map((w) => [w, poseTrack('stand', SP[w] || [], 0.45)]));
+function poseNow(who, t) { const p = posOf(who, t); return p.moving ? { pose: 'walk' } : TRACK[who](t); }
+function facingOf(who, t) {
+  const p = posOf(who, t); if (p.moving) return p.dir;
+  if (who === 'salim') return 1;
+  if (t < tWalk0) return who === 'hamad' ? -1 : 1;
+  return who === 'goat' ? -1 : (who === 'hamad' && t > L.gigi.t0) ? -1 : -1;
+}
+const HEIGHT = { salim: 412, hamad: 262, mariam: 246, goat: 130 };
+const headAt = (who, t, s = S) => { const p = posOf(who, t); return { x: p.x, y: p.y - HEIGHT[who] * s * 0.9 }; };
+
+function lantern(c, x, y, t, lit) {
+  const fl = 0.85 + 0.15 * noise1(t * 6), on = lit * (1 + 0.5 * win(t, tLightsOn, tNot, 0.3, 0.3)) * (1 - 0.7 * win(t, tNot, tNot + 2.4, 0.2, 0.6));
+  if (on > 0.02) addGlow(c, x, y, 260 * Math.min(1.4, on), '255,190,110', 0.55 * on * fl);
+  c.strokeStyle = '#3a2a18'; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y - 22, 9, Math.PI, 0); c.stroke();
+  c.fillStyle = '#3a2a18'; c.fillRect(x - 12, y - 16, 24, 5); c.fillRect(x - 12, y + 16, 24, 5);
+  c.fillStyle = `rgba(255,${200 + 30 * fl | 0},120,${0.3 + 0.7 * Math.min(1, on)})`; c.fillRect(x - 9, y - 11, 18, 27);
+  c.strokeStyle = 'rgba(60,40,20,0.8)'; c.lineWidth = 1.2; star8(c, x, y + 2, 6, 0); c.stroke();
+}
+// the blanket: over both children in the doorway at first; later around Hamad's shoulders ("Jaddi's old blanket")
+function blanket(c, x0, x1, top, bot, t, a = 1) {
+  if (a <= 0.01) return;
+  c.save(); c.globalAlpha = a;
+  c.fillStyle = '#8c2f3c'; c.beginPath(); c.moveTo(x0, bot); c.quadraticCurveTo(x0 - 10, top + 20, x0 + 30, top); c.quadraticCurveTo((x0 + x1) / 2, top - 18 + Math.sin(t * 2) * 3, x1 - 30, top); c.quadraticCurveTo(x1 + 10, top + 20, x1, bot); c.closePath(); c.fill();
+  c.save(); c.clip(); c.strokeStyle = 'rgba(240,210,150,0.75)'; c.lineWidth = 2;
+  for (let y = top + 18; y < bot; y += 34) for (let x = x0 + 18; x < x1; x += 34) { star8(c, x, y, 9, Math.PI / 8); c.stroke(); }
+  c.fillStyle = '#2b3170'; c.fillRect(x0 - 20, bot - 18, x1 - x0 + 40, 8); c.restore();
+  c.restore();
+}
+function folk(c, t) {
+  for (const who of ['goat', 'salim', 'mariam', 'hamad']) {
+    const p = posOf(who, t), P = poseNow(who, t);
+    const talk = who === 'goat' ? 0 : Math.max(stage.amp(who, t), stage.amp('family', t));
+    // shivering in the cold doorway
+    const shiver = t < L.stands.t0 && who !== 'salim' ? Math.sin(t * 40) * 1.2 * win(t, L.cold.t0 - 1, L.inOman.t1, 0.3, 0.5) : 0;
+    drawPosed(c, OM, who, { x: p.x + shiver, y: p.y, scale: S, t, talk, facing: facingOf(who, t) }, P);
+    if (who === 'salim') { // the lantern: on the step beside him, then in his hand
+      const taken = smooth(L.stands.t0, L.stands.t1, t);
+      const hx = lerp(410, p.x + 52 * facingOf('salim', t), taken), hy = lerp(590, p.y - 412 * S * 0.42 + Math.sin(t * 3) * 3, taken);
+      lantern(c, hx, hy, t, 0.15 + 0.85 * taken);
+    }
+  }
+  // the blanket over both children and the goat, until they stand
+  const bA = 1 - smooth(L.come.t1 - 0.2, L.come.t1 + 0.8, t);
+  if (bA > 0) blanket(c, 500, 730, 600 - 150 * S, 600, t, bA);
+  const hb = win(t, tBlanket - 0.3, L.counted.t0 + 1, 0.4, 0.8);
+  if (hb > 0) { const h = headAt('hamad', t); blanket(c, h.x - 50, h.x + 50, h.y + 30, h.y + 150, t, hb); }
+  // Hamad's dead phone with no signal: the bars, a cross
+  const ph = Math.max(win(t, tNoSignal - 0.2, tNoSignal + 2.5, 0.2, 0.5), win(t, L.signal.t0, tHearWater + 0.3, 0.2, 0.4), win(t, L.dead.t0, L.dead.t1 + 0.6, 0.2, 0.4));
+  if (ph > 0) { const h = headAt('hamad', t); const x = h.x + 40, y = h.y - 60 + Math.sin(t * 5) * 4;
+    c.save(); c.globalAlpha = ph; c.fillStyle = '#10121e'; c.beginPath(); c.roundRect(x - 16, y - 28, 32, 56, 5); c.fill(); c.fillStyle = '#1f2438'; c.fillRect(x - 12, y - 22, 24, 44);
+    for (let i = 0; i < 4; i++) { c.fillStyle = 'rgba(160,170,200,0.35)'; c.fillRect(x - 10 + i * 6, y - 4 - i * 4, 4, 8 + i * 4); }
+    c.strokeStyle = '#e05a5a'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 8, y + 10); c.lineTo(x + 8, y + 22); c.moveTo(x + 8, y + 10); c.lineTo(x - 8, y + 22); c.stroke(); c.restore(); }
+  // Mariam's breath in the cold
+  const br = win(t, L.cold.t0 - 0.5, L.inOman.t1 + 1, 0.4, 0.8);
+  if (br > 0) for (let i = 0; i < 4; i++) { const u = ((t * 0.7 + i / 4) % 1), h = headAt('mariam', t); c.fillStyle = `rgba(220,230,255,${0.4 * br * (1 - u)})`; c.beginPath(); c.arc(h.x + 22 + u * 50, h.y + 10 - u * 30, 6 + u * 16, 0, TAU); c.fill(); }
+}
+
+// ---------------------------------------------------------------- the water
+const flowOn = (t) => Math.max(smooth(L.leads.t0 + 2, L.leads.t0 + 6, t), 0); // its sound grows as they come down
+function water(c, t) {
+  const sparkle = 0.6 + 0.4 * win(t, L.famShukran.t0, L.famShukran.t1 + 1.5, 0.4, 1) + 0.4 * win(t, L.drop1.t0, L.toYou1.t1 + 1, 0.3, 1);
+  // the stone channel
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = '#4a3f36'; c.lineWidth = 22; pathTo(c, FALAJ); c.stroke(); pathTo(c, BELOW); c.stroke();
+  c.strokeStyle = '#1a2148'; c.lineWidth = 13; pathTo(c, FALAJ); c.stroke(); pathTo(c, BELOW); c.stroke();
+  // "cut this road for the water through stone": a line of light carved down the mountain
+  const carve = ramp(t, L.road.t0, L.road.t1 - L.road.t0), cA = win(t, L.road.t0, L.notOne.t1, 0.2, 1.2);
+  if (cA > 0) { c.strokeStyle = `rgba(255,214,140,${cA})`; c.lineWidth = 6; pathTo(c, FALAJ, carve); c.stroke(); const [hx, hy] = along(FALAJ, carve); addGlow(c, hx, hy, 50, '255,220,150', cA); }
+  // the water itself: silver, moving
+  const f = flowOn(t);
+  c.globalCompositeOperation = 'lighter';
+  c.setLineDash([22, 18]); c.lineDashOffset = -t * 60;
+  c.strokeStyle = `rgba(190,205,255,${0.55 * f * sparkle})`; c.lineWidth = 6; pathTo(c, FALAJ); c.stroke(); pathTo(c, BELOW); c.stroke();
+  c.setLineDash([6, 30]); c.lineDashOffset = -t * 90; c.strokeStyle = `rgba(255,255,255,${0.7 * f * sparkle})`; c.lineWidth = 3; pathTo(c, FALAJ); c.stroke(); pathTo(c, BELOW); c.stroke();
+  c.setLineDash([]);
+  // "comes down the mountain": a pulse of light runs from the spring to them (verse, chorus, and Mariam's verse)
+  for (const [a, b] of [[L.down.t0, L.down.t1], [L.toYou1.t0, L.toYou1.t1], [L.haveCame.t0, L.haveCame.t1]]) {
+    const u = ramp(t, a, b - a); if (u <= 0 || u >= 1) continue; const [x, y] = along(FALAJ, u); glow(c, x, y, 70, '220,230,255', 0.9); }
+  c.restore();
+  // the spring, high on the mountain
+  addGlow(c, FALAJ[0][0], FALAJ[0][1], 90 + 60 * win(t, tSpring - 0.3, tSpring + 3, 0.4, 1), '190,210,255', 0.5 + 0.4 * win(t, tSpring - 0.3, tSpring + 3, 0.4, 1));
+  // the wooden gate at their turn-off
+  const lift = smooth(tGate - 0.2, tGate + 1.2, t) * 28;
+  c.fillStyle = '#6a4a2a'; c.fillRect(GATE.x - 4, GATE.y - 40, 6, 52); c.fillRect(GATE.x + 22, GATE.y - 40, 6, 52);
+  c.fillStyle = '#8a6238'; c.fillRect(GATE.x, GATE.y - 14 - lift, 24, 26); c.strokeStyle = '#3a2814'; c.lineWidth = 1.5; star8(c, GATE.x + 12, GATE.y - 1 - lift, 7, 0); c.stroke();
+  // the water pours into their field "with a sound like applause"
+  const pour = smooth(tPour - 0.8, tPour + 2.5, t);
+  if (pour > 0) {
+    c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    c.setLineDash([14, 10]); c.lineDashOffset = -t * 120; c.strokeStyle = `rgba(200,215,255,${0.8 * pour})`; c.lineWidth = 7; pathTo(c, INTO, pour); c.stroke(); c.setLineDash([]);
+    const fill = smooth(tPour, tPour + 6, t);
+    for (let i = 0; i < 9; i++) { const k = smooth(i / 9, i / 9 + 0.15, fill); if (k <= 0) continue; c.fillStyle = `rgba(170,190,255,${0.45 * k})`; c.fillRect(2490 + i * 98, 894, 90 * k, 12);
+      c.fillStyle = `rgba(255,255,255,${0.5 * k * (0.5 + 0.5 * Math.sin(t * 4 + i))})`; c.fillRect(2490 + i * 98 + 20, 897, 18, 3); }
+    // applause: bursts of spray and little stars
+    const age = t - tPour; if (age > 0 && age < 7) for (let i = 0; i < 40; i++) { const ph = (age * 1.3 + hash(i)) % 1, a = hash(i * 3) * Math.PI - Math.PI, sp = 40 + hash(i * 7) * 90;
+      const x = 2360 + hash(i * 11) * 500 + Math.cos(a) * sp * ph, y = 890 - Math.abs(Math.sin(a)) * sp * 1.4 * ph + 120 * ph * ph;
+      c.fillStyle = `rgba(230,240,255,${(1 - ph) * (1 - age / 7)})`; star8(c, x, y, 3 + 3 * (1 - ph), i); c.fill(); }
+    c.restore();
+  }
+  // the next family downstream, waiting with a lantern ("and somebody's waiting there too")
+  const nb = 0.4 + 0.6 * win(t, drop2.t0 - 0.5, L.waiting.t1 + 2, 0.5, 1.5);
+  c.save(); c.globalAlpha = nb; c.fillStyle = '#0c0f26';
+  for (const [x, h] of [[3360, 150], [3400, 100]]) { c.beginPath(); c.ellipse(x, 920 - h * 0.45, h * 0.16, h * 0.45, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(x, 920 - h * 0.98, h * 0.12, 0, TAU); c.fill(); }
+  c.restore(); lantern(c, 3330, 860, t, nb);
+}
+
+// ---------------------------------------------------------------- the song's pictures
+// ghosts in gold line: the men who cut the channel; the ones who don't get the water first
+function ghost(c, x, y, s, a, kind, t) {
+  if (a <= 0.01) return;
+  c.save(); c.globalAlpha = a; c.strokeStyle = 'rgba(255,214,140,0.95)'; c.lineWidth = 3; c.lineCap = 'round'; c.lineJoin = 'round';
+  c.translate(x, y); c.scale(s, s);
+  const swing = kind === 'cut' ? Math.sin(t * 5 + x) : 0;
+  c.beginPath(); c.arc(0, -150, 16, 0, TAU); c.stroke();
+  c.beginPath(); c.moveTo(0, -132); c.lineTo(0, -60); c.moveTo(0, -60); c.lineTo(-18, 0); c.moveTo(0, -60); c.lineTo(18, 0); c.stroke();
+  if (kind === 'cut') { const a1 = -1.6 + swing * 0.7; c.beginPath(); c.moveTo(0, -118); c.lineTo(Math.cos(a1) * 50, -118 + Math.sin(a1) * 50 + 40); c.stroke(); c.beginPath(); c.moveTo(Math.cos(a1) * 50, -78 + Math.sin(a1) * 50); c.lineTo(Math.cos(a1) * 50 + 22, -78 + Math.sin(a1) * 50 + 8); c.stroke(); }
+  else { c.beginPath(); c.moveTo(-40, -110); c.lineTo(0, -118); c.lineTo(40, -110); c.stroke();
+    if (kind === 'rich') { c.beginPath(); c.arc(48, -96, 14, 0, TAU); c.stroke(); c.font = 'bold 18px Georgia, serif'; c.fillStyle = 'rgba(255,214,140,0.95)'; c.fillText('$', 42, -90); }
+    if (kind === 'strong') { c.beginPath(); c.arc(-48, -130, 12, 0, TAU); c.arc(48, -130, 12, 0, TAU); c.stroke(); }
+    if (kind === 'loud') for (let i = 1; i < 4; i++) { c.beginPath(); c.arc(20, -150, 14 * i + 10, -0.5, 0.5); c.stroke(); }
+    if (kind === 'proud') { c.beginPath(); c.moveTo(-18, -168); c.lineTo(-10, -185); c.lineTo(0, -170); c.lineTo(10, -185); c.lineTo(18, -168); c.stroke(); }
+    if (kind === 'best') { star8(c, 0, -100, 12, 0); c.stroke(); } }
+  c.restore();
+}
+function songPictures(c, t) {
+  // "men with nothing but hands and a song": workers in gold line along the channel, swinging in time
+  const m = win(t, L.hands.t0 - 0.3, L.road.t1 + 0.8, 0.6, 1);
+  if (m > 0) for (let i = 0; i < 6; i++) { const [x, y] = along(FALAJ, 0.08 + i * 0.12); ghost(c, x, y - 10, 0.8, m * smooth(L.hands.t0 + i * 0.3, L.hands.t0 + i * 0.3 + 0.6, t), 'cut', t); }
+  // the memory of Jaddi's grandfather teaching him the star
+  const mem = win(t, tTaught - 0.3, tForty + 1, 0.5, 0.8);
+  if (mem > 0) { ghost(c, 1600, 600, 0.9, mem, 'stand', t); ghost(c, 1660, 600, 0.55, mem, 'stand', t);
+    c.save(); c.globalAlpha = mem; c.strokeStyle = 'rgba(255,214,140,0.8)'; c.setLineDash([4, 6]); c.beginPath(); c.moveTo(1630, 460); const sp = starPos(t); c.lineTo(lerp(1630, sp.x, 0.5), lerp(460, sp.y, 0.5)); c.stroke(); c.restore(); }
+  // "not to one, not to me alone": the channel splits to many fields; "by turns": each field lights in turn
+  const br = win(t, L.notOne.t0 - 0.2, L.rest.t1 + 1, 0.4, 1.2);
+  if (br > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.lineWidth = 4;
+    for (let i = 0; i < 7; i++) { const x0 = 1300 + i * 330, grow = ramp(t, L.notOne.t0 + i * 0.25, 0.8);
+      c.strokeStyle = `rgba(200,215,255,${0.7 * br})`; c.beginPath(); c.moveTo(x0, 712); c.lineTo(x0 + 30, lerp(712, 1000, grow)); c.stroke();
+      const turn = smooth(L.byTurns.t0 + i * 0.55, L.byTurns.t0 + i * 0.55 + 0.4, t) * (1 - smooth(L.byTurns.t0 + i * 0.55 + 1.4, L.byTurns.t0 + i * 0.55 + 2.4, t)) + 0.5 * smooth(L.rest.t0, L.rest.t1, t);
+      if (turn > 0) { glow(c, x0 + 30, 1000, 120, '200,215,255', 0.6 * turn * br); c.fillStyle = `rgba(255,214,140,${turn * br})`; star8(c, x0 + 30, 990, 14, 0); c.fill(); } }
+    c.restore(); }
+  // "not the rich man first, not the strong ... not the loudest, the proudest, the best": they step back and fade
+  const kinds = [['rich', L.rich, 'rich man'], ['strong', L.rich, 'strong'], ['loud', L.loud, 'loudest'], ['proud', L.loud, 'proudest'], ['best', L.loud, 'best']];
+  kinds.forEach(([k, line, word], i) => { const tw = K.wordT(line, word) ?? line.t0; const a = win(t, tw - 0.2, tw + 2.2, 0.3, 0.9); if (a <= 0) return;
+    ghost(c, 1500 + i * 160 + (t - tw) * -14, 760, 0.85, a * 0.9, k, t);
+    if (t > tw + 0.7) { c.save(); c.globalAlpha = a; c.strokeStyle = 'rgba(255,140,120,0.8)'; c.lineWidth = 4; c.beginPath(); c.moveTo(1460 + i * 160 + (t - tw) * -14, 560); c.lineTo(1540 + i * 160 + (t - tw) * -14, 760); c.stroke(); c.restore(); } });
+  // "every drop": huge drops falling from the channel lip, each catching a star (chorus, and its echo)
+  const dA = Math.max(win(t, L.drop1.t0 - 0.2, L.toYou1.t0 + 0.5, 0.2, 0.6), win(t, drop2.t0 - 0.2, drop2.t1 + 1, 0.2, 0.6), win(t, L.fam1.t0 - 0.2, L.fam1.t1 + 2, 0.2, 0.6), win(t, L.famShukran.t0, L.famShukran.t1 + 1, 0.3, 1));
+  if (dA > 0) { c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 10; i++) { const u = ((t * 0.8 + hash(i * 3)) % 1), x = 2050 + i * 26 + hash(i) * 10, y = 716 + u * u * 220;
+      glow(c, x, y, 26, '200,215,255', dA * (1 - u)); c.fillStyle = `rgba(230,238,255,${dA * (1 - u * 0.6)})`; c.beginPath(); c.ellipse(x, y, 5, 8, 0, 0, TAU); c.fill();
+      c.fillStyle = `rgba(255,255,255,${dA * (1 - u)})`; star8(c, x + 2, y - 2, 4, t); c.fill(); }
+    c.restore(); }
+  // "when it's early / when it's late": a geometric sun, then a crescent moon, over the ridge
+  for (const [a, b, kind] of [[L.early1.t0, L.early1.t1, 'sun'], [L.late1.t0, L.late1.t1, 'moon'], [L.famEarly.t0, L.famEarly.t1, 'sun'], [L.famLate.t0, L.famLate.t1, 'moon'], [tWaterComes, tLate, 'sun'], [tLate, tLightsOn, 'moon']]) {
+    const k = win(t, a - 0.2, b + 0.5, 0.3, 0.5); if (k <= 0) continue; const x = kind === 'sun' ? 1900 : 2250, y = 120 - ramp(t, a, 2) * 60;
+    c.save(); c.globalAlpha = k; if (kind === 'sun') { addGlow(c, x, y, 160, '255,200,110', 0.7); c.fillStyle = '#ffcf6e'; star8(c, x, y, 50, t * 0.2); c.fill(); c.fillStyle = '#fff0c0'; c.beginPath(); c.arc(x, y, 28, 0, TAU); c.fill(); }
+    else { addGlow(c, x, y, 120, '210,220,255', 0.5); c.fillStyle = '#e8ecff'; c.beginPath(); c.arc(x, y, 36, 0, TAU); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(x + 16, y - 8, 32, 0, TAU); c.fill(); }
+    c.restore(); }
+  // "learn to read the stars" and the intro: constellations join themselves around the notch
+  const cA = Math.max(win(t, L.read.t0, SONG.t0 + 14, 0.4, 2), win(t, SONG.t0 + 2, L.hands.t0, 1, 1.5));
+  if (cA > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(200,215,255,${0.6 * cA})`; c.lineWidth = 2;
+    const C = [[2200, -260], [2320, -320], [2450, -300], [2520, -220], [2420, -160], [2900, -320], [3000, -250], [3080, -330], [3150, -260]];
+    const E = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 1], [5, 6], [6, 7], [7, 8]];
+    const k = ramp(t, Math.min(L.read.t0, SONG.t0 + 2), 6);
+    E.forEach(([i, j], n) => { const u = clamp(k * E.length - n); if (u <= 0) return; c.beginPath(); c.moveTo(C[i][0], C[i][1]); c.lineTo(lerp(C[i][0], C[j][0], u), lerp(C[i][1], C[j][1], u)); c.stroke(); });
+    for (const [x, y] of C) { glow(c, x, y, 16, '230,240,255', cA); } c.restore(); }
+  // "every clock in the village was on a phone": a phone clock glows blue in memory, then goes dark
+  const pc = win(t, tClock - 0.3, L.dead.t1 + 0.5, 0.4, 0.6);
+  if (pc > 0) { const dead = smooth(L.dead.t0 + 0.4, L.dead.t1, t), x = 1700, y = 420;
+    c.save(); c.globalAlpha = pc; c.fillStyle = '#0d1020'; c.beginPath(); c.roundRect(x - 50, y - 90, 100, 180, 14); c.fill();
+    c.fillStyle = `rgba(90,140,255,${1 - dead})`; c.fillRect(x - 42, y - 80, 84, 160);
+    c.fillStyle = `rgba(255,255,255,${1 - dead})`; c.font = '600 30px ui-sans-serif, -apple-system, Arial'; c.textAlign = 'center'; c.fillText('23:58', x, y - 20);
+    if (1 - dead > 0.05) addGlow(c, x, y, 160, '90,140,255', 0.5 * (1 - dead)); c.restore(); }
+  // "by day, the turns were measured by the sun": a stick and its sweeping shadow
+  const sd = win(t, tSun - 0.4, tByNight + 0.6, 0.4, 0.6);
+  if (sd > 0) { c.save(); c.globalAlpha = sd; const gx = 1480, gy = 760; c.strokeStyle = 'rgba(255,214,140,0.9)'; c.lineWidth = 4; c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx, gy - 70); c.stroke();
+    const a = lerp(-0.9, 0.9, ramp(t, tSun, tByNight - tSun)); c.strokeStyle = 'rgba(20,20,40,0.85)'; c.lineWidth = 8; c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx + Math.sin(a) * 120, gy - 4); c.stroke();
+    addGlow(c, gx - Math.sin(a) * 260, gy - 260, 70, '255,210,120', 0.8); c.restore(); }
+  // "I counted the things we didn't have / like coins in a hand with a hole"; "things that we have ... filled up the bowl"
+  const h = headAt('hamad', t);
+  const cn = win(t, L.counted.t0, L.coins.t1 + 0.5, 0.3, 0.5);
+  if (cn > 0) { const icons = ['phone', 'bulb', 'heat', 'wifi']; c.save(); c.globalAlpha = cn;
+    icons.forEach((ic, i) => { const appear = smooth(L.counted.t0 + i * 0.6, L.counted.t0 + i * 0.6 + 0.3, t); if (appear <= 0) return;
+      const fall = Math.max(0, t - (L.coins.t0 + 0.8 + i * 0.4)); const x = h.x - 80 + i * 55, y = h.y - 150 + fall * fall * 260;
+      c.fillStyle = '#d8b25a'; c.beginPath(); c.arc(x, y, 22 * appear, 0, TAU); c.fill(); c.strokeStyle = '#7a5a20'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = '#5a3e10'; c.font = '600 18px ui-sans-serif, Arial'; c.textAlign = 'center'; c.fillText(['▯', '○', '≋', '◠'][i], x, y + 6); });
+    const hand = win(t, L.coins.t0 - 0.2, L.coins.t1 + 0.5, 0.3, 0.5);
+    if (hand > 0) { c.globalAlpha = cn * hand; c.strokeStyle = 'rgba(255,214,140,0.95)'; c.lineWidth = 4; const x = h.x, y = h.y - 30;
+      c.beginPath(); c.moveTo(x - 110, y - 30); c.quadraticCurveTo(x - 100, y + 30, x, y + 34); c.quadraticCurveTo(x + 100, y + 30, x + 110, y - 30); c.stroke();
+      c.fillStyle = '#05061c'; c.beginPath(); c.ellipse(x, y + 26, 22, 8, 0, 0, TAU); c.fill(); c.stroke(); }
+    c.restore(); }
+  const bw = win(t, L.haveCame.t0, L.bowl.t1 + 2.5, 0.4, 1);
+  if (bw > 0) { const m = headAt('mariam', t), x = m.x + 70, y = m.y + 90, fill = smooth(L.bowl.t0 - 0.5, L.bowl.t1 + 0.6, t);
+    c.save(); c.globalAlpha = bw;
+    ['≋', '✶', '▤', '●'].forEach((g2, i) => { const u = ramp(t, L.haveCame.t0 + i * 0.7, 2.5); if (u <= 0 || u >= 1) return; const [px, py] = along(FALAJ, 0.25 + u * 0.75); c.fillStyle = 'rgba(255,230,170,0.95)'; c.font = '600 26px ui-sans-serif, Arial'; c.textAlign = 'center'; c.fillText(g2, lerp(px, x, u * u), lerp(py, y - 30, u * u)); });
+    c.fillStyle = '#9a6b3a'; c.beginPath(); c.arc(x, y - 20, 46, 0, Math.PI); c.fill();
+    c.save(); c.beginPath(); c.arc(x, y - 20, 42, 0, Math.PI); c.clip(); c.fillStyle = 'rgba(190,210,255,0.9)'; c.fillRect(x - 46, y - 20 + 42 * (1 - fill), 92, 46); c.restore();
+    c.strokeStyle = '#e8c890'; c.lineWidth = 2; for (let k = -2; k <= 2; k++) { star8(c, x + k * 16, y + 4, 5, 0); c.stroke(); }
+    if (fill > 0.5) addGlow(c, x, y - 20, 90, '190,210,255', fill * 0.6);
+    c.restore(); }
+  // "I can hear the water": rings of sound from the channel to Hamad's ear
+  const hw = win(t, tHearWater - 0.2, L.signal.t1 + 0.8, 0.3, 0.5);
+  if (hw > 0) { c.save(); c.strokeStyle = `rgba(200,215,255,${0.7 * hw})`; c.lineWidth = 3; for (let i = 0; i < 4; i++) { const u = ((t * 0.9 + i / 4) % 1); c.globalAlpha = 1 - u; c.beginPath(); c.arc(h.x + 60, h.y + 120, 20 + u * 120, -2.4, -0.8); c.stroke(); } c.restore(); }
+  // the goat "warmer than I": a little heart
+  const gh = win(t, T(L.goatBath, 'warmer', L.goatBath.t0 + 2) - 0.2, L.goatBath.t1 + 1, 0.3, 0.6);
+  if (gh > 0) { const g2 = posOf('goat', t); const y = g2.y - 150 - (t - L.goatBath.t0) * 10; c.save(); c.globalAlpha = gh; c.fillStyle = '#e8607a'; c.beginPath(); c.moveTo(g2.x, y + 14); c.bezierCurveTo(g2.x - 26, y - 4, g2.x - 10, y - 24, g2.x, y - 10); c.bezierCurveTo(g2.x + 10, y - 24, g2.x + 26, y - 4, g2.x, y + 14); c.fill(); c.restore(); }
+  // "shukran": Jaddi's hand on his heart, a rosette of light
+  const sh = Math.max(win(t, L.shukran1.t0, L.shukran1.t1 + 1, 0.3, 0.8), win(t, L.famShukran.t0, L.famShukran.t1 + 1.5, 0.3, 1));
+  if (sh > 0) { const s = headAt('salim', t); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = sh; c.strokeStyle = 'rgba(255,214,140,0.9)'; c.lineWidth = 2.5;
+    for (let i = 1; i <= 3; i++) { star8(c, s.x, s.y + 80, 30 * i + 10 * Math.sin(t * 2), t * 0.2 * (i % 2 ? 1 : -1)); c.stroke(); } c.restore(); }
+}
+
+// ---------------------------------------------------------------- Gigi, and Hamad's view from above
+const GIGI = { x: 1450, y: 600, s: 1.15 };
+function gigi(c, t) {
+  const a = win(t, L.gigi.t0 - 1.2, L.above.t1 + 2, 1.2, 1); if (a <= 0) return;
+  const neck = easeIO(ramp(t, L.gigi.t0 + 0.4, 3));
+  c.save(); c.globalAlpha = a;
+  drawGigi(c, { x: GIGI.x, y: GIGI.y + (1 - smooth(L.gigi.t0 - 1.2, L.gigi.t0 + 0.6, t)) * 200, scale: GIGI.s, t, neck, sing: 0.3 + 0.3 * Math.sin(t * 2), lookX: 0.5, facing: 1 });
+  c.restore();
+}
+function aerial(c, t, a) {
+  if (a <= 0.01) return;
+  c.save(); c.globalAlpha = a;
+  c.fillStyle = '#0b0e2c'; c.fillRect(0, 0, W, H);
+  const cx = W / 2, cy = H * 0.42, rot = (t - L.above.t0) * 0.03, z = 1 + (t - L.above.t0) * 0.02;
+  c.translate(cx, cy); c.rotate(rot); c.scale(z, z);
+  // contour lines of the mountain, an eight-point star at the summit spring
+  c.strokeStyle = 'rgba(150,160,220,0.35)'; c.lineWidth = 1.5;
+  for (let r = 40; r < 900; r += 46) { c.beginPath(); for (let i = 0; i <= 64; i++) { const an = i / 64 * TAU, rr = r * (1 + 0.08 * Math.sin(an * 3 + r * 0.02)); c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr * 0.8); } c.stroke(); }
+  // channels running from the one spring to every field in every village
+  c.lineCap = 'round';
+  const grow = ramp(t, L.above.t0 + 0.6, 6);
+  for (let b = 0; b < 8; b++) { const an = b / 8 * TAU + 0.2;
+    const pts = []; for (let k = 0; k <= 12; k++) { const r = k * 70; pts.push([Math.cos(an + Math.sin(k * 0.7 + b) * 0.12) * r, Math.sin(an + Math.sin(k * 0.7 + b) * 0.12) * r * 0.8]); }
+    c.strokeStyle = 'rgba(200,215,255,0.85)'; c.lineWidth = 4; pathTo(c, pts, grow); c.stroke();
+    c.setLineDash([10, 14]); c.lineDashOffset = -t * 40; c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 2; pathTo(c, pts, grow); c.stroke(); c.setLineDash([]);
+    for (let k = 3; k <= 12; k += 3) { if (k / 12 > grow) continue; const [x, y] = pts[k];
+      for (const sgn of [-1, 1]) { const fx = x + Math.cos(an + sgn * Math.PI / 2) * 40, fy = y + Math.sin(an + sgn * Math.PI / 2) * 32;
+        const lit = smooth(L.above.t0 + 1 + k * 0.4 + b * 0.15, L.above.t0 + 1.6 + k * 0.4 + b * 0.15, t);
+        c.fillStyle = `rgba(${lit > 0.5 ? '170,190,255' : '60,70,110'},0.8)`; c.fillRect(fx - 16, fy - 12, 32, 24);
+        if (k === 12) { c.fillStyle = 'rgba(255,214,140,0.9)'; for (let q = 0; q < 5; q++) c.fillRect(fx + 30 + (q % 3) * 12, fy - 10 + Math.floor(q / 3) * 12, 9, 9); } } } }
+  addGlow(c, 0, 0, 120, '200,215,255', 0.8); c.fillStyle = '#e8ecff'; star8(c, 0, 0, 22, t * 0.3); c.fill();
+  c.restore();
+}
+
+// ---------------------------------------------------------------- camera
+const head = (who, t0, z, dx = 0) => { const h = headAt(who, t0); return { x: h.x + dx, y: h.y + 100 / z, z }; };
+const WIDE = { x: 1900, y: 300, z: 0.5 };
+const shots = [
+  { t: 0, x: 600, y: 430, z: 1.25, move: 0.1 },
+  { t: L.village.t0 + 2, x: 1200, y: 250, z: 0.62, move: 2.5 },
+  { t: T(L.village, 'Hamad and Mariam', 11), x: 640, y: 430, z: 1.35, move: 2.4 },
+  { t: L.worst.t0 + 0.6, ...head('hamad', 0, 2.2, -10), move: 1.2 },
+  { t: tNoLights + 0.4, x: 640, y: 430, z: 1.6, move: 1.2 },
+  { t: L.cold.t0 + 0.2, ...head('mariam', 0, 2.3), move: 0.9 },
+  { t: L.inOman.t0 + 0.6, x: 620, y: 440, z: 1.5, move: 1 },
+  { t: L.stands.t0 + 0.4, x: 520, y: 400, z: 1.6, move: 1.2 },
+  { t: L.come.t0 + 1, x: 560, y: 410, z: 1.3, move: 1.4 },
+  { t: L.where.t0 + 0.2, ...head('hamad', 0, 2.1), move: 0.7 },
+  { t: L.turn.t0 + 0.4, ...head('salim', 0, 1.8, 40), move: 0.9 },
+  { t: tWalk0 + 3, x: 900, y: 470, z: 1.0, move: 3 },
+  { t: tWalk1 - 2, x: 1700, y: 560, z: 1.0, move: 5 },
+  { t: L.leads.t1, x: 1900, y: 560, z: 1.15, move: 2 },
+  { t: L.cut.t0 + 1.5, x: 1600, y: 500, z: 0.9, move: 1.6 },
+  { t: tSpring + 0.4, x: 450, y: 150, z: 1.0, move: 2.4 },
+  { t: tTurns + 0.6, x: 2200, y: 650, z: 0.62, move: 2.4 },
+  { t: tSun + 0.4, x: 1600, y: 560, z: 1.2, move: 1.6 },
+  { t: tByNight + 0.6, x: 2200, y: 260, z: 0.75, move: 2 },
+  { t: L.points.t0 + 1.2, x: 2550, y: 40, z: 1.3, move: 2 },
+  { t: tClearsRock + 1, x: 2650, y: 0, z: 1.7, move: 2 },
+  { t: tTaught + 0.6, x: 1720, y: 470, z: 1.1, move: 2 },
+  { t: tClock + 0.3, x: 1760, y: 470, z: 1.35, move: 1.6 },
+  { t: L.dead.t0 + 0.2, ...head('mariam', L.dead.t0, 2.1, -20), move: 1 },
+  { t: L.notDead.t0 + 0.5, x: 2100, y: 120, z: 0.7, move: 1.6 },
+  { t: L.alham.t0 + 1.5, ...head('salim', L.alham.t0, 1.7, 60), move: 1.6 },
+  { t: tWaterComes + 0.6, x: 1900, y: 620, z: 1.1, move: 1.6 },
+  { t: tLightsOn + 0.4, ...head('salim', L.alham.t0, 1.5, 80), move: 1.6 },
+  { t: tAlways + 0.4, x: 2500, y: 60, z: 1.0, move: 2 },
+  { t: L.doesnt.t0 + 0.2, ...head('hamad', L.doesnt.t0, 2.2), move: 0.8 },
+  { t: L.read.t0 + 0.6, x: 2100, y: 220, z: 0.66, move: 2 },
+  { t: SONG.t0 + 6, ...WIDE, move: 5 },
+  { t: SONG.t0 + 15, x: 2000, y: 480, z: 0.9, move: 6 },
+  { t: L.hands.t0 + 0.6, x: 800, y: 300, z: 0.8, move: 2.2 },
+  { t: L.road.t1, x: 1400, y: 450, z: 0.72, move: 3 },
+  { t: L.notOne.t0 + 1, x: 2100, y: 620, z: 0.55, move: 2 },
+  { t: L.rich.t0 + 0.4, x: 1850, y: 560, z: 0.95, move: 1.6 },
+  { t: L.byTurns.t0 + 0.4, x: 2300, y: 700, z: 0.55, move: 1.6 },
+  { t: L.drop1.t0 + 0.2, x: 2180, y: 720, z: 2.0, move: 1.4 },
+  { t: L.toYou1.t0 + 0.6, ...WIDE, move: 2.2 },
+  { t: drop2.t0 + 0.3, x: 2150, y: 740, z: 1.8, move: 1.4 },
+  { t: L.waiting.t0 + 0.6, x: 3200, y: 720, z: 1.0, move: 2 },
+  { t: L.early1.t0 + 0.3, x: 2050, y: 260, z: 0.8, move: 2 },
+  { t: L.yourTurn.t0 + 0.3, x: 2600, y: 20, z: 1.4, move: 1.6 },
+  { t: L.shukran1.t0 + 0.4, ...head('salim', L.shukran1.t0, 1.6, 40), move: 1.4 },
+  { t: L.signal.t0 + 0.3, ...head('hamad', L.signal.t0, 2.0), move: 1.6 },
+  { t: tHearWater + 0.5, x: 1950, y: 640, z: 1.4, move: 1.4 },
+  { t: L.noLights.t0 + 0.6, x: 1200, y: 450, z: 0.75, move: 1.6 },
+  { t: tLookSky + 0.6, x: 1700, y: 100, z: 0.7, move: 1.6 },
+  { t: L.heater.t0 + 0.4, ...head('hamad', L.heater.t0, 2.0), move: 1.4 },
+  { t: L.goatBath.t0 + 0.4, x: 2000, y: 600, z: 1.6, move: 1.2 },
+  { t: L.counted.t0 + 0.4, ...head('hamad', L.counted.t0, 1.5, 0), move: 1.2 },
+  { t: L.haveCame.t0 + 0.4, x: 1300, y: 400, z: 0.7, move: 1.8 },
+  { t: L.bowl.t0, ...head('mariam', L.bowl.t0, 1.7, 40), move: 1.4 },
+  { t: L.fam1.t0 + 0.4, x: 1950, y: 560, z: 0.95, move: 1.6 },
+  { t: L.famEarly.t0 + 0.3, x: 2050, y: 300, z: 0.72, move: 2.2 },
+  { t: L.everyState.t0 + 0.6, x: 1900, y: 250, z: 0.5, move: 2 },
+  { t: L.famShukran.t0 + 0.6, x: 1960, y: 560, z: 1.1, move: 2 },
+  { t: tToGate0 + 2, x: 2500, y: 60, z: 1.2, move: 3 },
+  { t: L.clears.t0 + 0.4, x: 2700, y: -40, z: 1.8, move: 1.6 },
+  { t: tGate + 0.2, x: 2300, y: 640, z: 1.5, move: 1.6 },
+  { t: tPour + 1.2, x: 2550, y: 700, z: 0.95, move: 2 },
+  { t: L.gigi.t0 + 0.6, x: 1900, y: 300, z: 0.55, move: 2 },
+  { t: L.gigi.t1 - 0.4, x: 1950, y: 420, z: 0.85, move: 2.5 },
+];
+const KEYS = shotsToKeys(shots, 2.0);
+// keep the family's feet above the caption band (soft, weighted by how near the middle of the frame they are)
+function cam(t) {
+  const c = camAt(KEYS, t, 1);
+  if (t > L.above.t0) return c;
+  let need = -1e9, wsum = 0;
+  for (const who of ['salim', 'hamad', 'mariam']) {
+    const p = posOf(who, t), sx = (p.x - c.x) * c.z, w = 1 - smooth(700, 1100, Math.abs(sx));
+    if (w <= 0) continue;
+    const y = p.y - (850 - 540) / c.z;           // camera y that puts the feet at screen y 850
+    need = Math.max(need, lerp(c.y, y, w)); wsum += w;
+  }
+  if (wsum > 0 && need > c.y) c.y = need;
+  return c;
+}
+
+function inside(c, t) {
+  const cm = cam(t);
+  sky(c, t, cm);
+  c.save(); applyCam(c, cm);
+  worldBack(c, t);
+  gigi(c, t);
+  doorProps(c, t);
+  water(c, t);
+  songPictures(c, t);
+  folk(c, t);
+  c.restore();
+  aerial(c, t, win(t, L.above.t0 - 0.3, D + 5, 1.2, 1));
+  // a cold blue-black at the very start (no lights at all), lifting as the lantern is lit
+  const night = 0.35 * (1 - smooth(L.stands.t0, L.stands.t1 + 1, t));
+  if (night > 0) { c.fillStyle = `rgba(2,3,14,${night})`; c.fillRect(0, 0, W, H); }
+}
+
+// ---------------------------------------------------------------- the frame: in through the window, out again
+const render = stage.onFrame((t) => {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const kIn = easeIO(ramp(t, L.title.t0 + 0.2, Math.max(2.5, L.village.t0 + 0.4 - L.title.t0)));
+  const kOut = easeIO(ramp(t, tOutA, tOutB - tOutA));
+  const k = Math.min(kIn, 1 - kOut);
+  const warm = { brazil: 1, japan: 1, oman: t >= tWarm ? 1 : 0 };
+  nightShot(ctx, 'oman', k, t, (c) => inside(c, t), { warm });
+  // the wall's one voice: a ring of gold around the window as "Shukran" answers
+  if (k < 0.05 && t > L.wall.t0 - 0.3) { const a = win(t, L.wall.t0 - 0.3, D + 3, 0.3, 1);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,210,130,${0.6 * a})`; ctx.lineWidth = 3;
+    const u = ramp(t, L.wall.t0 - 0.3, 1.2); ctx.beginPath(); ctx.arc(612, 590, 40 + u * 60, 0, TAU); ctx.stroke(); ctx.restore(); }
+});
+{ const qb = new URLSearchParams(location.search).get('bench');
+  if (qb) { const b0 = performance.now(); for (let i = 0; i < 20; i++) { render(parseFloat(qb) + i * 0.1); ctx.getImageData(0, 0, 1, 1); } document.documentElement.dataset.benchMs = ((performance.now() - b0) / 20).toFixed(1); } }
+</script>
+</body>
+</html>
