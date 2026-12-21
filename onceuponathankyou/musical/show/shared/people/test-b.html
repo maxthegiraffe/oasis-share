@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>People test B: Peru, Korea, France, Israel</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #eee; font: 14px -apple-system, system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 56.25vw; max-height: 100vh; max-width: 177.8vh; margin: 0 auto; }
+  #bar { position: fixed; left: 8px; bottom: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  #bar button { font: inherit; background: #2a2a2a; color: #eee; border: 1px solid #555; border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+  #bar button.on { background: #e9c46a; color: #111; }
+  #err { position: fixed; top: 8px; left: 8px; color: #ff8a80; white-space: pre; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div id="bar"></div>
+<div id="err"></div>
+<script type="module">
+// Draws the four families of people modules B side by side. Poses cycle every few seconds and the mouth
+// toggles on and off, so idle motion, blinking and talking can all be checked.
+// URL: ?pose=sit (hold one pose)  ?t=12.5 (freeze time, for screenshots)  ?talk=1 (mouths open)  ?fam=korea (one family, big)
+const q = new URLSearchParams(location.search);
+const FAMS = [
+  { key: 'peru', title: 'Peru', bg: ['#3b1f2b', '#7a2f2a'], fg: '#f4c56a' },
+  { key: 'korea', title: 'Korea', bg: ['#efe4cf', '#d9c7a6'], fg: '#4a382c' },
+  { key: 'france', title: 'France', bg: ['#141d3d', '#2b3b6e'], fg: '#f3d88f' },
+  { key: 'israel', title: 'Israel', bg: ['#0f1a44', '#1c2c66'], fg: '#e8c46a' },
+];
+const POSES = ['stand', 'walk', 'sit', 'point', 'hug', 'lookUp', 'sad', 'happy', 'sing', 'kneel'];
+const err = document.getElementById('err');
+window.addEventListener('error', e => { err.textContent += e.message + '\n'; });
+
+const mods = {};
+await Promise.all(FAMS.map(async f => {
+  try { mods[f.key] = await import(`./${f.key}.js`); }
+  catch (e) { err.textContent += `${f.key}.js: ${e.message}\n`; console.error(e); }
+}));
+
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = 1920, H = 1080;
+const fixedPose = q.get('pose'), fixedT = q.has('t') ? parseFloat(q.get('t')) : null;
+const forceTalk = q.has('talk') ? parseFloat(q.get('talk')) : null;
+const only = q.get('fam');
+let held = fixedPose;
+
+const bar = document.getElementById('bar');
+for (const p of ['cycle', ...POSES]) {
+  const b = document.createElement('button');
+  b.textContent = p;
+  b.onclick = () => { held = p === 'cycle' ? null : p; for (const x of bar.children) x.classList.toggle('on', x === b); };
+  if ((held || 'cycle') === p) b.classList.add('on');
+  bar.appendChild(b);
+}
+
+function panel(f, px, pw, t) {
+  const m = mods[f.key];
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, f.bg[0]); g.addColorStop(1, f.bg[1]);
+  ctx.fillStyle = g; ctx.fillRect(px, 0, pw, H);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(px, H * 0.78, pw, H * 0.22);
+  ctx.fillStyle = f.fg; ctx.font = '600 30px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(f.title, px + pw / 2, 46);
+  if (!m) { ctx.fillText('(module missing)', px + pw / 2, H / 2); return; }
+  const list = Object.keys(m.people);
+  const k = Math.min(1, (pw - 40) / list.reduce((a, w) => a + (m.people[w].kid ? 150 : 190), 0));
+  const scale = (only ? 1.5 : 0.8) * k;
+  const slot = pw / list.length;
+  const pose = held || POSES[Math.floor(t / 3) % POSES.length];
+  list.forEach((who, i) => {
+    const x = px + slot * (i + 0.5);
+    const y = H * 0.8;
+    // each person talks in turn, so every mouth is seen open and shut
+    const turn = Math.floor(t / 0.9) % list.length === i;
+    const talk = forceTalk ?? (turn ? 0.35 + 0.65 * Math.abs(Math.sin(t * 11 + i)) : 0);
+    m.drawPerson(ctx, who, { x, y, scale, t, talk, pose, facing: i < list.length / 2 ? 1 : -1 });
+    ctx.fillStyle = f.fg; ctx.font = '500 17px -apple-system, system-ui, sans-serif';
+    ctx.fillText(m.people[who].name, x, H * 0.8 + 34);
+    ctx.globalAlpha = 0.7; ctx.fillText(`${m.people[who].age}${talk > 0 ? '  (talking)' : ''}`, x, H * 0.8 + 56); ctx.globalAlpha = 1;
+  });
+  ctx.fillStyle = f.fg; ctx.font = '500 20px -apple-system, system-ui, sans-serif';
+  ctx.fillText(`pose: ${pose}`, px + pw / 2, 76);
+}
+
+const t0 = performance.now();
+let frames = 0;
+function frame(now) {
+  const t = fixedT ?? (now - t0) / 1000;
+  ctx.clearRect(0, 0, W, H);
+  const fams = only ? FAMS.filter(f => f.key === only) : FAMS;
+  const pw = W / fams.length;
+  fams.forEach((f, i) => panel(f, i * pw, pw, t));
+  window.__frames = ++frames;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
