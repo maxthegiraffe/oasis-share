@@ -1,0 +1,237 @@
+{
+ "scene": 20,
+ "title": "Scene 20. Finale: Once Upon a Thank You",
+ "duration": 199.69,
+ "song": {
+  "track": "20",
+  "title": "Once Upon a Thank You (Finale)",
+  "t0": 66.44,
+  "t1": 165.21
+ },
+ "lines": [
+  {
+   "t0": 0.4,
+   "t1": 4.4,
+   "who": "narrator",
+   "text": "Scene twenty. Finale: Once Upon a Thank You.",
+   "kind": "narration"
+  },
+  {
+   "t0": 5.0,
+   "t1": 15.88,
+   "who": "narrator",
+   "text": "Eight warm windows. The families step out of their homes into one shared light at the front of the stage. Gigi stands among them, her head above the world.",
+   "kind": "narration"
+  },
+  {
+   "t0": 16.48,
+   "t1": 32.08,
+   "who": "narrator",
+   "text": "As each word of the chorus rings out, a family steps forward: Grandpa Walt, Maisie, Luke, Mom and Biscuit, the porch light glowing behind them; Bia, Davi, Mãe and Seu Jorge, with the hill;",
+   "kind": "narration"
+  },
+  {
+   "t0": 32.68,
+   "t1": 35.24,
+   "who": "narrator",
+   "text": "Jaddi Salim, Hamad and Mariam.",
+   "kind": "narration"
+  },
+  {
+   "t0": 35.84,
+   "t1": 51.84,
+   "who": "narrator",
+   "text": "Obaachan Fumiko and Hana, holding the gold-veined bowl between them; Abuela Rosa, Inti and Killa, as the first few drops of rain fall on Peru; Harabeoji Min-ho, Jun and Seo-yeon.",
+   "kind": "narration"
+  },
+  {
+   "t0": 52.44,
+   "t1": 65.24,
+   "who": "narrator",
+   "text": "Léa, Théo and Madame Odette; Saba Avi, Tamar, Eitan, Ima and Abba. Then the full chorus again, all eight words, every voice in the house.",
+   "kind": "narration"
+  },
+  {
+   "t0": 78.94,
+   "t1": 80.66,
+   "who": "company",
+   "kind": "sung",
+   "text": "We say thank you"
+  },
+  {
+   "t0": 82.22,
+   "t1": 83.92,
+   "who": "company",
+   "kind": "sung",
+   "text": "Obrigado"
+  },
+  {
+   "t0": 86.1,
+   "t1": 87.12,
+   "who": "company",
+   "kind": "sung",
+   "text": "Shukran"
+  },
+  {
+   "t0": 88.62,
+   "t1": 90.36,
+   "who": "company",
+   "kind": "sung",
+   "text": "Arigato"
+  },
+  {
+   "t0": 91.8,
+   "t1": 93.32,
+   "who": "company",
+   "kind": "sung",
+   "text": "Muchas gracias"
+  },
+  {
+   "t0": 95.82,
+   "t1": 97.6,
+   "who": "company",
+   "kind": "sung",
+   "text": "Kamsahamnida"
+  },
+  {
+   "t0": 98.24,
+   "t1": 100.92,
+   "who": "company",
+   "kind": "sung",
+   "text": "Merci beaucoup"
+  },
+  {
+   "t0": 101.46,
+   "t1": 103.08,
+   "who": "company",
+   "kind": "sung",
+   "text": "Toda raba"
+  },
+  {
+   "t0": 107.98,
+   "t1": 109.72,
+   "who": "company",
+   "kind": "sung",
+   "text": "We say thank you"
+  },
+  {
+   "t0": 111.24,
+   "t1": 112.74,
+   "who": "company",
+   "kind": "sung",
+   "text": "Obrigado"
+  },
+  {
+   "t0": 115.12,
+   "t1": 117.58,
+   "who": "company",
+   "kind": "sung",
+   "text": "Shukran"
+  },
+  {
+   "t0": 117.64,
+   "t1": 119.36,
+   "who": "company",
+   "kind": "sung",
+   "text": "Arigato"
+  },
+  {
+   "t0": 120.82,
+   "t1": 124.36,
+   "who": "company",
+   "kind": "sung",
+   "text": "Muchas gracias"
+  },
+  {
+   "t0": 124.84,
+   "t1": 126.64,
+   "who": "company",
+   "kind": "sung",
+   "text": "Kamsahamnida"
+  },
+  {
+   "t0": 127.28,
+   "t1": 130.02,
+   "who": "company",
+   "kind": "sung",
+   "text": "Merci beaucoup"
+  },
+  {
+   "t0": 130.44,
+   "t1": 131.88,
+   "who": "company",
+   "kind": "sung",
+   "text": "Toda raba"
+  },
+  {
+   "t0": 136.96,
+   "t1": 145.7,
+   "who": "company",
+   "kind": "sung",
+   "text": "We say thank you"
+  },
+  {
+   "t0": 145.88,
+   "t1": 149.78,
+   "who": "company",
+   "kind": "sung",
+   "text": "Ooh"
+  },
+  {
+   "t0": 149.78,
+   "t1": 149.78,
+   "who": "company",
+   "kind": "sung",
+   "text": "We say thank you"
+  },
+  {
+   "t0": 149.78,
+   "t1": 149.78,
+   "who": "company",
+   "kind": "sung",
+   "text": "Ooh"
+  },
+  {
+   "t0": 149.84,
+   "t1": 151.62,
+   "who": "company",
+   "kind": "sung",
+   "text": "We say thank you"
+  },
+  {
+   "t0": 157.0,
+   "t1": 158.04,
+   "who": "company",
+   "kind": "sung",
+   "text": "Thank you"
+  },
+  {
+   "t0": 166.41,
+   "t1": 173.69,
+   "who": "narrator",
+   "text": "The wall of the Earth glows. Gigi walks down to the edge of the stage and lowers her neck toward the audience.",
+   "kind": "narration"
+  },
+  {
+   "t0": 174.29,
+   "t1": 184.05,
+   "who": "narrator",
+   "text": "All the light gathers on Maisie and Grandpa Walt, the porch light behind them. The porch light stays on a moment after everything else. Blackout.",
+   "kind": "narration"
+  },
+  {
+   "t0": 184.65,
+   "t1": 196.97,
+   "who": "narrator",
+   "text": "Curtain call: the eight families in their own celebration dress, the elders, More in his plain clothes, Gigi and her operators, the conductor and the orchestra standing in the pit.",
+   "kind": "narration"
+  },
+  {
+   "t0": 197.57,
+   "t1": 199.09,
+   "who": "narrator",
+   "text": "The end.",
+   "kind": "narration"
+  }
+ ]
+}

@@ -1,0 +1,237 @@
+{
+ "scene": 12,
+ "title": "Scene 12. We say...",
+ "duration": 234.99,
+ "song": {
+  "track": "12",
+  "title": "We Say... (Act Two Finale)",
+  "t0": 145.71,
+  "t1": 208.11
+ },
+ "lines": [
+  {
+   "t0": 0.4,
+   "t1": 2.72,
+   "who": "narrator",
+   "text": "Scene twelve. We say.",
+   "kind": "narration"
+  },
+  {
+   "t0": 3.32,
+   "t1": 9.24,
+   "who": "narrator",
+   "text": "Five warm windows. Three still dark. The light finds them one at a time.",
+   "kind": "narration"
+  },
+  {
+   "t0": 9.84,
+   "t1": 24.32,
+   "who": "narrator",
+   "text": "Korea, five in the morning. The apartment is cold; the heating died with the grid. Across the river one tower blazes with light: a building with its own generator. Do-hyun's building.",
+   "kind": "narration"
+  },
+  {
+   "t0": 24.92,
+   "t1": 32.44,
+   "who": "jun",
+   "text": "Of course. Of course his building has a generator. Even the end of the world is better at his place.",
+   "kind": "speech"
+  },
+  {
+   "t0": 33.04,
+   "t1": 39.2,
+   "who": "narrator",
+   "text": "A faint shimmer at the window: More, a ghost of himself, no screen to live in.",
+   "kind": "narration"
+  },
+  {
+   "t0": 39.8,
+   "t1": 42.76,
+   "who": "more",
+   "text": "Even in the dark, darling. They've got more.",
+   "kind": "speech"
+  },
+  {
+   "t0": 43.36,
+   "t1": 51.6,
+   "who": "narrator",
+   "text": "Jun grabs his coat and slams out into the black stairwell. Twenty-two floors down. Seo-yeon starts to cry.",
+   "kind": "narration"
+  },
+  {
+   "t0": 52.2,
+   "t1": 60.52,
+   "who": "narrator",
+   "text": "Harabeoji rises slowly, takes a flashlight and an old cloth-bound book from the shelf, and follows him, one step at a time.",
+   "kind": "narration"
+  },
+  {
+   "t0": 61.12,
+   "t1": 75.2,
+   "who": "narrator",
+   "text": "Peru, nightfall. The sun finally sets over the Sacred Valley. No rain. Not a cloud. Killa finds Abuela Rosa kneeling in the dry field in the dark, holding a small bundle.",
+   "kind": "narration"
+  },
+  {
+   "t0": 75.8,
+   "t1": 78.2,
+   "who": "killa",
+   "text": "Abuela? What are you doing?",
+   "kind": "speech"
+  },
+  {
+   "t0": 78.8,
+   "t1": 80.48,
+   "who": "narrator",
+   "text": "No answer.",
+   "kind": "narration"
+  },
+  {
+   "t0": 81.08,
+   "t1": 88.04,
+   "who": "killa",
+   "text": "Abuela, what if nothing grows? What if we have to sell the farm? Where would we even go?",
+   "kind": "speech"
+  },
+  {
+   "t0": 88.49,
+   "t1": 92.33,
+   "who": "rosa",
+   "text": "Tomorrow, before the sun, you help me. Then you can be afraid.",
+   "kind": "speech"
+  },
+  {
+   "t0": 92.78,
+   "t1": 95.66,
+   "who": "more",
+   "text": "What if, what if, what if.",
+   "kind": "speech"
+  },
+  {
+   "t0": 96.26,
+   "t1": 112.02,
+   "who": "narrator",
+   "text": "The United States, night. Four hours in the dark. The farmhouse by lamplight. Maisie has found Grandma's recipe box: every card in her handwriting, the pie card stained with fifty years of apples.",
+   "kind": "narration"
+  },
+  {
+   "t0": 112.62,
+   "t1": 120.3,
+   "who": "narrator",
+   "text": "Grandpa puts on his coat, takes a flashlight and walks out the back door toward the dark orchard. Biscuit follows him.",
+   "kind": "narration"
+  },
+  {
+   "t0": 120.9,
+   "t1": 123.54,
+   "who": "maisie",
+   "text": "Grandpa? Where are you going?",
+   "kind": "speech"
+  },
+  {
+   "t0": 123.99,
+   "t1": 125.27,
+   "who": "luke",
+   "text": "Leave him, Maisie.",
+   "kind": "speech"
+  },
+  {
+   "t0": 125.87,
+   "t1": 130.67,
+   "who": "narrator",
+   "text": "She doesn't. She takes her plush giraffe and follows him out into the dark.",
+   "kind": "narration"
+  },
+  {
+   "t0": 131.27,
+   "t1": 133.19,
+   "who": "more",
+   "text": "Did you think I needed electricity?",
+   "kind": "speech"
+  },
+  {
+   "t0": 133.79,
+   "t1": 144.51,
+   "who": "narrator",
+   "text": "Gigi stands at the center of the world, her head raised, looking at the three dark windows. The whole company, from all eight places, tries the chorus.",
+   "kind": "narration"
+  },
+  {
+   "t0": 149.01,
+   "t1": 156.25,
+   "who": "more",
+   "kind": "sung",
+   "text": "I was never in the screens, darlings. I'm in you."
+  },
+  {
+   "t0": 162.17,
+   "t1": 163.03,
+   "who": "company",
+   "kind": "sung",
+   "text": "We say..."
+  },
+  {
+   "t0": 165.67,
+   "t1": 167.31,
+   "who": "company",
+   "kind": "sung",
+   "text": "Obrigado"
+  },
+  {
+   "t0": 169.49,
+   "t1": 170.73,
+   "who": "company",
+   "kind": "sung",
+   "text": "Shukran"
+  },
+  {
+   "t0": 171.99,
+   "t1": 173.67,
+   "who": "company",
+   "kind": "sung",
+   "text": "Arigato"
+  },
+  {
+   "t0": 175.07,
+   "t1": 176.69,
+   "who": "company",
+   "kind": "sung",
+   "text": "Merci beaucoup"
+  },
+  {
+   "t0": 179.09,
+   "t1": 181.27,
+   "who": "company",
+   "kind": "sung",
+   "text": "Toda raba"
+  },
+  {
+   "t0": 209.31,
+   "t1": 221.39,
+   "who": "narrator",
+   "text": "Silence where the American word should be. Silence where Peru's word should be. Silence where Korea's word should be. The orchestra holds the last chord, unresolved.",
+   "kind": "narration"
+  },
+  {
+   "t0": 221.99,
+   "t1": 226.63,
+   "who": "more",
+   "text": "And when the lights come back, and they will, you'll forget every word of tonight.",
+   "kind": "speech"
+  },
+  {
+   "t0": 227.23,
+   "t1": 231.79,
+   "who": "narrator",
+   "text": "The three dark windows hold their silence. Curtain.",
+   "kind": "narration"
+  },
+  {
+   "t0": 232.39,
+   "t1": 234.39,
+   "who": "narrator",
+   "text": "Intermission.",
+   "kind": "narration"
+  }
+ ]
+}

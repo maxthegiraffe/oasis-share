@@ -1,0 +1,426 @@
+{
+ "scene": 18,
+ "title": "Scene 18. The United States: thank you for the time",
+ "duration": 357.6,
+ "song": {
+  "track": "18",
+  "title": "Thank You for the Time",
+  "t0": 96.53,
+  "t1": 280.53
+ },
+ "lines": [
+  {
+   "t0": 0.4,
+   "t1": 4.64,
+   "who": "narrator",
+   "text": "Scene eighteen. The United States: thank you for the time.",
+   "kind": "narration"
+  },
+  {
+   "t0": 5.24,
+   "t1": 18.04,
+   "who": "narrator",
+   "text": "The old orchard behind the farmhouse, the last of the night. Bare apple trees under the stars. Grandpa Walt sits on an overturned crate under the oldest tree, Biscuit at his feet.",
+   "kind": "narration"
+  },
+  {
+   "t0": 18.64,
+   "t1": 26.16,
+   "who": "narrator",
+   "text": "Maisie arrives with a flashlight and her plush giraffe. A moment later Luke follows, carrying Grandpa's scarf.",
+   "kind": "narration"
+  },
+  {
+   "t0": 26.76,
+   "t1": 28.28,
+   "who": "maisie",
+   "text": "Grandpa?",
+   "kind": "speech"
+  },
+  {
+   "t0": 28.73,
+   "t1": 40.01,
+   "who": "walt",
+   "text": "Your grandma planted this tree the spring we bought the farm. Everybody said it'd never fruit. Fifty Thanksgivings, her pie came off this tree.",
+   "kind": "speech"
+  },
+  {
+   "t0": 40.46,
+   "t1": 42.38,
+   "who": "maisie",
+   "text": "We didn't do the go-around.",
+   "kind": "speech"
+  },
+  {
+   "t0": 42.83,
+   "t1": 43.55,
+   "who": "walt",
+   "text": "I know.",
+   "kind": "speech"
+  },
+  {
+   "t0": 44.0,
+   "t1": 47.28,
+   "who": "maisie",
+   "text": "Tell me a story about her. Please.",
+   "kind": "speech"
+  },
+  {
+   "t0": 47.88,
+   "t1": 52.2,
+   "who": "narrator",
+   "text": "He can't. More's whisper drifts through the bare branches.",
+   "kind": "narration"
+  },
+  {
+   "t0": 52.8,
+   "t1": 55.44,
+   "who": "more",
+   "text": "Fifty-one years. It wasn't enough.",
+   "kind": "speech"
+  },
+  {
+   "t0": 55.89,
+   "t1": 57.57,
+   "who": "walt",
+   "text": "It wasn't.",
+   "kind": "speech"
+  },
+  {
+   "t0": 58.02,
+   "t1": 69.46,
+   "who": "maisie",
+   "text": "Grandma said 'thank' and 'think' are the same word. She said when you think of someone, you're thanking them.",
+   "kind": "speech"
+  },
+  {
+   "t0": 70.06,
+   "t1": 73.9,
+   "who": "narrator",
+   "text": "A long silence. Then Luke, awkwardly, starts.",
+   "kind": "narration"
+  },
+  {
+   "t0": 74.5,
+   "t1": 78.34,
+   "who": "luke",
+   "text": "Do you remember when she drove the tractor into the pond?",
+   "kind": "speech"
+  },
+  {
+   "t0": 78.79,
+   "t1": 81.43,
+   "who": "walt",
+   "text": "She did not drive it into the pond.",
+   "kind": "speech"
+  },
+  {
+   "t0": 81.88,
+   "t1": 84.52,
+   "who": "luke",
+   "text": "The front wheels were in the pond.",
+   "kind": "speech"
+  },
+  {
+   "t0": 84.97,
+   "t1": 90.01,
+   "who": "walt",
+   "text": "The front wheels. She said the brakes were 'more of a suggestion'.",
+   "kind": "speech"
+  },
+  {
+   "t0": 90.61,
+   "t1": 95.33,
+   "who": "narrator",
+   "text": "And then the stories come. Grandpa looks up into the old tree.",
+   "kind": "narration"
+  },
+  {
+   "t0": 120.25,
+   "t1": 123.57,
+   "who": "walt",
+   "kind": "sung",
+   "text": "I met her at a barn dance"
+  },
+  {
+   "t0": 124.01,
+   "t1": 126.45,
+   "who": "walt",
+   "kind": "sung",
+   "text": "In the summer of '74."
+  },
+  {
+   "t0": 127.83,
+   "t1": 131.01,
+   "who": "walt",
+   "kind": "sung",
+   "text": "She stepped on my foot, and she laughed at me,"
+  },
+  {
+   "t0": 131.47,
+   "t1": 134.53,
+   "who": "walt",
+   "kind": "sung",
+   "text": "And she pulled me back onto the floor."
+  },
+  {
+   "t0": 135.67,
+   "t1": 138.91,
+   "who": "walt",
+   "kind": "sung",
+   "text": "And every November, at that table,"
+  },
+  {
+   "t0": 139.45,
+   "t1": 142.07,
+   "who": "walt",
+   "kind": "sung",
+   "text": "She made us go round, every face."
+  },
+  {
+   "t0": 144.57,
+   "t1": 145.59,
+   "who": "walt",
+   "kind": "sung",
+   "text": "Fifty-one years of her."
+  },
+  {
+   "t0": 146.25,
+   "t1": 150.09,
+   "who": "walt",
+   "kind": "sung",
+   "text": "And now there's no time. And there's no space."
+  },
+  {
+   "t0": 152.99,
+   "t1": 155.55,
+   "who": "walt",
+   "kind": "sung",
+   "text": "Thank you for the time."
+  },
+  {
+   "t0": 156.29,
+   "t1": 158.81,
+   "who": "walt",
+   "kind": "sung",
+   "text": "It was never enough."
+  },
+  {
+   "t0": 159.95,
+   "t1": 163.35,
+   "who": "walt",
+   "kind": "sung",
+   "text": "It was every day for fifty-one years,"
+  },
+  {
+   "t0": 163.41,
+   "t1": 166.35,
+   "who": "walt",
+   "kind": "sung",
+   "text": "And it was never enough."
+  },
+  {
+   "t0": 167.05,
+   "t1": 170.27,
+   "who": "walt",
+   "kind": "sung",
+   "text": "But I won't count what I lost."
+  },
+  {
+   "t0": 170.93,
+   "t1": 174.17,
+   "who": "walt",
+   "kind": "sung",
+   "text": "I'll count what was mine:"
+  },
+  {
+   "t0": 176.45,
+   "t1": 181.11,
+   "who": "walt",
+   "kind": "sung",
+   "text": "Every morning, every harvest, every song."
+  },
+  {
+   "t0": 182.49,
+   "t1": 184.83,
+   "who": "walt",
+   "kind": "sung",
+   "text": "Thank you for the time."
+  },
+  {
+   "t0": 192.21,
+   "t1": 197.19,
+   "who": "maisie",
+   "kind": "sung",
+   "text": "She gave me this the summer I was small."
+  },
+  {
+   "t0": 198.03,
+   "t1": 204.45,
+   "who": "maisie",
+   "kind": "sung",
+   "text": "She said a giraffe can see what's coming from far away."
+  },
+  {
+   "t0": 205.47,
+   "t1": 209.93,
+   "who": "maisie",
+   "kind": "sung",
+   "text": "That's why it's never afraid at all."
+  },
+  {
+   "t0": 213.03,
+   "t1": 217.45,
+   "who": "walt",
+   "kind": "sung",
+   "text": "Look at it. Look at all of it."
+  },
+  {
+   "t0": 219.85,
+   "t1": 222.87,
+   "who": "june",
+   "kind": "sung",
+   "text": "Don't count the days I'm gone, Walt."
+  },
+  {
+   "t0": 223.93,
+   "t1": 227.73,
+   "who": "june",
+   "kind": "sung",
+   "text": "Count the ones we had."
+  },
+  {
+   "t0": 229.79,
+   "t1": 232.19,
+   "who": "family",
+   "kind": "sung",
+   "text": "Thank you for the time."
+  },
+  {
+   "t0": 233.07,
+   "t1": 235.51,
+   "who": "family",
+   "kind": "sung",
+   "text": "It was never enough."
+  },
+  {
+   "t0": 236.75,
+   "t1": 240.11,
+   "who": "family",
+   "kind": "sung",
+   "text": "It was every day for fifty-one years,"
+  },
+  {
+   "t0": 240.17,
+   "t1": 243.05,
+   "who": "family",
+   "kind": "sung",
+   "text": "And it was more than enough."
+  },
+  {
+   "t0": 243.25,
+   "t1": 246.91,
+   "who": "family",
+   "kind": "sung",
+   "text": "And I won't count what I lost."
+  },
+  {
+   "t0": 247.57,
+   "t1": 250.91,
+   "who": "family",
+   "kind": "sung",
+   "text": "I'll count what was mine."
+  },
+  {
+   "t0": 253.33,
+   "t1": 257.95,
+   "who": "family",
+   "kind": "sung",
+   "text": "Every morning, every harvest, every song:"
+  },
+  {
+   "t0": 259.73,
+   "t1": 262.23,
+   "who": "family",
+   "kind": "sung",
+   "text": "Thank you for the time."
+  },
+  {
+   "t0": 274.65,
+   "t1": 275.35,
+   "who": "walt",
+   "kind": "sung",
+   "text": "Thank you."
+  },
+  {
+   "t0": 281.73,
+   "t1": 293.17,
+   "who": "narrator",
+   "text": "Upstage, in a warm light, last year's Thanksgiving appears: the long table, falling leaves, Biscuit begging under it, and Grandma June at the head, laughing.",
+   "kind": "narration"
+  },
+  {
+   "t0": 293.77,
+   "t1": 304.73,
+   "who": "narrator",
+   "text": "Over the orchard Gigi arrives out of the dark and lowers her neck, not to Maisie this time, but to Grandpa. He is the first grown-up in the show to see her.",
+   "kind": "narration"
+  },
+  {
+   "t0": 305.33,
+   "t1": 315.57,
+   "who": "narrator",
+   "text": "He looks up and sees his whole life from above: the farm, the orchard, fifty-one Thanksgiving tables, his children, the grandchildren beside him.",
+   "kind": "narration"
+  },
+  {
+   "t0": 316.17,
+   "t1": 322.09,
+   "who": "walt",
+   "text": "All right. The go-around. Your grandma would never forgive me. Luke.",
+   "kind": "speech"
+  },
+  {
+   "t0": 322.54,
+   "t1": 329.1,
+   "who": "luke",
+   "text": "Her pie. And that she let me drive the tractor when I was seven and never told Mom.",
+   "kind": "speech"
+  },
+  {
+   "t0": 329.55,
+   "t1": 334.51,
+   "who": "maisie",
+   "text": "My giraffe. And Grandma. And you.",
+   "kind": "speech"
+  },
+  {
+   "t0": 334.96,
+   "t1": 337.28,
+   "who": "walt",
+   "text": "Fifty-one years, June.",
+   "kind": "speech"
+  },
+  {
+   "t0": 337.88,
+   "t1": 345.56,
+   "who": "narrator",
+   "text": "He turns his flashlight back toward the dark house, the way she always left the porch light on so he could find his way in from the orchard.",
+   "kind": "narration"
+  },
+  {
+   "t0": 346.16,
+   "t1": 353.84,
+   "who": "narrator",
+   "text": "Grandma June and the table fade. The American window turns warm. The voice from the wall, at last.",
+   "kind": "narration"
+  },
+  {
+   "t0": 354.44,
+   "t1": 357.0,
+   "who": "wall",
+   "text": "Thank you.",
+   "kind": "speech"
+  }
+ ]
+}

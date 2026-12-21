@@ -1,0 +1,370 @@
+{
+ "scene": 16,
+ "title": "Scene 16. Peru: thank you in advance",
+ "duration": 286.63,
+ "song": {
+  "track": "16",
+  "title": "Thank You in Advance",
+  "t0": 52.83,
+  "t1": 247.79
+ },
+ "lines": [
+  {
+   "t0": 0.4,
+   "t1": 3.6,
+   "who": "narrator",
+   "text": "Scene sixteen. Peru: thank you in advance.",
+   "kind": "narration"
+  },
+  {
+   "t0": 4.2,
+   "t1": 12.2,
+   "who": "narrator",
+   "text": "The Sacred Valley, before dawn. Abuela Rosa leads Inti and Killa by lamplight to the highest corner of the field.",
+   "kind": "narration"
+  },
+  {
+   "t0": 12.8,
+   "t1": 21.84,
+   "who": "narrator",
+   "text": "She kneels and opens her bundle: corn, seeds, flowers, a piece of sweet bread, three leaves, a cup of chicha morada.",
+   "kind": "narration"
+  },
+  {
+   "t0": 22.44,
+   "t1": 23.72,
+   "who": "killa",
+   "text": "What is all this?",
+   "kind": "speech"
+  },
+  {
+   "t0": 24.17,
+   "t1": 32.17,
+   "who": "rosa",
+   "text": "A pago a la tierra. A payment to the earth. My mother's mother made it here, every year, before the rain.",
+   "kind": "speech"
+  },
+  {
+   "t0": 32.62,
+   "t1": 38.62,
+   "who": "killa",
+   "text": "We're paying her? She hasn't given us anything. It hasn't rained in six weeks.",
+   "kind": "speech"
+  },
+  {
+   "t0": 39.07,
+   "t1": 43.55,
+   "who": "rosa",
+   "text": "We don't thank her so she gives. We thank her because she already gave.",
+   "kind": "speech"
+  },
+  {
+   "t0": 44.15,
+   "t1": 45.83,
+   "who": "narrator",
+   "text": "She hands Inti the flowers.",
+   "kind": "narration"
+  },
+  {
+   "t0": 46.43,
+   "t1": 51.63,
+   "who": "rosa",
+   "text": "'Gracias' comes from gratia. A gift that nobody had to give.",
+   "kind": "speech"
+  },
+  {
+   "t0": 76.39,
+   "t1": 80.01,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "Before the seed goes in the ground,"
+  },
+  {
+   "t0": 81.77,
+   "t1": 84.73,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "Before a single cloud,"
+  },
+  {
+   "t0": 86.61,
+   "t1": 89.61,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "We kneel and we give thanks to her"
+  },
+  {
+   "t0": 91.05,
+   "t1": 94.43,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "In the dark, and out loud."
+  },
+  {
+   "t0": 96.41,
+   "t1": 98.89,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "Not for what she's going to give,"
+  },
+  {
+   "t0": 101.21,
+   "t1": 103.91,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "Not to make the rain begin,"
+  },
+  {
+   "t0": 105.39,
+   "t1": 108.07,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "But for every year she's carried us"
+  },
+  {
+   "t0": 109.99,
+   "t1": 113.59,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "And every year she'll carry us again."
+  },
+  {
+   "t0": 116.79,
+   "t1": 118.59,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "Thank you in advance"
+  },
+  {
+   "t0": 118.83,
+   "t1": 120.87,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "For the rain that hasn't come,"
+  },
+  {
+   "t0": 121.23,
+   "t1": 123.15,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "For the road I haven't walked,"
+  },
+  {
+   "t0": 123.43,
+   "t1": 125.73,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "For the things I can't see from"
+  },
+  {
+   "t0": 126.03,
+   "t1": 127.77,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "Where I'm standing in the dark."
+  },
+  {
+   "t0": 127.99,
+   "t1": 132.21,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "Fear says \"what if.\" Trust says \"thanks.\""
+  },
+  {
+   "t0": 133.03,
+   "t1": 139.99,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "Muchas gracias, muchas gracias,"
+  },
+  {
+   "t0": 140.79,
+   "t1": 142.41,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "Thank you in advance."
+  },
+  {
+   "t0": 151.63,
+   "t1": 154.59,
+   "who": "killa",
+   "kind": "sung",
+   "text": "What if the rain never comes?"
+  },
+  {
+   "t0": 156.43,
+   "t1": 159.39,
+   "who": "killa",
+   "kind": "sung",
+   "text": "What if the field stays dry?"
+  },
+  {
+   "t0": 161.23,
+   "t1": 164.21,
+   "who": "killa",
+   "kind": "sung",
+   "text": "What if we have to sell the farm"
+  },
+  {
+   "t0": 164.27,
+   "t1": 166.99,
+   "who": "killa",
+   "kind": "sung",
+   "text": "And say goodbye?"
+  },
+  {
+   "t0": 169.99,
+   "t1": 171.65,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "Then thank it now, mija."
+  },
+  {
+   "t0": 173.91,
+   "t1": 177.89,
+   "who": "rosa",
+   "kind": "sung",
+   "text": "Thank the field before it grows."
+  },
+  {
+   "t0": 180.39,
+   "t1": 183.53,
+   "who": "killa",
+   "kind": "sung",
+   "text": "Thank you for the clouds I can't see yet,"
+  },
+  {
+   "t0": 184.81,
+   "t1": 187.91,
+   "who": "killa",
+   "kind": "sung",
+   "text": "For the seeds asleep in the ground,"
+  },
+  {
+   "t0": 189.61,
+   "t1": 192.97,
+   "who": "killa",
+   "kind": "sung",
+   "text": "For the hands that planted this field before me,"
+  },
+  {
+   "t0": 194.39,
+   "t1": 197.59,
+   "who": "killa",
+   "kind": "sung",
+   "text": "For the two of you here, safe and sound."
+  },
+  {
+   "t0": 198.49,
+   "t1": 201.61,
+   "who": "inti",
+   "kind": "sung",
+   "text": "Thank you in advance for my birthday present!"
+  },
+  {
+   "t0": 205.59,
+   "t1": 207.33,
+   "who": "family",
+   "kind": "sung",
+   "text": "Thank you in advance"
+  },
+  {
+   "t0": 207.63,
+   "t1": 209.61,
+   "who": "family",
+   "kind": "sung",
+   "text": "For the rain that hasn't come."
+  },
+  {
+   "t0": 210.03,
+   "t1": 213.15,
+   "who": "family",
+   "kind": "sung",
+   "text": "Fear looks down the road and sees the holes,"
+  },
+  {
+   "t0": 213.21,
+   "t1": 215.53,
+   "who": "family",
+   "kind": "sung",
+   "text": "Trust sees the gifts, every one."
+  },
+  {
+   "t0": 215.89,
+   "t1": 217.73,
+   "who": "family",
+   "kind": "sung",
+   "text": "In the dark, before the dawn,"
+  },
+  {
+   "t0": 218.23,
+   "t1": 220.41,
+   "who": "family",
+   "kind": "sung",
+   "text": "We give thanks for what's to come."
+  },
+  {
+   "t0": 220.61,
+   "t1": 224.79,
+   "who": "family",
+   "kind": "sung",
+   "text": "Muchas gracias, muchas gracias,"
+  },
+  {
+   "t0": 230.79,
+   "t1": 234.01,
+   "who": "family",
+   "kind": "sung",
+   "text": "Thank you in advance."
+  },
+  {
+   "t0": 248.99,
+   "t1": 252.59,
+   "who": "narrator",
+   "text": "Gigi rises over the mountains and lowers her neck to Killa.",
+   "kind": "narration"
+  },
+  {
+   "t0": 253.19,
+   "t1": 264.39,
+   "who": "narrator",
+   "text": "She looks up and sees the valley from above in the first gray light: far over the peaks, the first rain clouds gathering; the stone terraces her great-great-grandmothers built;",
+   "kind": "narration"
+  },
+  {
+   "t0": 264.99,
+   "t1": 267.87,
+   "who": "narrator",
+   "text": "the field, and her grandmother and brother kneeling in it.",
+   "kind": "narration"
+  },
+  {
+   "t0": 268.47,
+   "t1": 271.83,
+   "who": "narrator",
+   "text": "Little Inti thanks the world in advance for his birthday present.",
+   "kind": "narration"
+  },
+  {
+   "t0": 272.43,
+   "t1": 274.99,
+   "who": "rosa",
+   "text": "That's not how it works.",
+   "kind": "speech"
+  },
+  {
+   "t0": 275.59,
+   "t1": 284.31,
+   "who": "narrator",
+   "text": "They bury the bundle together. Abuela lets Killa pour the first of the chicha onto the earth. The Peruvian window turns warm.",
+   "kind": "narration"
+  },
+  {
+   "t0": 284.91,
+   "t1": 286.03,
+   "who": "wall",
+   "text": "Muchas gracias.",
+   "kind": "speech"
+  }
+ ]
+}

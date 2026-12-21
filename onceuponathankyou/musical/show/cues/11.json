@@ -1,0 +1,405 @@
+{
+ "scene": 11,
+ "title": "Scene 11. Israel: recognize the good",
+ "duration": 327.78,
+ "song": {
+  "track": "11",
+  "title": "Recognize the Good",
+  "t0": 114.13,
+  "t1": 275.98
+ },
+ "lines": [
+  {
+   "t0": 0.4,
+   "t1": 3.84,
+   "who": "narrator",
+   "text": "Scene eleven. Israel: recognize the good.",
+   "kind": "narration"
+  },
+  {
+   "t0": 4.44,
+   "t1": 14.76,
+   "who": "narrator",
+   "text": "Jerusalem. The Shabbat table by candlelight. Nothing has changed here; the power was off at this table anyway. Saba Avi is delighted.",
+   "kind": "narration"
+  },
+  {
+   "t0": 15.36,
+   "t1": 24.8,
+   "who": "avi",
+   "text": "Every Friday, the whole world thinks we're strange. Tonight, the whole world is keeping Shabbat with us.",
+   "kind": "speech"
+  },
+  {
+   "t0": 25.25,
+   "t1": 25.89,
+   "who": "ima",
+   "text": "Abba.",
+   "kind": "speech"
+  },
+  {
+   "t0": 26.34,
+   "t1": 32.02,
+   "who": "avi",
+   "text": "I'm only saying, they could have called. We have extra chairs.",
+   "kind": "speech"
+  },
+  {
+   "t0": 32.62,
+   "t1": 37.18,
+   "who": "narrator",
+   "text": "Tamar comes in from the balcony and sits as far from Eitan as the table allows.",
+   "kind": "narration"
+  },
+  {
+   "t0": 37.78,
+   "t1": 43.14,
+   "who": "abba",
+   "text": "Six days. You two haven't said one word to each other in six days.",
+   "kind": "speech"
+  },
+  {
+   "t0": 43.59,
+   "t1": 50.23,
+   "who": "tamar",
+   "text": "He posted a video of me falling off the stage at the school play. In the family group. Everyone saw it.",
+   "kind": "speech"
+  },
+  {
+   "t0": 50.68,
+   "t1": 52.04,
+   "who": "eitan",
+   "text": "It was funny.",
+   "kind": "speech"
+  },
+  {
+   "t0": 52.49,
+   "t1": 53.13,
+   "who": "tamar",
+   "text": "For who?",
+   "kind": "speech"
+  },
+  {
+   "t0": 53.58,
+   "t1": 67.42,
+   "who": "avi",
+   "text": "Enough. We play the game. The one from when you were small. Before Kiddush, each person says one good thing about the person on their left.",
+   "kind": "speech"
+  },
+  {
+   "t0": 68.02,
+   "t1": 70.74,
+   "who": "narrator",
+   "text": "Tamar looks to her left. It's Eitan.",
+   "kind": "narration"
+  },
+  {
+   "t0": 71.34,
+   "t1": 72.06,
+   "who": "tamar",
+   "text": "No.",
+   "kind": "speech"
+  },
+  {
+   "t0": 72.51,
+   "t1": 102.03,
+   "who": "avi",
+   "text": "Do you know what our people are named for? Leah has her fourth son and she says, 'This time I will thank.' Hodah. She names him Yehudah. Judah. Every Jew is named for a thank you. And 'toda' is the same word as 'admit'. To thank is to admit: I needed you.",
+   "kind": "speech"
+  },
+  {
+   "t0": 102.48,
+   "t1": 104.08,
+   "who": "tamar",
+   "text": "He doesn't deserve one.",
+   "kind": "speech"
+  },
+  {
+   "t0": 104.53,
+   "t1": 112.93,
+   "who": "avi",
+   "text": "Hakarat hatov does not mean he was right. It means he is not only what he did.",
+   "kind": "speech"
+  },
+  {
+   "t0": 130.79,
+   "t1": 134.17,
+   "who": "avi",
+   "kind": "sung",
+   "text": "Every Friday when the sun goes down"
+  },
+  {
+   "t0": 134.77,
+   "t1": 138.09,
+   "who": "avi",
+   "kind": "sung",
+   "text": "We put the whole loud world away."
+  },
+  {
+   "t0": 138.89,
+   "t1": 142.51,
+   "who": "avi",
+   "kind": "sung",
+   "text": "We light two lights and we look around"
+  },
+  {
+   "t0": 143.13,
+   "t1": 146.69,
+   "who": "avi",
+   "kind": "sung",
+   "text": "At who is here, at who will stay."
+  },
+  {
+   "t0": 147.01,
+   "t1": 150.47,
+   "who": "avi",
+   "kind": "sung",
+   "text": "And before the wine, before the bread,"
+  },
+  {
+   "t0": 151.45,
+   "t1": 154.79,
+   "who": "avi",
+   "kind": "sung",
+   "text": "We do the oldest thing there is:"
+  },
+  {
+   "t0": 155.63,
+   "t1": 159.67,
+   "who": "avi",
+   "kind": "sung",
+   "text": "We name the good. Out loud. Not in your head."
+  },
+  {
+   "t0": 159.79,
+   "t1": 163.11,
+   "who": "avi",
+   "kind": "sung",
+   "text": "We find it, and we say whose it is."
+  },
+  {
+   "t0": 163.27,
+   "t1": 163.53,
+   "who": "avi",
+   "kind": "sung",
+   "text": "Hakarat hatov:"
+  },
+  {
+   "t0": 163.69,
+   "t1": 164.99,
+   "who": "avi",
+   "kind": "sung",
+   "text": "Recognize the good."
+  },
+  {
+   "t0": 165.55,
+   "t1": 167.51,
+   "who": "avi",
+   "kind": "sung",
+   "text": "Not because he earned it,"
+  },
+  {
+   "t0": 167.63,
+   "t1": 169.69,
+   "who": "avi",
+   "kind": "sung",
+   "text": "Not because you should,"
+  },
+  {
+   "t0": 172.55,
+   "t1": 174.51,
+   "who": "avi",
+   "kind": "sung",
+   "text": "But a person is a garden,"
+  },
+  {
+   "t0": 174.63,
+   "t1": 176.47,
+   "who": "avi",
+   "kind": "sung",
+   "text": "Not the one weed that you see."
+  },
+  {
+   "t0": 177.23,
+   "t1": 179.03,
+   "who": "avi",
+   "kind": "sung",
+   "text": "Recognize the good in him,"
+  },
+  {
+   "t0": 179.07,
+   "t1": 180.63,
+   "who": "avi",
+   "kind": "sung",
+   "text": "And then you're free."
+  },
+  {
+   "t0": 189.75,
+   "t1": 192.19,
+   "who": "tamar",
+   "kind": "sung",
+   "text": "Fine. He's... tall."
+  },
+  {
+   "t0": 192.63,
+   "t1": 195.73,
+   "who": "tamar",
+   "kind": "sung",
+   "text": "He's good at editing videos. Clearly."
+  },
+  {
+   "t0": 197.83,
+   "t1": 202.25,
+   "who": "tamar",
+   "kind": "sung",
+   "text": "He eats like a horse, he laughs like a goat."
+  },
+  {
+   "t0": 206.17,
+   "t1": 209.87,
+   "who": "tamar",
+   "kind": "sung",
+   "text": "He carried my costume box, every day for a week,"
+  },
+  {
+   "t0": 210.37,
+   "t1": 213.51,
+   "who": "tamar",
+   "kind": "sung",
+   "text": "Up four flights of stairs to the stage."
+  },
+  {
+   "t0": 214.53,
+   "t1": 218.09,
+   "who": "tamar",
+   "kind": "sung",
+   "text": "He never told anyone. Never once said."
+  },
+  {
+   "t0": 218.45,
+   "t1": 225.03,
+   "who": "tamar",
+   "kind": "sung",
+   "text": "I forgot. I forgot it in all of my rage."
+  },
+  {
+   "t0": 225.08,
+   "t1": 225.18,
+   "who": "family",
+   "kind": "sung",
+   "text": "Hakarat hatov:"
+  },
+  {
+   "t0": 225.23,
+   "t1": 226.55,
+   "who": "family",
+   "kind": "sung",
+   "text": "Recognize the good."
+  },
+  {
+   "t0": 227.07,
+   "t1": 228.87,
+   "who": "family",
+   "kind": "sung",
+   "text": "Not because it's easy,"
+  },
+  {
+   "t0": 229.15,
+   "t1": 230.95,
+   "who": "family",
+   "kind": "sung",
+   "text": "Not because you could,"
+  },
+  {
+   "t0": 234.13,
+   "t1": 236.13,
+   "who": "family",
+   "kind": "sung",
+   "text": "But a person is a garden,"
+  },
+  {
+   "t0": 236.25,
+   "t1": 238.03,
+   "who": "family",
+   "kind": "sung",
+   "text": "Not the one weed that you see."
+  },
+  {
+   "t0": 238.81,
+   "t1": 240.65,
+   "who": "family",
+   "kind": "sung",
+   "text": "Recognize the good in them,"
+  },
+  {
+   "t0": 240.69,
+   "t1": 242.23,
+   "who": "family",
+   "kind": "sung",
+   "text": "And then you're free."
+  },
+  {
+   "t0": 242.78,
+   "t1": 243.68,
+   "who": "tamar",
+   "kind": "sung",
+   "text": "Toda."
+  },
+  {
+   "t0": 243.78,
+   "t1": 244.68,
+   "who": "eitan",
+   "kind": "sung",
+   "text": "Toda raba."
+  },
+  {
+   "t0": 277.18,
+   "t1": 288.7,
+   "who": "narrator",
+   "text": "Gigi's head appears at the balcony door, low, filling it. Tamar turns and, for a moment, sees her week from above: the rehearsals, the stairs, the stage.",
+   "kind": "narration"
+  },
+  {
+   "t0": 289.3,
+   "t1": 292.98,
+   "who": "narrator",
+   "text": "Grudgingly, Tamar finds one good thing to say about her brother.",
+   "kind": "narration"
+  },
+  {
+   "t0": 293.58,
+   "t1": 294.7,
+   "who": "eitan",
+   "text": "Thank you.",
+   "kind": "speech"
+  },
+  {
+   "t0": 295.3,
+   "t1": 306.26,
+   "who": "narrator",
+   "text": "Then Tamar stops and, quietly, tells the truth: Eitan carried her costume box up four flights of stairs, every day for a week, and never told anyone.",
+   "kind": "narration"
+  },
+  {
+   "t0": 306.86,
+   "t1": 317.42,
+   "who": "eitan",
+   "text": "I deleted the video. On Sunday. I didn't know how to tell you.",
+   "kind": "speech"
+  },
+  {
+   "t0": 318.02,
+   "t1": 324.42,
+   "who": "narrator",
+   "text": "Saba lifts the cup for Kiddush. The candles burn. The Israeli window turns warm.",
+   "kind": "narration"
+  },
+  {
+   "t0": 325.02,
+   "t1": 327.18,
+   "who": "wall",
+   "text": "Toda raba.",
+   "kind": "speech"
+  }
+ ]
+}

@@ -1,0 +1,454 @@
+{
+ "scene": 2,
+ "title": "Scene 2. Eight windows",
+ "duration": 293.93,
+ "song": {
+  "track": "02",
+  "title": "Eight Windows",
+  "t0": 22.88,
+  "t1": 243.25
+ },
+ "lines": [
+  {
+   "t0": 0.4,
+   "t1": 2.8,
+   "who": "narrator",
+   "text": "Scene two. Eight windows.",
+   "kind": "narration"
+  },
+  {
+   "t0": 3.4,
+   "t1": 14.2,
+   "who": "narrator",
+   "text": "Evening, wherever evening is. One by one, a cold blue light flickers on inside each window: a phone, a laptop, a television.",
+   "kind": "narration"
+  },
+  {
+   "t0": 14.8,
+   "t1": 21.68,
+   "who": "narrator",
+   "text": "Above the houses a billboard blinks on, and More steps out of it in a suit that shimmers like a lock screen.",
+   "kind": "narration"
+  },
+  {
+   "t0": 35.42,
+   "t1": 38.26,
+   "who": "more",
+   "kind": "sung",
+   "text": "Good evening, Earth! Will you look at the time:"
+  },
+  {
+   "t0": 38.76,
+   "t1": 42.1,
+   "who": "more",
+   "kind": "sung",
+   "text": "It's noon in New York, it's tomorrow in Seoul."
+  },
+  {
+   "t0": 42.6,
+   "t1": 45.68,
+   "who": "more",
+   "kind": "sung",
+   "text": "Eight little windows, eight families, fine,"
+  },
+  {
+   "t0": 45.76,
+   "t1": 48.82,
+   "who": "more",
+   "kind": "sung",
+   "text": "Every one of them with almost the whole..."
+  },
+  {
+   "t0": 50.0,
+   "t1": 53.86,
+   "who": "more",
+   "kind": "sung",
+   "text": "Almost! Darlings, almost is where I live."
+  },
+  {
+   "t0": 54.02,
+   "t1": 56.2,
+   "who": "company",
+   "kind": "sung",
+   "text": "Eight windows, eight lamps in the night,"
+  },
+  {
+   "t0": 56.48,
+   "t1": 59.94,
+   "who": "company",
+   "kind": "sung",
+   "text": "Eight tables, eight beds, and the heat and the light,"
+  },
+  {
+   "t0": 61.16,
+   "t1": 64.06,
+   "who": "company",
+   "kind": "sung",
+   "text": "Eight families with all that they need..."
+  },
+  {
+   "t0": 64.22,
+   "t1": 68.28,
+   "who": "more",
+   "kind": "sung",
+   "text": "Need? Darlings. Let's talk about need."
+  },
+  {
+   "t0": 71.4,
+   "t1": 75.46,
+   "who": "maisie",
+   "kind": "sung",
+   "text": "Grandpa, we didn't go round the table this year."
+  },
+  {
+   "t0": 77.7,
+   "t1": 82.6,
+   "who": "walt",
+   "kind": "sung",
+   "text": "Not this year, sweetheart. Not without her here."
+  },
+  {
+   "t0": 86.02,
+   "t1": 88.78,
+   "who": "more",
+   "kind": "sung",
+   "text": "Fifty-one Thanksgivings, and then she was gone."
+  },
+  {
+   "t0": 88.88,
+   "t1": 92.46,
+   "who": "more",
+   "kind": "sung",
+   "text": "Don't go round the table. It should have been more."
+  },
+  {
+   "t0": 93.82,
+   "t1": 95.38,
+   "who": "company",
+   "kind": "sung",
+   "text": "We say thank y..."
+  },
+  {
+   "t0": 96.28,
+   "t1": 99.4,
+   "who": "davi",
+   "kind": "sung",
+   "text": "It's used, it's scratched, it's Gustavo's old phone!"
+  },
+  {
+   "t0": 100.32,
+   "t1": 102.98,
+   "who": "bia",
+   "kind": "sung",
+   "text": "Mae worked two shifts for that phone that you own!"
+  },
+  {
+   "t0": 103.48,
+   "t1": 106.42,
+   "who": "more",
+   "kind": "sung",
+   "text": "The kid down the hill got the new one, in black."
+  },
+  {
+   "t0": 106.62,
+   "t1": 110.18,
+   "who": "more",
+   "kind": "sung",
+   "text": "It's your birthday, Davi. You deserve more."
+  },
+  {
+   "t0": 110.22,
+   "t1": 110.82,
+   "who": "company",
+   "kind": "sung",
+   "text": "Obriga..."
+  },
+  {
+   "t0": 111.34,
+   "t1": 114.4,
+   "who": "hamad",
+   "kind": "sung",
+   "text": "One bar, zero bars, no signal at all!"
+  },
+  {
+   "t0": 114.66,
+   "t1": 116.12,
+   "who": "mariam",
+   "kind": "sung",
+   "text": "There's a goat in the bathroom!"
+  },
+  {
+   "t0": 116.2,
+   "t1": 118.0,
+   "who": "salim",
+   "kind": "sung",
+   "text": "She was here first, that's all."
+  },
+  {
+   "t0": 118.24,
+   "t1": 121.56,
+   "who": "more",
+   "kind": "sung",
+   "text": "No signal, no mall, and the water's a bore."
+  },
+  {
+   "t0": 121.86,
+   "t1": 125.62,
+   "who": "more",
+   "kind": "sung",
+   "text": "You poor little things. You've suffered. Want more."
+  },
+  {
+   "t0": 125.99,
+   "t1": 126.61,
+   "who": "company",
+   "kind": "sung",
+   "text": "Shuk..."
+  },
+  {
+   "t0": 126.98,
+   "t1": 130.1,
+   "who": "hana",
+   "kind": "sung",
+   "text": "Bar forty-two, the left hand, I missed,"
+  },
+  {
+   "t0": 130.34,
+   "t1": 133.66,
+   "who": "hana",
+   "kind": "sung",
+   "text": "And three hundred people heard only this."
+  },
+  {
+   "t0": 134.82,
+   "t1": 137.02,
+   "who": "more",
+   "kind": "sung",
+   "text": "Four hundred right and one wrong: that's the score."
+  },
+  {
+   "t0": 137.48,
+   "t1": 140.62,
+   "who": "more",
+   "kind": "sung",
+   "text": "They'll only remember the one. Practice more."
+  },
+  {
+   "t0": 140.89,
+   "t1": 141.33,
+   "who": "company",
+   "kind": "sung",
+   "text": "Ariga..."
+  },
+  {
+   "t0": 141.6,
+   "t1": 144.12,
+   "who": "inti",
+   "kind": "sung",
+   "text": "Abuela, will it rain today?"
+  },
+  {
+   "t0": 144.46,
+   "t1": 147.96,
+   "who": "killa",
+   "kind": "sung",
+   "text": "Will it rain this year? Will I make it far away?"
+  },
+  {
+   "t0": 148.48,
+   "t1": 151.36,
+   "who": "more",
+   "kind": "sung",
+   "text": "What if it's less? What if you're poor?"
+  },
+  {
+   "t0": 151.62,
+   "t1": 156.7,
+   "who": "more",
+   "kind": "sung",
+   "text": "You'll only be safe when you've got a bit more."
+  },
+  {
+   "t0": 156.78,
+   "t1": 157.3,
+   "who": "company",
+   "kind": "sung",
+   "text": "Muchas gra..."
+  },
+  {
+   "t0": 160.8,
+   "t1": 163.66,
+   "who": "jun",
+   "kind": "sung",
+   "text": "Do-hyun's in Niseko, the snow and the view,"
+  },
+  {
+   "t0": 163.96,
+   "t1": 167.24,
+   "who": "jun",
+   "kind": "sung",
+   "text": "And I'm on the twenty-second floor with nothing new."
+  },
+  {
+   "t0": 167.5,
+   "t1": 171.52,
+   "who": "more",
+   "kind": "sung",
+   "text": "His trip, his skis, his view from the top floor,"
+  },
+  {
+   "t0": 171.56,
+   "t1": 174.42,
+   "who": "more",
+   "kind": "sung",
+   "text": "And look where you live. Darling, keep score."
+  },
+  {
+   "t0": 174.88,
+   "t1": 175.54,
+   "who": "company",
+   "kind": "sung",
+   "text": "Kamsaham..."
+  },
+  {
+   "t0": 175.88,
+   "t1": 176.74,
+   "who": "theo",
+   "kind": "sung",
+   "text": "I'm bored."
+  },
+  {
+   "t0": 176.9,
+   "t1": 179.76,
+   "who": "lea",
+   "kind": "sung",
+   "text": "It's Paris. The most boring place on Earth."
+  },
+  {
+   "t0": 180.74,
+   "t1": 183.56,
+   "who": "more",
+   "kind": "sung",
+   "text": "Paris again? Seen it before."
+  },
+  {
+   "t0": 184.06,
+   "t1": 187.82,
+   "who": "more",
+   "kind": "sung",
+   "text": "The view is a bore. Swipe for more."
+  },
+  {
+   "t0": 187.92,
+   "t1": 188.62,
+   "who": "company",
+   "kind": "sung",
+   "text": "Merci beau..."
+  },
+  {
+   "t0": 189.0,
+   "t1": 191.76,
+   "who": "more",
+   "kind": "sung",
+   "text": "They turn me off every Friday. Rude."
+  },
+  {
+   "t0": 192.36,
+   "t1": 195.4,
+   "who": "more",
+   "kind": "sung",
+   "text": "Luckily, darlings, I don't need a screen."
+  },
+  {
+   "t0": 195.7,
+   "t1": 198.96,
+   "who": "more",
+   "kind": "sung",
+   "text": "He posted the video. You fell on the floor."
+  },
+  {
+   "t0": 199.04,
+   "t1": 204.68,
+   "who": "more",
+   "kind": "sung",
+   "text": "Hold on to it, Tamar. Keep score."
+  },
+  {
+   "t0": 206.55,
+   "t1": 209.61,
+   "who": "company",
+   "kind": "sung",
+   "text": "Toda ra..."
+  },
+  {
+   "t0": 211.48,
+   "t1": 213.9,
+   "who": "more",
+   "kind": "sung",
+   "text": "Eight little windows, all glowing so bright,"
+  },
+  {
+   "t0": 214.08,
+   "t1": 217.62,
+   "who": "more",
+   "kind": "sung",
+   "text": "Not one of them grateful. Not one. Not tonight."
+  },
+  {
+   "t0": 218.1,
+   "t1": 221.24,
+   "who": "more",
+   "kind": "sung",
+   "text": "They've got what they need, but what's need? It's a floor."
+  },
+  {
+   "t0": 221.28,
+   "t1": 227.7,
+   "who": "more",
+   "kind": "sung",
+   "text": "And the ceiling, my darlings? The ceiling is MORE!"
+  },
+  {
+   "t0": 237.12,
+   "t1": 238.0,
+   "who": "company",
+   "kind": "sung",
+   "text": "We say..."
+  },
+  {
+   "t0": 244.45,
+   "t1": 257.81,
+   "who": "narrator",
+   "text": "Each family slips into its own trouble. A farmhouse chair that nobody sits in. A birthday phone that is not new. A mountain village with no signal. A pianist and one wrong note.",
+   "kind": "narration"
+  },
+  {
+   "t0": 258.41,
+   "t1": 269.69,
+   "who": "narrator",
+   "text": "Dry fields in Peru. A boy scrolling a classmate's ski trip. Two bored children in Paris. A Shabbat table where a brother and sister are not speaking.",
+   "kind": "narration"
+  },
+  {
+   "t0": 270.29,
+   "t1": 279.65,
+   "who": "narrator",
+   "text": "Each time, More snaps his fingers. The family's word is cut off mid-syllable, and its window turns blue. Eight cold windows.",
+   "kind": "narration"
+  },
+  {
+   "t0": 280.25,
+   "t1": 289.61,
+   "who": "narrator",
+   "text": "The company tries to begin the chorus. Silence. The orchestra holds the chord where the words thank you should land, and lets it fall.",
+   "kind": "narration"
+  },
+  {
+   "t0": 290.21,
+   "t1": 293.33,
+   "who": "narrator",
+   "text": "More bows to no one and steps back into his billboard.",
+   "kind": "narration"
+  }
+ ]
+}

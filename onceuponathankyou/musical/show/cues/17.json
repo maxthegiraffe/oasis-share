@@ -1,0 +1,293 @@
+{
+ "scene": 17,
+ "title": "Scene 17. Every day",
+ "duration": 193.35,
+ "song": {
+  "track": "17",
+  "title": "Every Day",
+  "t0": 29.91,
+  "t1": 159.98
+ },
+ "lines": [
+  {
+   "t0": 0.4,
+   "t1": 2.96,
+   "who": "narrator",
+   "text": "Scene seventeen. Every day.",
+   "kind": "narration"
+  },
+  {
+   "t0": 3.56,
+   "t1": 10.76,
+   "who": "narrator",
+   "text": "The last hour before dawn. Seven warm windows. The children gather at their windows, worried.",
+   "kind": "narration"
+  },
+  {
+   "t0": 11.36,
+   "t1": 16.08,
+   "who": "hana",
+   "text": "Obaachan, when the lights come back, will we forget?",
+   "kind": "speech"
+  },
+  {
+   "t0": 16.53,
+   "t1": 23.41,
+   "who": "theo",
+   "text": "He said we'd forget. Everything. The second the screens come on.",
+   "kind": "speech"
+  },
+  {
+   "t0": 23.86,
+   "t1": 25.06,
+   "who": "mariam",
+   "text": "How do you remember?",
+   "kind": "speech"
+  },
+  {
+   "t0": 25.51,
+   "t1": 28.71,
+   "who": "salim",
+   "text": "You don't remember. You practice.",
+   "kind": "speech"
+  },
+  {
+   "t0": 43.53,
+   "t1": 45.73,
+   "who": "elders",
+   "kind": "sung",
+   "text": "We don't say it when we feel it."
+  },
+  {
+   "t0": 47.03,
+   "t1": 49.15,
+   "who": "elders",
+   "kind": "sung",
+   "text": "We say it every day."
+  },
+  {
+   "t0": 50.91,
+   "t1": 52.59,
+   "who": "elders",
+   "kind": "sung",
+   "text": "First thing in the morning,"
+  },
+  {
+   "t0": 53.11,
+   "t1": 56.69,
+   "who": "elders",
+   "kind": "sung",
+   "text": "Before the world gets in the way."
+  },
+  {
+   "t0": 57.21,
+   "t1": 59.49,
+   "who": "elders",
+   "kind": "sung",
+   "text": "We don't wait to be grateful."
+  },
+  {
+   "t0": 60.19,
+   "t1": 63.19,
+   "who": "elders",
+   "kind": "sung",
+   "text": "We start, and the feeling follows."
+  },
+  {
+   "t0": 64.09,
+   "t1": 66.65,
+   "who": "elders",
+   "kind": "sung",
+   "text": "Say it today, and tomorrow,"
+  },
+  {
+   "t0": 68.31,
+   "t1": 71.51,
+   "who": "elders",
+   "kind": "sung",
+   "text": "And all of the tomorrows."
+  },
+  {
+   "t0": 71.69,
+   "t1": 73.83,
+   "who": "elders",
+   "kind": "sung",
+   "text": "I humbly receive."
+  },
+  {
+   "t0": 73.97,
+   "t1": 77.15,
+   "who": "elders",
+   "kind": "sung",
+   "text": "Bismillah. Alhamdulillah."
+  },
+  {
+   "t0": 79.26,
+   "t1": 82.7,
+   "who": "elders",
+   "kind": "sung",
+   "text": "Jal meokgetseumnida."
+  },
+  {
+   "t0": 84.81,
+   "t1": 87.83,
+   "who": "elders",
+   "kind": "sung",
+   "text": "The first drop is for the earth."
+  },
+  {
+   "t0": 88.49,
+   "t1": 92.35,
+   "who": "elders",
+   "kind": "sung",
+   "text": "Merci, Monsieur Lefort."
+  },
+  {
+   "t0": 94.06,
+   "t1": 96.86,
+   "who": "elders",
+   "kind": "sung",
+   "text": "Graças a Deus."
+  },
+  {
+   "t0": 98.57,
+   "t1": 100.15,
+   "who": "company",
+   "kind": "sung",
+   "text": "Every morning, every meal,"
+  },
+  {
+   "t0": 101.89,
+   "t1": 103.59,
+   "who": "company",
+   "kind": "sung",
+   "text": "Every night before you sleep,"
+  },
+  {
+   "t0": 105.25,
+   "t1": 107.57,
+   "who": "company",
+   "kind": "sung",
+   "text": "Say it even when you don't feel it."
+  },
+  {
+   "t0": 108.29,
+   "t1": 111.75,
+   "who": "company",
+   "kind": "sung",
+   "text": "Say it till it's yours to keep."
+  },
+  {
+   "t0": 112.25,
+   "t1": 114.53,
+   "who": "company",
+   "kind": "sung",
+   "text": "It's a path, not a feeling:"
+  },
+  {
+   "t0": 115.75,
+   "t1": 117.99,
+   "who": "company",
+   "kind": "sung",
+   "text": "Walk it and it wears in."
+  },
+  {
+   "t0": 119.19,
+   "t1": 120.99,
+   "who": "company",
+   "kind": "sung",
+   "text": "Say thank you every day,"
+  },
+  {
+   "t0": 121.39,
+   "t1": 124.35,
+   "who": "company",
+   "kind": "sung",
+   "text": "And every day you're born again."
+  },
+  {
+   "t0": 126.41,
+   "t1": 127.93,
+   "who": "company",
+   "kind": "sung",
+   "text": "Every morning, every meal,"
+  },
+  {
+   "t0": 128.17,
+   "t1": 131.31,
+   "who": "company",
+   "kind": "sung",
+   "text": "Every night before you sleep,"
+  },
+  {
+   "t0": 133.09,
+   "t1": 135.57,
+   "who": "company",
+   "kind": "sung",
+   "text": "Say it even when you don't feel it."
+  },
+  {
+   "t0": 136.09,
+   "t1": 138.45,
+   "who": "company",
+   "kind": "sung",
+   "text": "Say it till it's yours to keep."
+  },
+  {
+   "t0": 140.07,
+   "t1": 142.29,
+   "who": "company",
+   "kind": "sung",
+   "text": "It's a path, not a feeling:"
+  },
+  {
+   "t0": 143.55,
+   "t1": 145.69,
+   "who": "company",
+   "kind": "sung",
+   "text": "Walk it and it wears in."
+  },
+  {
+   "t0": 146.99,
+   "t1": 148.75,
+   "who": "company",
+   "kind": "sung",
+   "text": "Say thank you every day,"
+  },
+  {
+   "t0": 149.19,
+   "t1": 152.21,
+   "who": "company",
+   "kind": "sung",
+   "text": "And every day you're born again."
+  },
+  {
+   "t0": 161.18,
+   "t1": 173.5,
+   "who": "narrator",
+   "text": "Around the wall, each family shows its own daily thank you: the blessing before the meal, the bow to the cook, the first drop poured on the earth, the baker thanked by name.",
+   "kind": "narration"
+  },
+  {
+   "t0": 174.1,
+   "t1": 175.7,
+   "who": "fumiko",
+   "text": "Itadakimasu.",
+   "kind": "speech"
+  },
+  {
+   "t0": 176.15,
+   "t1": 183.27,
+   "who": "avi",
+   "text": "Modeh ani. First words of the day: thank you for giving me back my soul.",
+   "kind": "speech"
+  },
+  {
+   "t0": 183.87,
+   "t1": 192.75,
+   "who": "narrator",
+   "text": "Six notes of the chorus melody sound in the orchestra, then a seventh. One window is still dark: the farmhouse in New York.",
+   "kind": "narration"
+  }
+ ]
+}

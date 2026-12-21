@@ -1,0 +1,202 @@
+{
+ "scene": 6,
+ "title": "Scene 6. Then came a rock",
+ "duration": 197.16,
+ "song": {
+  "track": "06",
+  "title": "Then Came a Rock (Act One Finale)",
+  "t0": 28.6,
+  "t1": 120.04
+ },
+ "lines": [
+  {
+   "t0": 0.4,
+   "t1": 3.36,
+   "who": "narrator",
+   "text": "Scene six. Then came a rock.",
+   "kind": "narration"
+  },
+  {
+   "t0": 3.96,
+   "t1": 11.24,
+   "who": "narrator",
+   "text": "The great wall of the Earth: two warm windows, six blue. More lounges on his billboard.",
+   "kind": "narration"
+  },
+  {
+   "t0": 11.84,
+   "t1": 15.44,
+   "who": "more",
+   "text": "Two out of eight. Darlings, I've had worse Black Fridays.",
+   "kind": "speech"
+  },
+  {
+   "t0": 16.04,
+   "t1": 27.4,
+   "who": "narrator",
+   "text": "High above, Gigi lifts her head toward something only she can see. On the sky behind the houses the sun rises, huge, and a slow flare curls off its edge.",
+   "kind": "narration"
+  },
+  {
+   "t0": 47.14,
+   "t1": 52.46,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Sunlight kissed the first green leaf"
+  },
+  {
+   "t0": 53.88,
+   "t1": 59.06,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Photosynthesis the planet's relief"
+  },
+  {
+   "t0": 60.98,
+   "t1": 65.8,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Life took shape swam through the tide"
+  },
+  {
+   "t0": 67.02,
+   "t1": 73.24,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Creatures emerged along for the ride"
+  },
+  {
+   "t0": 73.72,
+   "t1": 78.8,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Dinosaurs ruled for millions of years"
+  },
+  {
+   "t0": 79.5,
+   "t1": 85.22,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Then came a rock and millions of dinosaur tears"
+  },
+  {
+   "t0": 85.86,
+   "t1": 91.46,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "But life found its way the mammals arose"
+  },
+  {
+   "t0": 92.82,
+   "t1": 97.84,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Walking on two feet the first human toes"
+  },
+  {
+   "t0": 101.72,
+   "t1": 103.26,
+   "who": "davi",
+   "kind": "sung",
+   "text": "Obrigado"
+  },
+  {
+   "t0": 104.82,
+   "t1": 106.18,
+   "who": "hana",
+   "kind": "sung",
+   "text": "Arigato"
+  },
+  {
+   "t0": 121.24,
+   "t1": 133.8,
+   "who": "narrator",
+   "text": "More and the Screens strut down from the billboard like a herd of great glowing beasts, stamping. The flare reaches the Earth. An aurora tears across the sky in green and violet.",
+   "kind": "narration"
+  },
+  {
+   "t0": 134.4,
+   "t1": 137.92,
+   "who": "narrator",
+   "text": "Every screen surges white, then dies at once.",
+   "kind": "narration"
+  },
+  {
+   "t0": 138.52,
+   "t1": 139.56,
+   "who": "more",
+   "text": "You deserve m...",
+   "kind": "speech"
+  },
+  {
+   "t0": 140.16,
+   "t1": 149.6,
+   "who": "narrator",
+   "text": "He freezes mid-word, flickers, and is gone. The Screens sink to the floor like great beasts lying down, their panels black.",
+   "kind": "narration"
+  },
+  {
+   "t0": 150.2,
+   "t1": 157.88,
+   "who": "narrator",
+   "text": "Darkness in every window, top to bottom, the penthouse as dark as the hillside. Voices in the dark.",
+   "kind": "narration"
+  },
+  {
+   "t0": 158.48,
+   "t1": 159.12,
+   "who": "davi",
+   "text": "Mãe?",
+   "kind": "speech"
+  },
+  {
+   "t0": 159.57,
+   "t1": 164.93,
+   "who": "maisie",
+   "text": "Mom? The TV, the lights, everything's off.",
+   "kind": "speech"
+  },
+  {
+   "t0": 165.38,
+   "t1": 166.34,
+   "who": "mariam",
+   "text": "Jaddi!",
+   "kind": "speech"
+  },
+  {
+   "t0": 166.79,
+   "t1": 169.67,
+   "who": "theo",
+   "text": "Léa, the whole city's gone.",
+   "kind": "speech"
+  },
+  {
+   "t0": 170.12,
+   "t1": 171.88,
+   "who": "jun",
+   "text": "No. No, no, no.",
+   "kind": "speech"
+  },
+  {
+   "t0": 172.48,
+   "t1": 185.52,
+   "who": "narrator",
+   "text": "In each window, someone finds a light: a flashlight, a lantern, a lamp from a drawer. One by one the families step out onto roofs, terraces, fields and balconies, and look up.",
+   "kind": "narration"
+  },
+  {
+   "t0": 186.12,
+   "t1": 188.76,
+   "who": "narrator",
+   "text": "Above all eight homes, the aurora.",
+   "kind": "narration"
+  },
+  {
+   "t0": 189.36,
+   "t1": 196.56,
+   "who": "narrator",
+   "text": "The gem on Gigi's forehead is the last light on stage. Blackout. End of Act One.",
+   "kind": "narration"
+  }
+ ]
+}

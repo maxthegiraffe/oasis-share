@@ -1,0 +1,384 @@
+{
+ "scene": 8,
+ "title": "Scene 8. Oman: every drop",
+ "duration": 324.9,
+ "song": {
+  "track": "08",
+  "title": "Every Drop",
+  "t0": 125.05,
+  "t1": 296.14
+ },
+ "lines": [
+  {
+   "t0": 0.4,
+   "t1": 3.2,
+   "who": "narrator",
+   "text": "Scene eight. Oman: every drop.",
+   "kind": "narration"
+  },
+  {
+   "t0": 3.8,
+   "t1": 15.56,
+   "who": "narrator",
+   "text": "Misfat al Abriyeen, a mountain village in Oman, near midnight. Cold mountain air. Hamad and Mariam huddle in the doorway under one blanket, the goat between them.",
+   "kind": "narration"
+  },
+  {
+   "t0": 16.16,
+   "t1": 25.12,
+   "who": "hamad",
+   "text": "This is the worst holiday in the history of holidays. No signal. No hot water. Now no lights.",
+   "kind": "speech"
+  },
+  {
+   "t0": 25.57,
+   "t1": 27.01,
+   "who": "mariam",
+   "text": "And it's cold.",
+   "kind": "speech"
+  },
+  {
+   "t0": 27.46,
+   "t1": 29.86,
+   "who": "hamad",
+   "text": "In Oman! Cold!",
+   "kind": "speech"
+  },
+  {
+   "t0": 30.46,
+   "t1": 32.22,
+   "who": "narrator",
+   "text": "Jaddi stands and takes a lantern.",
+   "kind": "narration"
+  },
+  {
+   "t0": 32.82,
+   "t1": 36.26,
+   "who": "salim",
+   "text": "Come. Both of you. Bring the goat if you want.",
+   "kind": "speech"
+  },
+  {
+   "t0": 36.71,
+   "t1": 37.35,
+   "who": "hamad",
+   "text": "Where?",
+   "kind": "speech"
+  },
+  {
+   "t0": 37.8,
+   "t1": 39.4,
+   "who": "salim",
+   "text": "Our turn is coming.",
+   "kind": "speech"
+  },
+  {
+   "t0": 40.0,
+   "t1": 50.8,
+   "who": "narrator",
+   "text": "He leads them down the stone terraces in the dark. The sound of running water grows: the falaj, a narrow stone channel along the terraces, silver in the starlight.",
+   "kind": "narration"
+  },
+  {
+   "t0": 51.4,
+   "t1": 70.52,
+   "who": "salim",
+   "text": "My grandfather's grandfather cut this channel. The water comes from the spring up there, and it goes to every family's field, one by one, in turns. By day, the turns were measured by the sun. By night...",
+   "kind": "speech"
+  },
+  {
+   "t0": 71.12,
+   "t1": 74.4,
+   "who": "narrator",
+   "text": "He points to a bright star rising over a notch in the ridge.",
+   "kind": "narration"
+  },
+  {
+   "t0": 75.0,
+   "t1": 92.36,
+   "who": "salim",
+   "text": "...by the stars. When that one clears the rock, the water is ours. My grandfather taught me to read it. I have not needed to in forty years. Every clock in the village was on a phone.",
+   "kind": "speech"
+  },
+  {
+   "t0": 92.81,
+   "t1": 94.73,
+   "who": "mariam",
+   "text": "And now the phones are dead.",
+   "kind": "speech"
+  },
+  {
+   "t0": 95.18,
+   "t1": 97.58,
+   "who": "salim",
+   "text": "And the stars are not.",
+   "kind": "speech"
+  },
+  {
+   "t0": 97.83,
+   "t1": 119.03,
+   "who": "salim",
+   "text": "Alhamdulillah 'ala kulli hal. Praise God in every state. When the water comes, and when it is late. When the lights are on, and when they are not. Because the turn always comes.",
+   "kind": "speech"
+  },
+  {
+   "t0": 119.48,
+   "t1": 120.68,
+   "who": "hamad",
+   "text": "And when it doesn't?",
+   "kind": "speech"
+  },
+  {
+   "t0": 121.13,
+   "t1": 123.85,
+   "who": "salim",
+   "text": "Then you learn to read the stars.",
+   "kind": "speech"
+  },
+  {
+   "t0": 146.05,
+   "t1": 149.57,
+   "who": "salim",
+   "kind": "sung",
+   "text": "Men with nothing but hands and a song"
+  },
+  {
+   "t0": 150.73,
+   "t1": 154.11,
+   "who": "salim",
+   "kind": "sung",
+   "text": "Cut this road for the water through stone,"
+  },
+  {
+   "t0": 155.75,
+   "t1": 159.63,
+   "who": "salim",
+   "kind": "sung",
+   "text": "And it comes down the mountain to each of us here,"
+  },
+  {
+   "t0": 160.17,
+   "t1": 163.09,
+   "who": "salim",
+   "kind": "sung",
+   "text": "Not to one, not to me alone."
+  },
+  {
+   "t0": 165.17,
+   "t1": 169.69,
+   "who": "salim",
+   "kind": "sung",
+   "text": "Not the rich man first, not the strong,"
+  },
+  {
+   "t0": 169.83,
+   "t1": 172.73,
+   "who": "salim",
+   "kind": "sung",
+   "text": "Not the loudest, the proudest, the best:"
+  },
+  {
+   "t0": 174.27,
+   "t1": 178.95,
+   "who": "salim",
+   "kind": "sung",
+   "text": "By turns, every field, every family, by turns,"
+  },
+  {
+   "t0": 179.03,
+   "t1": 182.43,
+   "who": "salim",
+   "kind": "sung",
+   "text": "And the water will come to the rest."
+  },
+  {
+   "t0": 184.05,
+   "t1": 185.73,
+   "who": "salim",
+   "kind": "sung",
+   "text": "Every drop, every drop"
+  },
+  {
+   "t0": 186.33,
+   "t1": 189.25,
+   "who": "salim",
+   "kind": "sung",
+   "text": "Came down from the mountain to you."
+  },
+  {
+   "t0": 193.45,
+   "t1": 195.19,
+   "who": "salim",
+   "kind": "sung",
+   "text": "Every drop, every drop,"
+  },
+  {
+   "t0": 195.77,
+   "t1": 198.67,
+   "who": "salim",
+   "kind": "sung",
+   "text": "And somebody's waiting there too."
+  },
+  {
+   "t0": 202.81,
+   "t1": 205.09,
+   "who": "salim",
+   "kind": "sung",
+   "text": "When it's early: alhamdulillah."
+  },
+  {
+   "t0": 205.15,
+   "t1": 207.45,
+   "who": "salim",
+   "kind": "sung",
+   "text": "When it's late: alhamdulillah."
+  },
+  {
+   "t0": 207.55,
+   "t1": 209.83,
+   "who": "salim",
+   "kind": "sung",
+   "text": "Your turn will come, your turn will come,"
+  },
+  {
+   "t0": 209.89,
+   "t1": 212.93,
+   "who": "salim",
+   "kind": "sung",
+   "text": "So say shukran for every drop."
+  },
+  {
+   "t0": 216.93,
+   "t1": 221.23,
+   "who": "hamad",
+   "kind": "sung",
+   "text": "No signal up here. But I can hear the water."
+  },
+  {
+   "t0": 221.63,
+   "t1": 225.73,
+   "who": "mariam",
+   "kind": "sung",
+   "text": "No lights in the house. But look at the sky."
+  },
+  {
+   "t0": 226.33,
+   "t1": 230.65,
+   "who": "hamad",
+   "kind": "sung",
+   "text": "No heater. But Jaddi's old blanket."
+  },
+  {
+   "t0": 231.05,
+   "t1": 235.11,
+   "who": "mariam",
+   "kind": "sung",
+   "text": "And a goat in the bathroom, who's warmer than I."
+  },
+  {
+   "t0": 235.31,
+   "t1": 238.73,
+   "who": "hamad",
+   "kind": "sung",
+   "text": "I counted the things that we didn't have"
+  },
+  {
+   "t0": 240.19,
+   "t1": 243.69,
+   "who": "hamad",
+   "kind": "sung",
+   "text": "Like coins in a hand with a hole."
+  },
+  {
+   "t0": 245.15,
+   "t1": 249.85,
+   "who": "mariam",
+   "kind": "sung",
+   "text": "But the things that we have came down the mountain"
+  },
+  {
+   "t0": 251.05,
+   "t1": 252.51,
+   "who": "mariam",
+   "kind": "sung",
+   "text": "And filled up the bowl."
+  },
+  {
+   "t0": 256.95,
+   "t1": 258.65,
+   "who": "family",
+   "kind": "sung",
+   "text": "Every drop, every drop"
+  },
+  {
+   "t0": 259.27,
+   "t1": 262.19,
+   "who": "family",
+   "kind": "sung",
+   "text": "Came down from the mountain to you."
+  },
+  {
+   "t0": 266.33,
+   "t1": 268.61,
+   "who": "family",
+   "kind": "sung",
+   "text": "When it's early: alhamdulillah."
+  },
+  {
+   "t0": 268.69,
+   "t1": 271.03,
+   "who": "family",
+   "kind": "sung",
+   "text": "When it's late: alhamdulillah."
+  },
+  {
+   "t0": 271.69,
+   "t1": 275.99,
+   "who": "family",
+   "kind": "sung",
+   "text": "In every state, in every state,"
+  },
+  {
+   "t0": 276.27,
+   "t1": 281.17,
+   "who": "family",
+   "kind": "sung",
+   "text": "Shukran, shukran for every drop."
+  },
+  {
+   "t0": 297.34,
+   "t1": 305.58,
+   "who": "narrator",
+   "text": "The star clears the notch. Jaddi lifts the small wooden gate, and water pours into their field with a sound like applause.",
+   "kind": "narration"
+  },
+  {
+   "t0": 306.18,
+   "t1": 309.94,
+   "who": "narrator",
+   "text": "High above the terraces, Gigi lowers her neck to Hamad.",
+   "kind": "narration"
+  },
+  {
+   "t0": 310.54,
+   "t1": 320.46,
+   "who": "narrator",
+   "text": "He looks up, and for a moment sees the whole mountain from above: silver channels in the starlight, running from one spring to every field in every village.",
+   "kind": "narration"
+  },
+  {
+   "t0": 321.06,
+   "t1": 322.98,
+   "who": "narrator",
+   "text": "The Omani window turns warm.",
+   "kind": "narration"
+  },
+  {
+   "t0": 323.58,
+   "t1": 324.3,
+   "who": "wall",
+   "text": "Shukran.",
+   "kind": "speech"
+  }
+ ]
+}

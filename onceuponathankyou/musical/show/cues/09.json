@@ -1,0 +1,300 @@
+{
+ "scene": 9,
+ "title": "Scene 9. France: the city of light",
+ "duration": 303.57,
+ "song": {
+  "track": "09",
+  "title": "City of Light",
+  "t0": 96.45,
+  "t1": 273.25
+ },
+ "lines": [
+  {
+   "t0": 0.4,
+   "t1": 3.68,
+   "who": "narrator",
+   "text": "Scene nine. France: the city of light.",
+   "kind": "narration"
+  },
+  {
+   "t0": 4.28,
+   "t1": 15.48,
+   "who": "narrator",
+   "text": "Montmartre, nine at night. Paris is dark for the first time anyone can remember. Léa and Théo sit on the floor with a flashlight, their dead phones in a pile.",
+   "kind": "narration"
+  },
+  {
+   "t0": 16.08,
+   "t1": 23.6,
+   "who": "narrator",
+   "text": "A knock. Madame Odette, eighty-four, from downstairs, stands in the doorway with a basket and a lamp.",
+   "kind": "narration"
+  },
+  {
+   "t0": 24.2,
+   "t1": 33.08,
+   "who": "odette",
+   "text": "Your parents asked me to check on you. Three years you live above me and you have never once said bonjour.",
+   "kind": "speech"
+  },
+  {
+   "t0": 33.53,
+   "t1": 34.49,
+   "who": "lea",
+   "text": "...Bonjour, Madame.",
+   "kind": "speech"
+  },
+  {
+   "t0": 34.94,
+   "t1": 42.54,
+   "who": "odette",
+   "text": "Better. Come. My stove is gas; gas does not care about the sun. I made chocolate. We drink it on the roof.",
+   "kind": "speech"
+  },
+  {
+   "t0": 42.99,
+   "t1": 43.95,
+   "who": "theo",
+   "text": "The roof?",
+   "kind": "speech"
+  },
+  {
+   "t0": 44.4,
+   "t1": 51.44,
+   "who": "odette",
+   "text": "You have lived under the most beautiful sky in Europe and you have never been on the roof?",
+   "kind": "speech"
+  },
+  {
+   "t0": 52.04,
+   "t1": 64.04,
+   "who": "narrator",
+   "text": "The roofs of Paris: grey zinc, chimney pots, the white dome of Sacré-Cœur pale in the starlight. Odette unpacks a baguette, cheese, and three cups of chocolate.",
+   "kind": "narration"
+  },
+  {
+   "t0": 64.64,
+   "t1": 70.88,
+   "who": "odette",
+   "text": "Close your eyes. Squeeze the bread. Next to your ear.",
+   "kind": "speech"
+  },
+  {
+   "t0": 71.48,
+   "t1": 73.56,
+   "who": "narrator",
+   "text": "Théo does. A crackle.",
+   "kind": "narration"
+  },
+  {
+   "t0": 74.16,
+   "t1": 76.56,
+   "who": "theo",
+   "text": "It's… making a noise.",
+   "kind": "speech"
+  },
+  {
+   "t0": 77.01,
+   "t1": 95.25,
+   "who": "odette",
+   "text": "Le chant du pain. The song of the bread. Every baker listens for it. Monsieur Lefort downstairs got up at three this morning so that this bread could sing to you, and you have never once heard it.",
+   "kind": "speech"
+  },
+  {
+   "t0": 114.15,
+   "t1": 117.99,
+   "who": "odette",
+   "kind": "sung",
+   "text": "When you're young, you think you've seen it all,"
+  },
+  {
+   "t0": 118.93,
+   "t1": 122.17,
+   "who": "odette",
+   "kind": "sung",
+   "text": "Every bridge, every bell, every wall."
+  },
+  {
+   "t0": 123.33,
+   "t1": 127.15,
+   "who": "odette",
+   "kind": "sung",
+   "text": "And the world is a picture you've scrolled past before,"
+  },
+  {
+   "t0": 127.71,
+   "t1": 130.59,
+   "who": "odette",
+   "kind": "sung",
+   "text": "So nothing is new anymore."
+  },
+  {
+   "t0": 131.07,
+   "t1": 134.79,
+   "who": "odette",
+   "kind": "sung",
+   "text": "But close your eyes. Take a bite. Take your time."
+  },
+  {
+   "t0": 135.73,
+   "t1": 138.89,
+   "who": "odette",
+   "kind": "sung",
+   "text": "Hear the crust. Taste the salt and the wheat."
+  },
+  {
+   "t0": 140.01,
+   "t1": 144.21,
+   "who": "odette",
+   "kind": "sung",
+   "text": "There's a whole world of wonder in one piece of bread"
+  },
+  {
+   "t0": 144.27,
+   "t1": 147.61,
+   "who": "odette",
+   "kind": "sung",
+   "text": "If you're slow enough, slow enough to eat."
+  },
+  {
+   "t0": 150.83,
+   "t1": 154.89,
+   "who": "odette",
+   "kind": "sung",
+   "text": "City of light, city of light,"
+  },
+  {
+   "t0": 155.17,
+   "t1": 158.79,
+   "who": "odette",
+   "kind": "sung",
+   "text": "They turned off the switch, and look:"
+  },
+  {
+   "t0": 159.95,
+   "t1": 163.57,
+   "who": "odette",
+   "kind": "sung",
+   "text": "It was never the lamps that were bright."
+  },
+  {
+   "t0": 164.09,
+   "t1": 167.35,
+   "who": "odette",
+   "kind": "sung",
+   "text": "Look again, like the first time you looked."
+  },
+  {
+   "t0": 170.91,
+   "t1": 176.25,
+   "who": "lea",
+   "kind": "sung",
+   "text": "The bells of Sacré-Cœur. I've never heard them."
+  },
+  {
+   "t0": 179.25,
+   "t1": 184.55,
+   "who": "lea",
+   "kind": "sung",
+   "text": "I've lived here three years and I've never heard them."
+  },
+  {
+   "t0": 187.83,
+   "t1": 191.87,
+   "who": "theo",
+   "kind": "sung",
+   "text": "The chimneys look like little men in hats."
+  },
+  {
+   "t0": 192.13,
+   "t1": 195.51,
+   "who": "lea",
+   "kind": "sung",
+   "text": "The river's full of stars."
+  },
+  {
+   "t0": 195.55,
+   "t1": 199.73,
+   "who": "family",
+   "kind": "sung",
+   "text": "City of light, city of light,"
+  },
+  {
+   "t0": 200.33,
+   "t1": 203.45,
+   "who": "family",
+   "kind": "sung",
+   "text": "It was never the lamps. It was this."
+  },
+  {
+   "t0": 207.03,
+   "t1": 210.85,
+   "who": "family",
+   "kind": "sung",
+   "text": "Merci for the bread, for the bells, for the night,"
+  },
+  {
+   "t0": 210.97,
+   "t1": 214.21,
+   "who": "family",
+   "kind": "sung",
+   "text": "For everything we'd learned how to miss."
+  },
+  {
+   "t0": 215.65,
+   "t1": 219.17,
+   "who": "family",
+   "kind": "sung",
+   "text": "Merci, merci, merci beaucoup"
+  },
+  {
+   "t0": 219.57,
+   "t1": 223.43,
+   "who": "family",
+   "kind": "sung",
+   "text": "For a city we'd seen a thousand times through"
+  },
+  {
+   "t0": 223.85,
+   "t1": 227.67,
+   "who": "family",
+   "kind": "sung",
+   "text": "And never once looked at, never once knew,"
+  },
+  {
+   "t0": 228.19,
+   "t1": 235.25,
+   "who": "family",
+   "kind": "sung",
+   "text": "Till tonight. Merci beaucoup."
+  },
+  {
+   "t0": 274.45,
+   "t1": 279.09,
+   "who": "narrator",
+   "text": "Gigi rises behind the dome of Sacré-Cœur and lowers her neck to the roof.",
+   "kind": "narration"
+  },
+  {
+   "t0": 279.69,
+   "t1": 292.65,
+   "who": "narrator",
+   "text": "Léa looks up, and for a moment sees all of Paris from above: the dark city, the river silver with starlight, a thousand rooftops where, one by one, people are climbing out to look.",
+   "kind": "narration"
+  },
+  {
+   "t0": 293.25,
+   "t1": 300.85,
+   "who": "narrator",
+   "text": "On the roofs around them, Parisians in coats and blankets are looking up too. The French window turns warm.",
+   "kind": "narration"
+  },
+  {
+   "t0": 301.45,
+   "t1": 302.97,
+   "who": "wall",
+   "text": "Merci beaucoup.",
+   "kind": "speech"
+  }
+ ]
+}

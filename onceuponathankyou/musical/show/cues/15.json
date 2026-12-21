@@ -1,0 +1,370 @@
+{
+ "scene": 15,
+ "title": "Scene 15. Korea: twenty generations",
+ "duration": 292.46,
+ "song": {
+  "track": "15",
+  "title": "Twenty Generations",
+  "t0": 54.27,
+  "t1": 256.3
+ },
+ "lines": [
+  {
+   "t0": 0.4,
+   "t1": 4.56,
+   "who": "narrator",
+   "text": "Scene fifteen. Korea: twenty generations.",
+   "kind": "narration"
+  },
+  {
+   "t0": 5.16,
+   "t1": 15.0,
+   "who": "narrator",
+   "text": "The street outside the apartment tower, five thirty in the morning, freezing. Jun sits on the curb staring across the river at the one bright tower.",
+   "kind": "narration"
+  },
+  {
+   "t0": 15.6,
+   "t1": 24.72,
+   "who": "narrator",
+   "text": "Harabeoji comes out of the dark doorway, breathing hard, and sits down beside him with a thermos and an old cloth-bound book.",
+   "kind": "narration"
+  },
+  {
+   "t0": 25.32,
+   "t1": 28.44,
+   "who": "jun",
+   "text": "You walked down twenty-two floors?",
+   "kind": "speech"
+  },
+  {
+   "t0": 28.89,
+   "t1": 33.61,
+   "who": "minho",
+   "text": "Twenty-two floors. I'll tell you about it when my heart comes back.",
+   "kind": "speech"
+  },
+  {
+   "t0": 34.21,
+   "t1": 35.41,
+   "who": "narrator",
+   "text": "He opens the thermos.",
+   "kind": "narration"
+  },
+  {
+   "t0": 36.01,
+   "t1": 42.09,
+   "who": "minho",
+   "text": "Barley tea, the way your grandmother made it. Drink. The dark is cold.",
+   "kind": "speech"
+  },
+  {
+   "t0": 42.54,
+   "t1": 44.22,
+   "who": "jun",
+   "text": "Their building has a generator.",
+   "kind": "speech"
+  },
+  {
+   "t0": 44.67,
+   "t1": 45.87,
+   "who": "minho",
+   "text": "I saw.",
+   "kind": "speech"
+  },
+  {
+   "t0": 46.47,
+   "t1": 48.63,
+   "who": "narrator",
+   "text": "He opens the book under the flashlight.",
+   "kind": "narration"
+  },
+  {
+   "t0": 49.23,
+   "t1": 53.07,
+   "who": "minho",
+   "text": "Our jokbo. Twenty generations of names.",
+   "kind": "speech"
+  },
+  {
+   "t0": 71.09,
+   "t1": 77.11,
+   "who": "minho",
+   "kind": "sung",
+   "text": "You've been looking sideways all your life,"
+  },
+  {
+   "t0": 78.87,
+   "t1": 84.47,
+   "who": "minho",
+   "kind": "sung",
+   "text": "At the boy across the river and his view."
+  },
+  {
+   "t0": 86.33,
+   "t1": 91.81,
+   "who": "minho",
+   "kind": "sung",
+   "text": "But sideways is the smallest way to look, Jun-ah."
+  },
+  {
+   "t0": 93.79,
+   "t1": 98.83,
+   "who": "minho",
+   "kind": "sung",
+   "text": "Turn around. Look what's behind you."
+  },
+  {
+   "t0": 101.19,
+   "t1": 106.13,
+   "who": "minho",
+   "kind": "sung",
+   "text": "This one planted rice on a hill made of stone."
+  },
+  {
+   "t0": 108.13,
+   "t1": 113.43,
+   "who": "minho",
+   "kind": "sung",
+   "text": "This one lived through the famine and still sang at home."
+  },
+  {
+   "t0": 115.69,
+   "t1": 121.67,
+   "who": "minho",
+   "kind": "sung",
+   "text": "This one walked to Seoul with one pair of shoes."
+  },
+  {
+   "t0": 121.81,
+   "t1": 124.35,
+   "who": "minho",
+   "kind": "sung",
+   "text": "And this one, my mother,"
+  },
+  {
+   "t0": 128.41,
+   "t1": 132.77,
+   "who": "minho",
+   "kind": "sung",
+   "text": "Carried me on her back"
+  },
+  {
+   "t0": 132.85,
+   "t1": 139.43,
+   "who": "minho",
+   "kind": "sung",
+   "text": "Across a frozen river in the winter of '51,"
+  },
+  {
+   "t0": 140.01,
+   "t1": 144.27,
+   "who": "minho",
+   "kind": "sung",
+   "text": "With nothing. With nothing but me."
+  },
+  {
+   "t0": 146.13,
+   "t1": 148.15,
+   "who": "minho",
+   "kind": "sung",
+   "text": "Twenty generations,"
+  },
+  {
+   "t0": 149.73,
+   "t1": 151.63,
+   "who": "minho",
+   "kind": "sung",
+   "text": "Twenty names in a row,"
+  },
+  {
+   "t0": 152.35,
+   "t1": 155.45,
+   "who": "minho",
+   "kind": "sung",
+   "text": "And every one of them held on"
+  },
+  {
+   "t0": 155.55,
+   "t1": 158.77,
+   "who": "minho",
+   "kind": "sung",
+   "text": "Through the hunger and the snow,"
+  },
+  {
+   "t0": 159.33,
+   "t1": 162.17,
+   "who": "minho",
+   "kind": "sung",
+   "text": "So a boy could sit on a curb"
+  },
+  {
+   "t0": 162.57,
+   "t1": 165.73,
+   "who": "minho",
+   "kind": "sung",
+   "text": "On the darkest night of the year"
+  },
+  {
+   "t0": 166.17,
+   "t1": 168.41,
+   "who": "minho",
+   "kind": "sung",
+   "text": "And forget that every one of them"
+  },
+  {
+   "t0": 169.31,
+   "t1": 174.33,
+   "who": "minho",
+   "kind": "sung",
+   "text": "Fought to get him here."
+  },
+  {
+   "t0": 174.35,
+   "t1": 176.13,
+   "who": "jun",
+   "kind": "sung",
+   "text": "I've been counting what he has,"
+  },
+  {
+   "t0": 176.19,
+   "t1": 178.89,
+   "who": "jun",
+   "kind": "sung",
+   "text": "His trips, his things, his floor,"
+  },
+  {
+   "t0": 181.63,
+   "t1": 183.23,
+   "who": "jun",
+   "kind": "sung",
+   "text": "And I never counted this:"
+  },
+  {
+   "t0": 183.37,
+   "t1": 189.71,
+   "who": "jun",
+   "kind": "sung",
+   "text": "Twenty people who gave more."
+  },
+  {
+   "t0": 189.75,
+   "t1": 191.75,
+   "who": "jun",
+   "kind": "sung",
+   "text": "Twenty generations,"
+  },
+  {
+   "t0": 192.51,
+   "t1": 194.91,
+   "who": "jun",
+   "kind": "sung",
+   "text": "And the last one is me."
+  },
+  {
+   "t0": 196.21,
+   "t1": 198.93,
+   "who": "jun",
+   "kind": "sung",
+   "text": "I've got twenty generations"
+  },
+  {
+   "t0": 199.81,
+   "t1": 210.65,
+   "who": "jun",
+   "kind": "sung",
+   "text": "Of strength I couldn't see."
+  },
+  {
+   "t0": 210.71,
+   "t1": 212.65,
+   "who": "family",
+   "kind": "sung",
+   "text": "Twenty generations,"
+  },
+  {
+   "t0": 214.29,
+   "t1": 216.25,
+   "who": "family",
+   "kind": "sung",
+   "text": "Twenty names in a row,"
+  },
+  {
+   "t0": 218.05,
+   "t1": 220.35,
+   "who": "family",
+   "kind": "sung",
+   "text": "Every one of them held on,"
+  },
+  {
+   "t0": 220.51,
+   "t1": 222.95,
+   "who": "family",
+   "kind": "sung",
+   "text": "So I hold on, so I know:"
+  },
+  {
+   "t0": 224.35,
+   "t1": 227.47,
+   "who": "family",
+   "kind": "sung",
+   "text": "Look back, not sideways."
+  },
+  {
+   "t0": 227.97,
+   "t1": 230.73,
+   "who": "family",
+   "kind": "sung",
+   "text": "Look back, and you'll see"
+  },
+  {
+   "t0": 232.01,
+   "t1": 238.15,
+   "who": "family",
+   "kind": "sung",
+   "text": "Twenty generations"
+  },
+  {
+   "t0": 238.27,
+   "t1": 243.87,
+   "who": "family",
+   "kind": "sung",
+   "text": "Carrying me."
+  },
+  {
+   "t0": 244.69,
+   "t1": 246.05,
+   "who": "jun",
+   "kind": "sung",
+   "text": "Harabeoji. Kamsahamnida."
+  },
+  {
+   "t0": 257.5,
+   "t1": 269.58,
+   "who": "narrator",
+   "text": "Behind them, on the tower's dark staircase, lanterns appear one at a time, rising floor by floor: twenty figures in the clothes of twenty centuries, each holding a light.",
+   "kind": "narration"
+  },
+  {
+   "t0": 270.18,
+   "t1": 279.7,
+   "who": "narrator",
+   "text": "Gigi comes down the street and lowers her neck to Jun. He looks up and sees them all: the whole line of his family, climbing the dark tower toward him.",
+   "kind": "narration"
+  },
+  {
+   "t0": 280.3,
+   "t1": 290.06,
+   "who": "narrator",
+   "text": "Seo-yeon appears in the doorway in her coat. Jun stands and bows deeply to his grandfather, the formal bow. The Korean window turns warm.",
+   "kind": "narration"
+  },
+  {
+   "t0": 290.66,
+   "t1": 291.86,
+   "who": "wall",
+   "text": "Kamsahamnida.",
+   "kind": "speech"
+  }
+ ]
+}

@@ -1,0 +1,286 @@
+{
+ "scene": 3,
+ "title": "Scene 3. The view from up there",
+ "duration": 235.28,
+ "song": {
+  "track": "03",
+  "title": "Look From Up Here",
+  "t0": 15.72,
+  "t1": 229.32
+ },
+ "lines": [
+  {
+   "t0": 0.4,
+   "t1": 2.8,
+   "who": "narrator",
+   "text": "Scene three. The view from up there.",
+   "kind": "narration"
+  },
+  {
+   "t0": 3.4,
+   "t1": 14.52,
+   "who": "narrator",
+   "text": "Gigi comes walking between the houses, her head above the rooftops. The children, one by one, feel something pass and glance up. None of them quite sees her.",
+   "kind": "narration"
+  },
+  {
+   "t0": 30.28,
+   "t1": 33.74,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "I was there when the first light was lit,"
+  },
+  {
+   "t0": 36.56,
+   "t1": 40.72,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "When the stardust lay down to be stone."
+  },
+  {
+   "t0": 43.02,
+   "t1": 46.48,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "I have walked every road since roads began,"
+  },
+  {
+   "t0": 48.28,
+   "t1": 53.02,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "And I've learned only one thing on my own:"
+  },
+  {
+   "t0": 57.72,
+   "t1": 63.1,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "From down there, a wall is the world."
+  },
+  {
+   "t0": 64.62,
+   "t1": 69.44,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "From down there, a closed door is the sky."
+  },
+  {
+   "t0": 71.22,
+   "t1": 75.98,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "From down there you see only the thing that you lost"
+  },
+  {
+   "t0": 77.34,
+   "t1": 80.16,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "And the things that went by."
+  },
+  {
+   "t0": 83.96,
+   "t1": 87.04,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "But look from up here."
+  },
+  {
+   "t0": 89.12,
+   "t1": 91.68,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Lift your eyes over the wall."
+  },
+  {
+   "t0": 92.24,
+   "t1": 95.3,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "The road that you're stuck on keeps going."
+  },
+  {
+   "t0": 96.44,
+   "t1": 99.12,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "It's not stuck at all."
+  },
+  {
+   "t0": 99.16,
+   "t1": 100.46,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Look from up here,"
+  },
+  {
+   "t0": 103.02,
+   "t1": 105.34,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Where the morning comes first:"
+  },
+  {
+   "t0": 105.82,
+   "t1": 109.08,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "The best of your life is still in it,"
+  },
+  {
+   "t0": 111.66,
+   "t1": 119.36,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Right next to the worst."
+  },
+  {
+   "t0": 119.8,
+   "t1": 122.46,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "I see a boy with a phone in his hand,"
+  },
+  {
+   "t0": 123.26,
+   "t1": 125.66,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "But not the hands that passed it along."
+  },
+  {
+   "t0": 126.54,
+   "t1": 129.04,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "I see a girl and one note out of place,"
+  },
+  {
+   "t0": 129.08,
+   "t1": 132.4,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "And four hundred notes that weren't wrong."
+  },
+  {
+   "t0": 133.24,
+   "t1": 135.92,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "I see a grandfather quiet as stone,"
+  },
+  {
+   "t0": 135.94,
+   "t1": 138.84,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "And a child holding on to his sleeve."
+  },
+  {
+   "t0": 139.3,
+   "t1": 142.52,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "They are all looking down, all looking down."
+  },
+  {
+   "t0": 142.58,
+   "t1": 145.94,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "They don't know there's more they could see."
+  },
+  {
+   "t0": 146.98,
+   "t1": 151.28,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "I can't lift the stone from your chest."
+  },
+  {
+   "t0": 153.76,
+   "t1": 160.02,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "I can't stop the storm or the rain."
+  },
+  {
+   "t0": 160.1,
+   "t1": 165.64,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "But I'll lower my neck to wherever you are"
+  },
+  {
+   "t0": 167.2,
+   "t1": 175.2,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "And lift you to see it again."
+  },
+  {
+   "t0": 175.5,
+   "t1": 181.1,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "So look from up here."
+  },
+  {
+   "t0": 181.58,
+   "t1": 183.72,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "It's further than you think."
+  },
+  {
+   "t0": 184.18,
+   "t1": 187.48,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "The worst thing that ever happened"
+  },
+  {
+   "t0": 187.92,
+   "t1": 190.48,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Looks smaller from the brink."
+  },
+  {
+   "t0": 190.66,
+   "t1": 192.14,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Look from up here,"
+  },
+  {
+   "t0": 194.72,
+   "t1": 197.0,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Where the morning comes first."
+  },
+  {
+   "t0": 197.58,
+   "t1": 207.82,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "The best of your life is still in it,"
+  },
+  {
+   "t0": 207.86,
+   "t1": 210.56,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Right next to the worst."
+  },
+  {
+   "t0": 230.52,
+   "t1": 234.68,
+   "who": "narrator",
+   "text": "She bends her long neck to each window as she passes, and walks on.",
+   "kind": "narration"
+  }
+ ]
+}

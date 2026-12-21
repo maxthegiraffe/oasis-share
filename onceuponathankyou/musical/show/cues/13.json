@@ -1,0 +1,125 @@
+{
+ "scene": 13,
+ "title": "Scene 13. They tamed the fire (Entr'acte)",
+ "duration": 184.86,
+ "song": {
+  "track": "13",
+  "title": "They Tamed the Fire (Entr'acte)",
+  "t0": 49.52,
+  "t1": 156.34
+ },
+ "lines": [
+  {
+   "t0": 0.4,
+   "t1": 3.04,
+   "who": "narrator",
+   "text": "Act Three. Looking for Meaning.",
+   "kind": "narration"
+  },
+  {
+   "t0": 3.64,
+   "t1": 8.36,
+   "who": "narrator",
+   "text": "Scene thirteen. They tamed the fire. Entr'acte.",
+   "kind": "narration"
+  },
+  {
+   "t0": 8.96,
+   "t1": 17.44,
+   "who": "narrator",
+   "text": "The orchestra plays on the chorus melody, still with three notes missing. The curtain rises on the wall of the Earth by firelight.",
+   "kind": "narration"
+  },
+  {
+   "t0": 18.04,
+   "t1": 33.0,
+   "who": "narrator",
+   "text": "In every home people gather around whatever light they have: Jaddi's lantern, Odette's gas flame, the Shabbat candles, Obaachan's charcoal brazier, a bonfire in the street in Rio, Abuela's hearth.",
+   "kind": "narration"
+  },
+  {
+   "t0": 33.6,
+   "t1": 48.32,
+   "who": "narrator",
+   "text": "On the great wall, shadow play: hands become birds, a grandfather's hands become a boat, a child's hands become a giraffe. In every home someone is telling a story, and drums begin.",
+   "kind": "narration"
+  },
+  {
+   "t0": 69.02,
+   "t1": 74.1,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "They tamed the fire and crafted the wheel"
+  },
+  {
+   "t0": 75.78,
+   "t1": 82.28,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Carved into caves their stories were real"
+  },
+  {
+   "t0": 82.34,
+   "t1": 88.9,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Drummed on the stones and painted the skies"
+  },
+  {
+   "t0": 89.0,
+   "t1": 94.48,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Looking for meaning with wonder-filled eyes"
+  },
+  {
+   "t0": 95.3,
+   "t1": 100.84,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "From steam to steel and engine to flight"
+  },
+  {
+   "t0": 101.7,
+   "t1": 108.42,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "They reached for the stars and kissed the moonlight"
+  },
+  {
+   "t0": 108.64,
+   "t1": 114.3,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Software ate the world AI is taking its place"
+  },
+  {
+   "t0": 115.24,
+   "t1": 127.26,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "But once upon a time there was no time there was no space"
+  },
+  {
+   "t0": 157.54,
+   "t1": 169.86,
+   "who": "narrator",
+   "text": "The ensemble races through the history of invention in one long movement: a steam engine of bodies, a wheel of arms, a paper plane thrown high and caught at the top of the stage by Gigi.",
+   "kind": "narration"
+  },
+  {
+   "t0": 170.46,
+   "t1": 177.5,
+   "who": "narrator",
+   "text": "On the dead billboard, More flickers: half a face, waiting for the power, hungry.",
+   "kind": "narration"
+  },
+  {
+   "t0": 178.1,
+   "t1": 184.26,
+   "who": "narrator",
+   "text": "Stillness. Three dark windows: the United States, Peru, Korea.",
+   "kind": "narration"
+  }
+ ]
+}

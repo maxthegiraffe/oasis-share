@@ -1,0 +1,230 @@
+{
+ "scene": 1,
+ "title": "Scene 1. The beginning of everything",
+ "duration": 178.82,
+ "song": {
+  "track": "01",
+  "title": "Once Upon a Thank You (Prologue)",
+  "t0": 24.12,
+  "t1": 144.34
+ },
+ "lines": [
+  {
+   "t0": 0.4,
+   "t1": 2.72,
+   "who": "narrator",
+   "text": "Act One. There Was No Time.",
+   "kind": "narration"
+  },
+  {
+   "t0": 3.32,
+   "t1": 6.36,
+   "who": "narrator",
+   "text": "Scene one. The beginning of everything.",
+   "kind": "narration"
+  },
+  {
+   "t0": 6.96,
+   "t1": 12.16,
+   "who": "narrator",
+   "text": "Total darkness. One note from the orchestra. A point of light.",
+   "kind": "narration"
+  },
+  {
+   "t0": 12.76,
+   "t1": 22.92,
+   "who": "narrator",
+   "text": "Far above the stage, Gigi's head rises out of the black, glowing from within, the gem on her forehead shining, as if she has been waiting since before time.",
+   "kind": "narration"
+  },
+  {
+   "t0": 40.3,
+   "t1": 42.06,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Once upon a time"
+  },
+  {
+   "t0": 44.12,
+   "t1": 45.56,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "There was no time"
+  },
+  {
+   "t0": 47.66,
+   "t1": 49.22,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "There was no space"
+  },
+  {
+   "t0": 52.46,
+   "t1": 57.14,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Then came the big bang"
+  },
+  {
+   "t0": 57.24,
+   "t1": 60.44,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "A glimpse of God's face"
+  },
+  {
+   "t0": 63.2,
+   "t1": 65.16,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Energy expanded"
+  },
+  {
+   "t0": 65.96,
+   "t1": 68.4,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "The universe in motion"
+  },
+  {
+   "t0": 69.58,
+   "t1": 72.12,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Hydrogen and oxygen"
+  },
+  {
+   "t0": 72.2,
+   "t1": 74.92,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "A universal potion"
+  },
+  {
+   "t0": 76.28,
+   "t1": 78.38,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Gravity pulled"
+  },
+  {
+   "t0": 79.14,
+   "t1": 81.8,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Galaxies swirled"
+  },
+  {
+   "t0": 82.36,
+   "t1": 87.8,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Billions of stars ignited the world"
+  },
+  {
+   "t0": 88.74,
+   "t1": 94.2,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "Supernova bursts forging iron and gold"
+  },
+  {
+   "t0": 94.72,
+   "t1": 96.82,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "The building blocks of life"
+  },
+  {
+   "t0": 97.62,
+   "t1": 103.64,
+   "who": "gigi",
+   "kind": "sung",
+   "text": "A story to be told"
+  },
+  {
+   "t0": 104.02,
+   "t1": 105.72,
+   "who": "company",
+   "kind": "sung",
+   "text": "We say thank you"
+  },
+  {
+   "t0": 107.24,
+   "t1": 108.62,
+   "who": "company",
+   "kind": "sung",
+   "text": "Obrigado"
+  },
+  {
+   "t0": 111.1,
+   "t1": 113.54,
+   "who": "company",
+   "kind": "sung",
+   "text": "Shukran"
+  },
+  {
+   "t0": 113.66,
+   "t1": 114.9,
+   "who": "company",
+   "kind": "sung",
+   "text": "Arigato"
+  },
+  {
+   "t0": 116.58,
+   "t1": 118.12,
+   "who": "company",
+   "kind": "sung",
+   "text": "Muchas gracias"
+  },
+  {
+   "t0": 120.72,
+   "t1": 122.54,
+   "who": "company",
+   "kind": "sung",
+   "text": "Kamsahamnida"
+  },
+  {
+   "t0": 123.2,
+   "t1": 126.22,
+   "who": "company",
+   "kind": "sung",
+   "text": "Merci beaucoup"
+  },
+  {
+   "t0": 126.36,
+   "t1": 143.98,
+   "who": "company",
+   "kind": "sung",
+   "text": "Toda raba"
+  },
+  {
+   "t0": 145.54,
+   "t1": 154.74,
+   "who": "narrator",
+   "text": "On the last verse, eight glowing blocks drop into place and open into eight homes set into one great curved wall: the Earth.",
+   "kind": "narration"
+  },
+  {
+   "t0": 155.34,
+   "t1": 164.06,
+   "who": "narrator",
+   "text": "The homes stand at different heights, a Paris penthouse near the top, a hillside house in Rio and a potato farm in Peru near the bottom.",
+   "kind": "narration"
+  },
+  {
+   "t0": 164.66,
+   "t1": 168.66,
+   "who": "narrator",
+   "text": "As each word is sung, a window lights and a family steps in.",
+   "kind": "narration"
+  },
+  {
+   "t0": 169.26,
+   "t1": 178.22,
+   "who": "narrator",
+   "text": "Eight warm windows. Gigi dips her head to them, like a parent checking on sleeping children, and walks off into the dark between the houses.",
+   "kind": "narration"
+  }
+ ]
+}

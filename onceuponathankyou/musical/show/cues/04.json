@@ -1,0 +1,356 @@
+{
+ "scene": 4,
+ "title": "Scene 4. Brazil: the ladder of hands",
+ "duration": 280.38,
+ "song": {
+  "track": "04",
+  "title": "Obrigado",
+  "t0": 55.95,
+  "t1": 238.66
+ },
+ "lines": [
+  {
+   "t0": 0.4,
+   "t1": 3.52,
+   "who": "narrator",
+   "text": "Scene four. Brazil: the ladder of hands.",
+   "kind": "narration"
+  },
+  {
+   "t0": 4.12,
+   "t1": 15.48,
+   "who": "narrator",
+   "text": "The rooftop party is winding down. Mãe, in her nurse's scrubs, grabs her bag for the night shift and kisses Davi on the head. He doesn't look up from the used phone.",
+   "kind": "narration"
+  },
+  {
+   "t0": 16.08,
+   "t1": 23.12,
+   "who": "mae",
+   "text": "Feliz aniversário, filho. Save me a piece of cake.",
+   "kind": "speech"
+  },
+  {
+   "t0": 23.72,
+   "t1": 28.04,
+   "who": "narrator",
+   "text": "She goes. Bia watches her go, then turns on her brother.",
+   "kind": "narration"
+  },
+  {
+   "t0": 28.64,
+   "t1": 31.68,
+   "who": "bia",
+   "text": "You didn't even look at her.",
+   "kind": "speech"
+  },
+  {
+   "t0": 32.13,
+   "t1": 34.45,
+   "who": "davi",
+   "text": "She knew I wanted the new one.",
+   "kind": "speech"
+  },
+  {
+   "t0": 35.05,
+   "t1": 36.33,
+   "who": "narrator",
+   "text": "Bia grabs his hand.",
+   "kind": "narration"
+  },
+  {
+   "t0": 36.93,
+   "t1": 40.77,
+   "who": "bia",
+   "text": "She knew. Come with me.",
+   "kind": "speech"
+  },
+  {
+   "t0": 41.22,
+   "t1": 41.86,
+   "who": "davi",
+   "text": "Where?",
+   "kind": "speech"
+  },
+  {
+   "t0": 42.31,
+   "t1": 44.23,
+   "who": "bia",
+   "text": "Down.",
+   "kind": "speech"
+  },
+  {
+   "t0": 44.83,
+   "t1": 54.75,
+   "who": "narrator",
+   "text": "She pulls him down the stairs of the hill: steps, alleys, doorways, the city opening below. At each door, a neighbor.",
+   "kind": "narration"
+  },
+  {
+   "t0": 67.01,
+   "t1": 70.05,
+   "who": "bia",
+   "kind": "sung",
+   "text": "You see a phone. I see hands."
+  },
+  {
+   "t0": 70.69,
+   "t1": 73.39,
+   "who": "bia",
+   "kind": "sung",
+   "text": "A whole ladder of hands up the hill."
+  },
+  {
+   "t0": 73.83,
+   "t1": 76.89,
+   "who": "bia",
+   "kind": "sung",
+   "text": "Seu Jorge was up before five for your cake,"
+  },
+  {
+   "t0": 77.09,
+   "t1": 80.51,
+   "who": "bia",
+   "kind": "sung",
+   "text": "And he still hasn't sent Mãe the bill."
+  },
+  {
+   "t0": 80.99,
+   "t1": 83.97,
+   "who": "bia",
+   "kind": "sung",
+   "text": "Dona Cida sat stitching your shirt until late,"
+  },
+  {
+   "t0": 85.31,
+   "t1": 88.17,
+   "who": "bia",
+   "kind": "sung",
+   "text": "Tio Beto put new glass on that screen,"
+  },
+  {
+   "t0": 88.47,
+   "t1": 91.61,
+   "who": "bia",
+   "kind": "sung",
+   "text": "'Cause Mãe held his mother's hand three nights on the ward:"
+  },
+  {
+   "t0": 91.95,
+   "t1": 95.29,
+   "who": "bia",
+   "kind": "sung",
+   "text": "That's the most expensive phone you've ever seen."
+  },
+  {
+   "t0": 96.39,
+   "t1": 99.29,
+   "who": "bia",
+   "kind": "sung",
+   "text": "Obrigado, it means I'm obliged."
+  },
+  {
+   "t0": 99.57,
+   "t1": 102.67,
+   "who": "bia",
+   "kind": "sung",
+   "text": "It means I'm tied to you now."
+  },
+  {
+   "t0": 102.99,
+   "t1": 106.35,
+   "who": "bia",
+   "kind": "sung",
+   "text": "Not a thank-you-goodbye, it's a knot, it's a tie:"
+  },
+  {
+   "t0": 106.49,
+   "t1": 110.03,
+   "who": "bia",
+   "kind": "sung",
+   "text": "I owe you, and I'll pay it somehow."
+  },
+  {
+   "t0": 110.15,
+   "t1": 113.71,
+   "who": "bia",
+   "kind": "sung",
+   "text": "Every gift is a rope with a hand at the end."
+  },
+  {
+   "t0": 114.23,
+   "t1": 121.27,
+   "who": "bia",
+   "kind": "sung",
+   "text": "Pull it, you'll find a heart. You'll find a friend."
+  },
+  {
+   "t0": 121.89,
+   "t1": 123.13,
+   "who": "bia",
+   "kind": "sung",
+   "text": "Obrigado!"
+  },
+  {
+   "t0": 125.19,
+   "t1": 128.27,
+   "who": "seujorge",
+   "kind": "sung",
+   "text": "The flour came up from a farm in the south,"
+  },
+  {
+   "t0": 128.67,
+   "t1": 132.13,
+   "who": "seujorge",
+   "kind": "sung",
+   "text": "And the farmer said obrigado to the rain."
+  },
+  {
+   "t0": 132.51,
+   "t1": 136.39,
+   "who": "cida",
+   "kind": "sung",
+   "text": "The cotton was picked by a woman I'll never meet,"
+  },
+  {
+   "t0": 136.63,
+   "t1": 141.15,
+   "who": "cida",
+   "kind": "sung",
+   "text": "And she sang while she picked it, in vain? No, not in vain!"
+  },
+  {
+   "t0": 141.75,
+   "t1": 144.71,
+   "who": "beto",
+   "kind": "sung",
+   "text": "I fixed that phone for your mother for free,"
+  },
+  {
+   "t0": 145.09,
+   "t1": 152.43,
+   "who": "beto",
+   "kind": "sung",
+   "text": "'Cause she sat by my mother. Now you owe me!"
+  },
+  {
+   "t0": 154.53,
+   "t1": 159.49,
+   "who": "neighbors",
+   "kind": "sung",
+   "text": "And round it goes, and it comes back again:"
+  },
+  {
+   "t0": 162.19,
+   "t1": 163.63,
+   "who": "neighbors",
+   "kind": "sung",
+   "text": "Obrigado!"
+  },
+  {
+   "t0": 170.97,
+   "t1": 177.09,
+   "who": "davi",
+   "kind": "sung",
+   "text": "I thought that gifts just fell out of the sky,"
+  },
+  {
+   "t0": 177.19,
+   "t1": 181.61,
+   "who": "davi",
+   "kind": "sung",
+   "text": "Like rain on the roofs of the town."
+  },
+  {
+   "t0": 183.77,
+   "t1": 189.05,
+   "who": "davi",
+   "kind": "sung",
+   "text": "But gifts don't fall. They climb up the hill,"
+  },
+  {
+   "t0": 190.21,
+   "t1": 194.07,
+   "who": "davi",
+   "kind": "sung",
+   "text": "And somebody carries them. Somebody carries them..."
+  },
+  {
+   "t0": 194.23,
+   "t1": 198.25,
+   "who": "davi",
+   "kind": "sung",
+   "text": "...all the way up from the ground."
+  },
+  {
+   "t0": 198.65,
+   "t1": 200.29,
+   "who": "davi",
+   "kind": "sung",
+   "text": "Mãe? Obrigado."
+  },
+  {
+   "t0": 201.81,
+   "t1": 205.15,
+   "who": "neighbors",
+   "kind": "sung",
+   "text": "Every gift is a rope with a hand at the end."
+  },
+  {
+   "t0": 205.79,
+   "t1": 220.73,
+   "who": "neighbors",
+   "kind": "sung",
+   "text": "Pull it, you'll find a heart. You'll find a friend."
+  },
+  {
+   "t0": 220.81,
+   "t1": 221.85,
+   "who": "neighbors",
+   "kind": "sung",
+   "text": "Obrigado!"
+  },
+  {
+   "t0": 228.11,
+   "t1": 229.37,
+   "who": "neighbors",
+   "kind": "sung",
+   "text": "Obrigado!"
+  },
+  {
+   "t0": 239.86,
+   "t1": 252.1,
+   "who": "narrator",
+   "text": "The samba builds. Drums from doorways, a moto-taxi horn on the beat, kids dancing on the steps. Davi stops and looks at the phone in his hand as if for the first time.",
+   "kind": "narration"
+  },
+  {
+   "t0": 252.7,
+   "t1": 265.82,
+   "who": "narrator",
+   "text": "High above the rooftops, unseen by everyone else, Gigi lowers her neck toward him. Davi looks up, and for a moment he sees the whole hill at once, every doorway, every hand.",
+   "kind": "narration"
+  },
+  {
+   "t0": 266.42,
+   "t1": 270.66,
+   "who": "narrator",
+   "text": "He dials. Far off, Mãe answers at the bus stop.",
+   "kind": "narration"
+  },
+  {
+   "t0": 271.26,
+   "t1": 278.54,
+   "who": "narrator",
+   "text": "The Brazilian window turns warm gold again. From somewhere in the wall of the Earth, one voice answers, clear.",
+   "kind": "narration"
+  },
+  {
+   "t0": 279.14,
+   "t1": 279.78,
+   "who": "wall",
+   "text": "Obrigado.",
+   "kind": "speech"
+  }
+ ]
+}
