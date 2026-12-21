@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>People test A: US, Brazil, Oman, Japan</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; font-family: system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 56.25vw; max-height: 100vh; max-width: 177.78vh; margin: auto; }
+  #err { position: fixed; left: 8px; top: 8px; color: #f66; font: 14px monospace; white-space: pre; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<div id="err"></div>
+<script type="module">
+// Usage: test-a.html            cycles every pose (2.5 s each), talk toggles on and off every 0.8 s
+//        ?t=12.3                start the clock at 12.3 s     ?pose=hug   hold one pose     ?talk=0|1  force talk
+//        ?still=1               draw one frame only (for screenshots)
+const errBox = document.getElementById('err');
+const errors = [];
+window.addEventListener('error', e => { errors.push(String(e.message)); errBox.textContent = errors.join('\n'); document.title = 'ERROR'; });
+const q = new URLSearchParams(location.search);
+const t0 = parseFloat(q.get('t') || '0');
+const fixedPose = q.get('pose');
+const forceTalk = q.get('talk');
+const still = q.get('still') === '1';
+const onlyFam = q.get('fam'); // ?fam=us|brazil|oman|japan: one family, full screen, bigger
+
+const mods = await Promise.allSettled(['./us.js', './brazil.js', './oman.js', './japan.js'].map(p => import(p)));
+mods.forEach((m, i) => { if (m.status === 'rejected') { errors.push('import ' + i + ': ' + m.reason); errBox.textContent = errors.join('\n'); document.title = 'ERROR'; } });
+const empty = { people: {}, drawPerson() {} };
+const [us, brazil, oman, japan] = mods.map(m => m.status === 'fulfilled' ? m.value : empty);
+const POSES = ['stand', 'sit', 'walk', 'point', 'hug', 'lookUp', 'sad', 'happy', 'sing', 'kneel'];
+const families = [
+  { mod: us, title: 'United States · quilt', bg: '#efe2c4', bg2: '#e4d2ac', ink: '#3a2418', x: 0, y: 0 },
+  { mod: brazil, title: 'Brazil · modernism', bg: '#f6d44a', bg2: '#1f9a5a', ink: '#1b1b1b', x: 960, y: 0 },
+  { mod: oman, title: 'Oman · geometric', bg: '#1d2350', bg2: '#2a3170', ink: '#e9e2cc', x: 0, y: 540 },
+  { mod: japan, title: 'Japan · sumi-e', bg: '#eee5d1', bg2: '#e2d6bc', ink: '#222', x: 960, y: 540 },
+];
+['us', 'brazil', 'oman', 'japan'].forEach((k, i) => { families[i].key = k; });
+if (onlyFam) { const f = families.find(f => f.key === onlyFam); families.length = 0; Object.assign(f, { x: 0, y: 0, w: 1920, h: 1080, big: true }); families.push(f); }
+const ctx = document.getElementById('c').getContext('2d');
+
+function panelBg(f) {
+  const w = f.w || 960, h = f.h || 540;
+  ctx.fillStyle = f.bg; ctx.fillRect(f.x, f.y, w, h);
+  ctx.fillStyle = f.bg2; ctx.fillRect(f.x, f.y + h * 0.87, w, h * 0.13);
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 2; ctx.strokeRect(f.x + 1, f.y + 1, w - 2, h - 2);
+}
+
+let frame = function (t) {
+  const poseIdx = Math.floor(t / 2.5) % POSES.length;
+  const pose = fixedPose || POSES[poseIdx];
+  const talking = forceTalk != null ? forceTalk === '1' : Math.floor(t / 0.8) % 2 === 1;
+  const talk = talking ? 0.35 + 0.65 * Math.abs(Math.sin(t * 11)) : 0;
+  for (const f of families) {
+    panelBg(f);
+    const ids = Object.keys(f.mod.people);
+    const n = ids.length, W = f.w || 960, Hh = f.h || 540, slot = (W - 20) / n;
+    const k = f.big ? 2 : 1;
+    ids.forEach((id, i) => {
+      const cx = f.x + 10 + slot * (i + 0.5);
+      const sc = (n > 4 ? 0.82 : 0.95) * k * (f.big && n <= 2 ? 1 : 1);
+      let p = pose;
+      if (pose === 'walk') { /* walk on the spot so the panel stays tidy */ }
+      f.mod.drawPerson(ctx, id, { x: cx, y: f.y + Hh * 0.907, scale: sc, t: t + i * 0.37, talk, pose: p, facing: i % 2 ? -1 : 1 });
+      ctx.fillStyle = f.ink; ctx.font = '600 15px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(f.mod.people[id].name, cx, f.y + Hh * 0.963);
+    });
+    ctx.fillStyle = f.ink; ctx.font = '700 20px system-ui'; ctx.textAlign = 'left';
+    ctx.fillText(f.title, f.x + 16, f.y + 30);
+    ctx.font = '500 16px system-ui'; ctx.textAlign = 'right';
+    ctx.fillText(`pose: ${pose}   talk: ${talking ? 'on' : 'off'}`, f.x + W - 16, f.y + 30);
+  }
+}
+
+// ?sheet=us: every member (rows) in every pose (columns), for checking poses at a glance
+const sheet = q.get('sheet');
+if (sheet) {
+  const idx = ['us', 'brazil', 'oman', 'japan'].indexOf(sheet);
+  const mod = mods[idx].value, ids = Object.keys(mod.people);
+  frame = t => {
+    const talking = forceTalk != null ? forceTalk === '1' : false;
+    ctx.fillStyle = idx === 2 ? '#1d2350' : (idx === 1 ? '#f6d44a' : '#efe2c4'); ctx.fillRect(0, 0, 1920, 1080);
+    const rowH = 1060 / ids.length, sc = Math.min(1, rowH / 440);
+    ids.forEach((id, r) => POSES.forEach((pose, c) => {
+      mod.drawPerson(ctx, id, { x: 96 + c * 192, y: 10 + rowH * (r + 1) - 6, scale: sc, t: t + c * 0.3, talk: talking ? 0.8 : 0, pose, facing: 1 });
+      if (r === 0) { ctx.fillStyle = idx === 2 ? '#fff' : '#000'; ctx.font = '14px system-ui'; ctx.textAlign = 'center'; ctx.fillText(pose, 96 + c * 192, 16); }
+    }));
+  };
+}
+// ?bench=1: time 120 full frames and report the average in the page (data-bench) for headless checks
+if (q.get('bench')) {
+  const b0 = performance.now(); for (let i = 0; i < 120; i++) frame(i * 0.21); const ms = (performance.now() - b0) / 120;
+  document.body.dataset.bench = ms.toFixed(2);
+}
+const start = performance.now();
+function loop() {
+  try { frame(t0 + (performance.now() - start) / 1000); }
+  catch (e) { errors.push(e.stack || String(e)); errBox.textContent = errors.join('\n'); document.title = 'ERROR'; console.error(e); return; }
+  if (!still) requestAnimationFrame(loop);
+}
+loop();
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>
