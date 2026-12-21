@@ -138,9 +138,10 @@ export function person(ctx, who, o) {
   if (!RIGB.has(fam) && pose === 'wave') pose = 'happy';
   try { MOD[fam].drawPerson(ctx, who, { ...o, pose }); } catch (e) { console.error('person', who, e); }
 }
-/** talk amount for `who` (also counts group lines: elders, children, family, company) */
-export function talkOf(stage, who, groups = []) {
-  let a = stage.amp(who, stage._t ?? 0);
+/** mouth for `who` at t: their own lines plus any group lines they belong to (elders, children, family, company) */
+export function talkOf(stage, who, t, groups = []) {
+  let a = stage.amp(who, t);
+  for (const g of groups) a = Math.max(a, stage.amp(g, t));
   return a;
 }
 
@@ -350,12 +351,46 @@ function roomBrazil(g) { // bold modernism: flat colour blocks, the black-and-wh
   g.fillStyle = '#145846'; for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(1640 + i * 50, 600 - i * 90, 120, 34, -0.6 - i * 0.2, 0, TAU); g.fill(); }
 }
 
-/** dim a frame toward night (multiply), leaving pools of light where `lights` are */
-export function nightVeil(ctx, a, lights = [], col = '10,10,30') {
+// ------------------------------------------------------------------ the wall by firelight (scenes 13 to 15)
+export function archClip(c, win, pad = 0) {
+  const { x, y, w, h } = win, r = w / 2 + pad, top = y - h / 2 + w / 2;
+  c.beginPath(); c.moveTo(x - r, y + h / 2 + pad); c.lineTo(x - r, top); c.arc(x, top, r, Math.PI, 0); c.lineTo(x + r, y + h / 2 + pad); c.closePath();
+}
+export const beat = (t, bpm = 104) => { const p = (((t * bpm) / 60) % 1 + 1) % 1; return Math.exp(-p * 6); };
+export function embers(c, x, y, t, n, spread, rise, seed, a = 1) {
   if (a <= 0.01) return;
-  ctx.save();
-  ctx.fillStyle = `rgba(${col},${a})`; ctx.fillRect(0, 0, W, H);
-  ctx.globalCompositeOperation = 'destination-out';
-  ctx.restore();
-  for (const L of lights) glow(ctx, L.x, L.y, L.r, L.rgb || '255,170,80', (L.a ?? 0.5) * a);
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < n; i++) {
+    const sp = 0.35 + hash(i * 7 + seed) * 0.5, p = (((t * sp + hash(i + seed * 3)) % 1) + 1) % 1;
+    const ex = x + (hash(i * 3.1 + seed) - 0.5) * spread + Math.sin(t * 2 + i) * spread * 0.2 * p, ey = y - p * rise;
+    c.fillStyle = `rgba(255,${150 + 80 * (1 - p)},60,${a * (1 - p) * 0.9})`;
+    c.beginPath(); c.arc(ex, ey, 0.6 + 1.2 * (1 - p), 0, TAU); c.fill();
+  }
+  c.restore();
+}
+/** each warm home lit by its own flame, drawn in wall world coordinates (windows = wall.js windows) */
+export function homeFires(c, t, windows, fams = ['oman', 'france', 'israel', 'japan', 'brazil'], skip = null, alpha = 1) {
+  if (alpha <= 0.01) return;
+  const src = {
+    oman: (x, y, w, h) => lantern(c, x + w * 0.18, y + h * 0.42, h * 0.26, t, 1),
+    france: (x, y, w, h) => { c.fillStyle = '#1b1b24'; c.fillRect(x - w * 0.36, y + h * 0.36, w * 0.72, h * 0.1);
+      for (let i = -1; i <= 1; i += 2) flame(c, x + i * w * 0.18, y + h * 0.36, h * 0.12, t, 3 + i, 'blue'); },
+    israel: (x, y, w, h) => { for (const i of [-1, 1]) { c.fillStyle = '#f4ead2'; c.fillRect(x + i * w * 0.16 - 1.5, y + h * 0.18, 3, h * 0.22);
+      flame(c, x + i * w * 0.16, y + h * 0.18, h * 0.11, t, 5 + i, 'candle'); } },
+    japan: (x, y, w, h) => { c.fillStyle = '#2b1e16'; c.beginPath(); c.ellipse(x - w * 0.12, y + h * 0.42, w * 0.2, h * 0.07, 0, 0, TAU); c.fill();
+      glow(c, x - w * 0.12, y + h * 0.38, w * 0.5, '255,90,30', 0.5 + 0.2 * noise1(t * 3)); embers(c, x - w * 0.12, y + h * 0.38, t, 8, w * 0.3, h * 0.4, 9, 0.8); },
+    brazil: (x, y, w, h) => flame(c, x + w * 0.2, y + h * 0.4, h * 0.14, t, 7, 'candle'),
+    korea: (x, y, w, h) => { lantern(c, x - w * 0.15, y + h * 0.42, h * 0.24, t, 4); },
+  };
+  c.save(); c.globalAlpha = alpha;
+  for (const f of fams) {
+    if (f === skip || !src[f]) continue;
+    const { x, y, w, h } = windows[f];
+    c.save(); archClip(c, windows[f]); c.clip();
+    glow(c, x, y + h * 0.3, h * 0.9, '255,150,60', 0.22 + 0.08 * noise1(t * 4 + x));
+    src[f](x, y, w, h);
+    c.restore();
+    glow(c, x, y + h * 0.1, w * 2.4, '255,150,70', 0.09 + 0.05 * noise1(t * 3.3 + y));
+  }
+  c.restore();
 }
