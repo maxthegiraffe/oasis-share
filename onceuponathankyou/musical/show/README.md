@@ -152,6 +152,14 @@ plus `export const palette`. Poses every family module supports: "stand", "sit",
 "sad", "happy", "sing", "kneel"; add more as your scenes need. Characters are drawn at height ~420 * scale px for an
 adult, ~260 * scale for a child.
 
+`shared/wall.js` (the wall of the Earth; open `shared/wall-test.html` to see it): `drawWall(ctx, {t, warm /*{fam:0..1}*/,
+glow /*0 night..1 dawn*/, camera /*{x, y, zoom}*/, dark /*optional {fam:0..1} power out*/, billboard /*optional 0..1*/})`
+paints the whole frame. Pass `warm` as steps or ramps: a step is animated by the wall itself (flicker, gold bloom,
+sparks, ~1.4 s) and a seek snaps. `windows[fam]` = `{x, y, w, h}` of each arched window. `windowShot(ctx, fam, k,
+drawInside, wallOpts)` is the scene transition: k 0 = the whole wall (pixel-identical to `drawWall`), k 1 = inside
+(only `drawInside(ctx)` is drawn); open a scene with k 0 -> 1 and close it 1 -> 0. `windowCamera(fam, k)` gives the
+camera it uses.
+
 ## Work rules
 
 - Commit only inside `onceuponathankyou/musical/show/`. Never touch other folders of this repo.
