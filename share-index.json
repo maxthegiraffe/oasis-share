@@ -16,6 +16,14 @@
 },
 {
 "p":"/ai/school",
+"s":"agent-principal",
+"q":{
+"view":"journal",
+"a":"agent-principal"
+}
+},
+{
+"p":"/ai/school",
 "s":"cybermonday/school",
 "q":{
 "view":"cybermonday"

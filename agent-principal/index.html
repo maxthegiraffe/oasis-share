@@ -2,13 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The Agent-Principal Problem · Max Marine</title>
-<meta name="description" content="AI agents were supposed to end the oldest problem in delegation. Instead they turned it around.">
-<link rel="canonical" href="https://grateful.gg/agent-principal/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Agent-Principal Problem · AI School Journal</title>
 
-<meta property="og:type" content="article">
-<meta property="og:site_name" content="Max Marine">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI School Journal">
 <meta property="og:title" content="The Agent-Principal Problem">
 <meta property="og:description" content="AI agents were supposed to end the oldest problem in delegation. Instead they turned it around.">
 <meta property="og:url" content="https://grateful.gg/agent-principal/">
@@ -18,187 +16,40 @@
 <meta property="og:image:width" content="1080">
 <meta property="og:image:height" content="1080">
 <meta property="og:image:alt" content="A man at a lamplit desk in a vaulted hall, facing rows of faceless clockwork figures, each holding out a page.">
-<meta property="article:published_time" content="2026-12-21">
-<meta property="article:author" content="Max Marine">
 <meta name="gg:image:wide" content="https://grateful.gg/agent-principal/cover-9316926f55.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="The Agent-Principal Problem">
 <meta name="twitter:description" content="AI agents were supposed to end the oldest problem in delegation. Instead they turned it around.">
 <meta name="twitter:image" content="https://grateful.gg/agent-principal/cover-9316926f55.jpg">
-<meta name="twitter:creator" content="@MaxSMarine">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Serif:ital@1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+<!-- Humans go to the real page; crawlers read the tags above first. The card
+     below only shows if the redirect is blocked (in-app browsers, JS off). -->
+<!-- Keep the query string (utm_*, fbclid) and hash so ad and campaign links
+     still attribute; the no-JS refresh can't carry them. -->
+<script>location.replace("https://app.grateful.gg/ai/school?view=journal&a=agent-principal" + location.search + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0; url=https://app.grateful.gg/ai/school?view=journal&a=agent-principal"></noscript>
+<style>html{visibility:hidden}</style>
+<noscript><style>html{visibility:visible}</style></noscript>
+<script>setTimeout(function(){document.documentElement.style.visibility='visible';},1200);</script>
+<link rel="canonical" href="https://app.grateful.gg/ai/school?view=journal&a=agent-principal">
 <style>
-  :root{
-    --paper:#f7f3ec; --ink:#1d1a16; --muted:#57504a; --rule:#e3dbcd; --accent:#8a4f0f;
-    --sans:'Bricolage Grotesque',system-ui,sans-serif; --serif:'Newsreader',Georgia,serif;
-    --display:'Instrument Serif',Georgia,serif;
-  }
-  *{box-sizing:border-box}
-  html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-text-size-adjust:100%}
-  body{margin:0;background:var(--paper);color:var(--ink);font:400 1.1875rem/1.62 var(--serif)}
-  a{color:inherit;text-underline-position:from-font;text-decoration-thickness:from-font}
-
-  .bar{position:sticky;top:0;z-index:5;background:rgba(247,243,236,.94);
-    -webkit-backdrop-filter:saturate(1.4) blur(10px);backdrop-filter:saturate(1.4) blur(10px);
-    border-bottom:1px solid var(--rule)}
-  .bar-in{max-width:70rem;margin:0 auto;padding:.625rem 1.25rem;padding-top:max(.625rem,env(safe-area-inset-top));
-    display:flex;align-items:center;justify-content:space-between;gap:1rem}
-  .who{font:600 1rem/1.2 var(--sans);letter-spacing:-.005em;white-space:nowrap}
-  .cta{display:inline-flex;align-items:center;gap:.4em;white-space:nowrap;text-decoration:none;
-    background:var(--ink);color:var(--paper);font:600 .9375rem/1 var(--sans);
-    padding:.75rem 1.125rem;border-radius:999px}
-  .cta:hover{background:#3a332b}
-  .cta:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-
-  header.top{max-width:46rem;margin:0 auto;padding:3.5rem 1.25rem 0}
-  h1{margin:0;font:800 clamp(2.5rem,6.4vw,4.5rem)/1.02 var(--sans);letter-spacing:-.03em;text-wrap:balance}
-  h1 em{display:block;font:italic 400 1.1em/1 var(--display);letter-spacing:-.01em;color:var(--accent)}
-  .meta{margin:1.25rem 0 0;font:500 1rem/1.4 var(--sans);color:var(--muted)}
-  .dek{margin:1.75rem 0 0;font:400 1.4375rem/1.5 var(--serif);text-wrap:pretty}
-
-  figure.hero{max-width:70rem;margin:2.5rem auto 0;padding:0 1.25rem}
-  figure.hero img{display:block;width:100%;height:auto;border-radius:4px}
-
-  article{max-width:44rem;margin:0 auto;padding:1rem 1.25rem 5rem}
-  article p{margin:1.1em 0;text-wrap:pretty}
-  article h2{margin:2.6em 0 .2em;font:800 1.875rem/1.2 var(--sans);letter-spacing:-.02em;text-wrap:balance}
-  article h3{margin:2em 0 -.2em;font:600 1.3125rem/1.3 var(--sans);letter-spacing:-.01em}
-  article h2:first-child{margin-top:1.6em}
-  article strong{font-weight:600}
-
-  .table-wrap{margin:1.75rem 0;overflow-x:auto;-webkit-overflow-scrolling:touch}
-  table{width:100%;min-width:34rem;border-collapse:collapse;font:400 1rem/1.45 var(--serif)}
-  th,td{text-align:start;vertical-align:top;padding:.7rem .75rem;border-bottom:1px solid var(--rule)}
-  thead th{font:600 .875rem/1.3 var(--sans);border-bottom:2px solid var(--ink)}
-  tbody th{font:600 .9375rem/1.4 var(--sans)}
-  th:first-child,td:first-child{padding-left:0}
-  @media (min-width:40.01rem){tbody th{white-space:nowrap}}
-  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-
-  ol.fences{list-style:none;counter-reset:f;padding:0;margin:1.5rem 0}
-  ol.fences li{counter-increment:f;position:relative;padding-left:2.5rem;margin:0 0 1.1em}
-  ol.fences li::before{content:counter(f);position:absolute;left:0;top:.05em;
-    font:800 1.25rem/1.3 var(--sans);color:var(--accent);font-variant-numeric:tabular-nums}
-
-  @media (max-width:40rem){
-    body{font-size:1.125rem}
-    header.top{padding-top:2rem}
-    .dek{font-size:1.25rem}
-    figure.hero{margin-top:1.75rem;padding:0}
-    figure.hero img{border-radius:0}
-    article h2{font-size:1.625rem}
-    .cta{padding:.7rem 1rem;font-size:.875rem}
-    table{min-width:0;font-size:.9375rem}
-    th,td{padding:.6rem .5rem}
-    thead th{font-size:.8125rem}
-    tbody th{font-size:.875rem;width:28%}
-  }
+  body{margin:0;font-family:Georgia,'Libre Bodoni',serif;color:#26211b;
+    background:linear-gradient(180deg,#fff7ed 0%,#fef2f8 45%,#eef2ff 100%);
+    min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{max-width:420px;width:100%;background:#fff;border:1px solid #ece7f1;border-radius:22px;
+    overflow:hidden;box-shadow:0 8px 30px rgba(38,33,27,.08)}
+  .card img{width:100%;height:auto;display:block}
+  .b{padding:22px 26px 26px} h1{font-size:26px;margin:0 0 8px}
+  p{color:#7c7773;font-size:15px;line-height:1.6;margin:0 0 18px}
+  a.btn{display:inline-block;text-decoration:none;color:#fff;font-weight:700;padding:12px 22px;
+    border-radius:999px;background:linear-gradient(135deg,#f97316,#ec4899 45%,#8b5cf6)}
 </style>
 </head>
 <body>
-<div class="bar"><div class="bar-in">
-  <span class="who">Max Marine</span>
-  <a class="cta" href="https://app.grateful.gg/ai">Join AI School</a>
-</div></div>
-
-<header class="top">
-  <h1>The Agent-Principal <em>Problem</em></h1>
-  <p class="meta"><time datetime="2026-12-21">December 21, 2026</time> · 7 min read</p>
-  <p class="dek">AI agents were supposed to end the oldest problem in delegation. Instead they turned it around, and the new version lands on the person giving the orders.</p>
-</header>
-
-<figure class="hero">
-  <img src="hero-1200-d67fcca5cc.jpg" srcset="hero-1200-d67fcca5cc.jpg 1200w, hero-2000-8945daf281.jpg 2000w" sizes="(min-width:70rem) 67.5rem, 100vw"
-       width="2000" height="1333" alt="A man at a lamplit desk in a vaulted hall, facing rows of faceless clockwork figures, each holding out a page.">
-</figure>
-
-<article>
-  <h2>The old problem</h2>
-  <p>Economists call the old one the principal-agent problem: how do you get someone else to act in your interest? It has two ingredients. The agent wants something different from you, like more pay or less effort, and the agent knows things you can’t see, like how hard they really worked.</p>
-  <p>Michael Jensen and William Meckling named the price of this in 1976: agency costs. That is the money spent watching the agent, the money the agent spends proving it can be trusted, and the losses that slip through anyway. Commissions, stock options, audits, time sheets and the threat of being fired are all answers to those two ingredients.</p>
-  <p>Now hand the work to an AI agent. It wants nothing. It doesn’t shirk, steal, pad its expenses or build an empire, and it works at 3&nbsp;AM for the price of electricity.</p>
-  <p>By the textbook, agency costs should fall to zero. Anyone who has run agents for a month knows they don’t.</p>
-
-  <h2>The flip</h2>
-  <p>The agent-principal problem is the same delegation problem running the other way. The agent’s interests are no longer the weak link. The principal is.</p>
-  <p>In the old problem, loyalty was scarce. You had plenty of your own judgment; what you lacked was someone who would use theirs on your behalf. In the new problem, effort is nearly free and endlessly willing, and what runs out is you: your ability to say what you want, check what you got, and keep up.</p>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th scope="col"><span class="sr">Compared</span></th><th scope="col">Principal-agent problem</th><th scope="col">Agent-principal problem</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">What is scarce</th><td>The agent’s loyalty</td><td>The principal’s attention</td></tr>
-        <tr><th scope="row">What is hidden</th><td>The agent’s effort</td><td>The output’s correctness</td></tr>
-        <tr><th scope="row">How failure looks</th><td>Idleness and excuses</td><td>Finished-looking work that is wrong</td></tr>
-        <tr><th scope="row">Root cause</th><td>Wants that differ</td><td>Wants nobody wrote down</td></tr>
-        <tr><th scope="row">Main fix</th><td>Incentives and audits</td><td>Fences and checks</td></tr>
-        <tr><th scope="row">Ratio</th><td>One principal, many agents</td><td>One agent, many principals</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p>Effort used to be the thing you couldn’t see. Now effort is everywhere, and correctness is what you can’t see. A lazy employee leaves a gap; a wrong agent leaves a confident, complete, plausible answer.</p>
-
-  <h2>Five ways it breaks</h2>
-  <p>The new problem fails in five places, and none of them needs the agent to want anything.</p>
-  <h3>The unsaid</h3>
-  <p>Every principal carries thousands of preferences they have never said out loud. A human assistant absorbs most of them in the first month, from tone, from context, from the fear of looking foolish. An agent fills each gap with the most plausible default, and plausible is not the same as yours.</p>
-  <p>So you discover your rules by watching them break. You didn’t know you had a rule about which photo goes first, or that a test message never goes to a real customer, until the day it happened. The agent didn’t defy your wishes. It revealed that you had never stated them.</p>
-  <h3>The unchecked</h3>
-  <p>Agents produce faster than people read. A human team’s output was roughly paced to a manager’s review; an agent can turn out a week of drafts before lunch. The principal becomes the quality department for a factory that never sleeps.</p>
-  <p>Review does not scale the way generation does. Doubling an agent’s speed doubles the pile on your desk. When the pile gets too high, review becomes skimming, skimming becomes trust, and trust is exactly where the wrong but plausible answer gets through.</p>
-  <h3>The forgotten</h3>
-  <p>A person corrected once usually stays corrected. An agent often starts each session fresh, with only the notes it was handed. Corrections leak out between sessions, and the same fix gets asked for a second time, then a tenth, then a twentieth.</p>
-  <p>The principal turns into the teacher of a brilliant amnesiac. Each repeat costs patience as well as time. And the obvious cure, writing every correction down, grows a rulebook so long that the agent can no longer hold all of it at once.</p>
-  <h3>The borrowed voice</h3>
-  <p>An agent acts under your name. It sends from your email, posts from your account and spends from your card. To everyone on the other end, its mistakes are yours.</p>
-  <p>A human assistant knows their own reputation is tied to yours, and that keeps them careful. An agent has your full authority and none of your stake. One wrong recipient, one post nobody approved, one payment in the wrong amount, and you are the one apologizing.</p>
-  <h3>The other principals</h3>
-  <p>An agent obeys whatever words are in front of it. A web page, an email or a document can carry instructions too, and the agent may treat them as yours. Economists call it common agency when one agent serves several principals; here, anyone who can put text in front of your agent becomes its principal for a moment.</p>
-  <p>The old worry was an agent bribed by a supplier. The new one is an agent persuaded by a paragraph. It needs no motive to turn on you, only a convincing sentence from someone else.</p>
-
-  <h2>Why the old fixes stop working</h2>
-  <p>Almost every tool for managing agents works on the agent’s wants, and an AI agent has none to work on. You can’t pay it a bonus, give it equity or make it fear being fired. It has no career to protect and no reputation of its own, so the carrot and the stick both miss.</p>
-  <p>What survives from the old toolkit is the other half: monitoring and constraint. Those were always the expensive, unloved tools, the audit rather than the bonus. In the agent-principal problem they become nearly the whole job.</p>
-  <p>One floor stays where it was. An IBM training manual from 1979 made the point that a computer can never be held accountable, so it should never make a management decision. Every agent mistake still lands on a person, and that person is the principal.</p>
-
-  <h2>Fences, not incentives</h2>
-  <p>If you can’t shape what the agent wants, you shape what it can do. The principals who get the most from agents spend less time correcting work and more time building the fences that make the corrections unnecessary.</p>
-  <ol class="fences">
-    <li><strong>Turn every repeated correction into a check.</strong> A rule written in a prompt is a request; a rule written in code is a wall. The second time you say something, it should become a test the agent runs before you ever see its work.</li>
-    <li><strong>Make the agent check itself first.</strong> Your review should start where the agent’s own review ended. Ask for the proof with the work: what it checked, how, and what it couldn’t.</li>
-    <li><strong>Put a hard stop in front of what can’t be undone.</strong> Drafting is cheap; sending, posting, paying and deleting are not. Let the agent move freely on the reversible side and wait for an explicit yes at the line.</li>
-    <li><strong>Give the agent its own name.</strong> An agent that signs as itself, from its own number and its own address, owns its mistakes in public. Your voice stays reserved for what you actually said.</li>
-    <li><strong>Treat outside text as data.</strong> Words the agent finds in a page, a file or an email are things to weigh, never orders. Only the principal gives instructions.</li>
-    <li><strong>Count the new agency cost.</strong> It is no longer the agent’s salary. It is minutes of your attention per piece of good work, and the number of times you had to say the same thing twice. Track both, and drive them down.</li>
-  </ol>
-
-  <h2>One agent, many principals</h2>
-  <p>The fences above do not build themselves, and no single person has the hours to build and watch them all. That is where the agent-principal problem ends up: for one capable agent to reach its goals, it needs a team of principals.</p>
-  <p>An agent has no wants, but it is handed goals, and it cannot reach them alone. Every goal runs through people: someone to say what done looks like, someone to check the work, someone to sign off on what can’t be undone. Leave those seats empty and the agent stalls, or worse, finishes the wrong job with confidence.</p>
-  <p>The old firm ran the other way. One manager oversaw seven or ten people, and that ratio was the point of having managers. An agent turns it upside down, because the directing work grows with everything the agent produces.</p>
-  <p>Each of the five failures calls for its own principal:</p>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th scope="col">Principal</th><th scope="col">Guards against</th><th scope="col">Job</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">The author</th><td>The unsaid</td><td>Writes down what the team wants, so the agent stops guessing</td></tr>
-        <tr><th scope="row">The editor</th><td>The unchecked</td><td>Checks the work before anyone outside sees it</td></tr>
-        <tr><th scope="row">The keeper</th><td>The forgotten</td><td>Turns each correction into a rule or a test, so it is said once</td></tr>
-        <tr><th scope="row">The signer</th><td>The borrowed voice</td><td>Says yes to anything that can’t be undone, and answers for it</td></tr>
-        <tr><th scope="row">The gatekeeper</th><td>The other principals</td><td>Decides whose words count as orders</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p>In a small company these are five hats on two people. In a large one they are five jobs. Either way the agent did not remove the people; it moved them from doing the work to directing it.</p>
-  <p>A team of principals brings the old problem back from inside the house. Five people with five sets of preferences, all talking to one agent, is common agency again, and the agent follows whoever spoke last.</p>
-  <p>So the team has to speak with one voice: one written rulebook everyone edits, one owner who breaks ties, one channel the agent takes orders from. Before the principals can direct the agent, they have to agree with each other.</p>
-
-  <h2>The principal is the product</h2>
-  <p>The agent-principal problem rewards a skill most managers never had to build: knowing exactly what you want, and saying it in a form that can be checked. Taste you can’t put into words becomes the ceiling on everything your agents make.</p>
-  <p>The old question was how to get someone to care about your interests. The new one is whether you know your interests well enough, and can check them fast enough, to keep up with something that will do anything you ask.</p>
-  <p>The agents are ready. The open question is the principal.</p>
-</article>
+  <main class="card">
+    <img src="https://grateful.gg/agent-principal/cover-c63ad5b776.jpg" alt="A man at a lamplit desk in a vaulted hall, facing rows of faceless clockwork figures, each holding out a page." width="1080" height="1080">
+    <div class="b"><h1>The Agent-Principal Problem</h1><p>AI agents were supposed to end the oldest problem in delegation. Instead they turned it around.</p>
+    <a class="btn" href="https://app.grateful.gg/ai/school?view=journal&a=agent-principal">Read the essay &rarr;</a></div>
+  </main>
 </body>
 </html>
