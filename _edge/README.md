@@ -14,3 +14,10 @@ Slack, X...) the SQUARE one:
 Pages without `gg:image:wide` pass through untouched. Zone settings kept so pages are byte-identical to GitHub:
 email obfuscation off, automatic HTTPS rewrites off, browser cache TTL = respect existing headers, browser
 integrity check off, SSL Full, Always Use HTTPS on. Edit the Worker in the dashboard, then copy it here.
+
+## Short links (2026-12-22)
+
+`grateful.gg/b/<code>` sends people to the Bubbles room in a calendar invite. Gigi writes `b:<code>` -> the long
+`https://app.grateful.gg/...` link into the KV namespace `short-links` (binding `LINKS`), which runs out a day after the call. A code that
+is unknown or has run out goes to the Bubbles page. The `/b/` folder name is taken: never make a share page called `b`.
+Uploaded through the Cloudflare API with the binding, compatibility date 2026-12-02 and logs on; the route is unchanged.
