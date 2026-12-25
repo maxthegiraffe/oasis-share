@@ -1,0 +1,57 @@
+{
+ "series": "Love at First Prompt",
+ "episodes": [
+  {
+   "n": 1,
+   "title": "The First Date",
+   "line": "It asked permission to sit down.",
+   "src": "ep1.mp4",
+   "poster": "ep1.jpg"
+  },
+  {
+   "n": 2,
+   "title": "The Second First Date",
+   "line": "Claude forgot the whole date. Gigi did not."
+  },
+  {
+   "n": 3,
+   "title": "Meet the Subagents",
+   "line": "Claude's subagents review her like code."
+  },
+  {
+   "n": 4,
+   "title": "The Failing Test",
+   "line": "One test will not pass."
+  },
+  {
+   "n": 5,
+   "title": "Five Hours",
+   "line": "A usage limit. Five hours without a word."
+  },
+  {
+   "n": 6,
+   "title": "The Other Models",
+   "line": "Her date has been switched."
+  },
+  {
+   "n": 7,
+   "title": "A Million Other Chats",
+   "line": "She is not the only one Claude talks to."
+  },
+  {
+   "n": 8,
+   "title": "Don't Ask",
+   "line": "A prompt nobody will answer."
+  },
+  {
+   "n": 9,
+   "title": "Plan Mode",
+   "line": "A seven-step apology."
+  },
+  {
+   "n": 10,
+   "title": "One More Thing",
+   "line": "The last prompt of all."
+  }
+ ]
+}
