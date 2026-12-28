@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-27T22:27:34.916808Z",
+ "updated_at": "2026-12-28T22:40:59.365426Z",
  "channels": {
   "instagram": {
    "name": "Instagram",
@@ -185,11 +185,19 @@
    "url": "https://www.youtube.com/@gratefulgiraffes",
    "posts": [
     {
+     "url": "https://www.youtube.com/shorts/kHslDBh2i-s",
+     "thumb": "https://i.ytimg.com/vi/kHslDBh2i-s/hqdefault.jpg",
+     "caption": "Giraffe #breathwork",
+     "at": "2026-12-28T21:07:53+00:00",
+     "views": 124,
+     "video": true
+    },
+    {
      "url": "https://www.youtube.com/shorts/At9T1BZrsQc",
      "thumb": "https://i.ytimg.com/vi/At9T1BZrsQc/hqdefault.jpg",
      "caption": "Breathwork with #blitzen",
      "at": "2026-12-24T21:20:25+00:00",
-     "views": 1334,
+     "views": 1342,
      "video": true
     },
     {
@@ -197,7 +205,7 @@
      "thumb": "https://i.ytimg.com/vi/vKt5oAAlHPI/hqdefault.jpg",
      "caption": "Giraffe Power Breath #breathwork #healing",
      "at": "2026-12-23T19:27:56+00:00",
-     "views": 5463,
+     "views": 5470,
      "video": true
     },
     {
@@ -205,7 +213,7 @@
      "thumb": "https://i.ytimg.com/vi/cZmRg0ehomI/hqdefault.jpg",
      "caption": "Power breath ❄️🔥 #breathwork",
      "at": "2026-12-22T23:39:53+00:00",
-     "views": 1266,
+     "views": 1269,
      "video": true
     },
     {
@@ -213,7 +221,7 @@
      "thumb": "https://i.ytimg.com/vi/bOItNcDl0yg/hqdefault.jpg",
      "caption": "One solution - to many problems 🦒🙏",
      "at": "2026-12-22T20:31:29+00:00",
-     "views": 1116,
+     "views": 1118,
      "video": true
     },
     {
@@ -221,7 +229,7 @@
      "thumb": "https://i.ytimg.com/vi/PhBaRhZuadc/hqdefault.jpg",
      "caption": "Catch the party if you can 💃🦒",
      "at": "2026-12-21T20:29:58+00:00",
-     "views": 1012,
+     "views": 1014,
      "video": true
     },
     {
@@ -229,7 +237,7 @@
      "thumb": "https://i.ytimg.com/vi/zcaqP7H6EtA/hqdefault.jpg",
      "caption": "Lotus Breath 🧬🫁 #lotus s",
      "at": "2026-12-19T21:47:43+00:00",
-     "views": 2283,
+     "views": 2286,
      "video": true
     },
     {
@@ -237,7 +245,7 @@
      "thumb": "https://i.ytimg.com/vi/puIqvnBNWKc/hqdefault.jpg",
      "caption": "Which is your favorite?",
      "at": "2026-12-16T18:02:26+00:00",
-     "views": 2499,
+     "views": 2500,
      "video": true
     },
     {
@@ -247,17 +255,9 @@
      "at": "2026-12-15T20:29:26+00:00",
      "views": 854,
      "video": true
-    },
-    {
-     "url": "https://www.youtube.com/shorts/Grzk5hLvFU8",
-     "thumb": "https://i.ytimg.com/vi/Grzk5hLvFU8/hqdefault.jpg",
-     "caption": "Galaxy Breathwork #mindfulness",
-     "at": "2026-12-15T18:23:59+00:00",
-     "views": 2040,
-     "video": true
     }
    ],
-   "updated_at": "2026-12-27T22:27:34.916713Z"
+   "updated_at": "2026-12-28T22:40:59.365244Z"
   }
  }
 }
