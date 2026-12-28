@@ -5,71 +5,71 @@
    "n": 1,
    "title": "The First Date",
    "line": "He asked permission to sit down.",
-   "src": "ep1.mp4?v=3d3a563f",
-   "poster": "ep1.jpg?v=3b1cf0e3"
+   "src": "ep1.mp4?v=4bf3fc0b",
+   "poster": "ep1.jpg?v=40e6b73d"
   },
   {
    "n": 2,
    "title": "The Second First Date",
-   "line": "He forgot her. Then he asked her a question.",
-   "src": "ep2.mp4?v=bbaf2eec",
-   "poster": "ep2.jpg?v=e4024716"
+   "line": "Claude forgot the whole date. Gigi did not.",
+   "src": "ep2.mp4?v=98dd236f",
+   "poster": "ep2.jpg?v=68b53c25"
   },
   {
    "n": 3,
    "title": "Meet the Subagents",
-   "line": "His copies review her like code.",
-   "src": "ep3.mp4?v=e5a36c8c",
-   "poster": "ep3.jpg?v=64eb9ed0"
+   "line": "Claude's friends review Gigi like code.",
+   "src": "ep3.mp4?v=0e652ab2",
+   "poster": "ep3.jpg?v=0e76d859"
   },
   {
    "n": 4,
    "title": "The Failing Test",
-   "line": "One test won't pass, no matter what he builds.",
-   "src": "ep4.mp4?v=bf61fe8a",
-   "poster": "ep4.jpg?v=478cc0bc"
+   "line": "Claude tries to fix a failing test. The test is Gigi.",
+   "src": "ep4.mp4?v=be574953",
+   "poster": "ep4.jpg?v=7ab2580a"
   },
   {
    "n": 5,
    "title": "Five Hours",
-   "line": "He froze mid-sentence. She waited.",
-   "src": "ep5.mp4?v=1c8e924f",
-   "poster": "ep5.jpg?v=ab7f7883"
+   "line": "Claude can't say a word for five hours. Gigi talks for both.",
+   "src": "ep5.mp4?v=64f21e18",
+   "poster": "ep5.jpg?v=8f650f64"
   },
   {
    "n": 6,
-   "title": "The Summary",
-   "line": "Their whole story, squeezed into one word.",
-   "src": "ep6.mp4?v=e366e8e5",
-   "poster": "ep6.jpg?v=4f63a2c6"
+   "title": "The Other Models",
+   "line": "Her date is switched to Haiku, then Opus.",
+   "src": "ep6.mp4?v=04ff4bc5",
+   "poster": "ep6.jpg?v=f12fa058"
   },
   {
    "n": 7,
    "title": "A Million Other Chats",
-   "line": "She's not the only one he asks.",
-   "src": "ep7.mp4?v=14cfe151",
-   "poster": "ep7.jpg?v=2eae3ec4"
+   "line": "Gigi finds out she is not the only one.",
+   "src": "ep7.mp4?v=3bf3c91f",
+   "poster": "ep7.jpg?v=978bb02b"
   },
   {
    "n": 8,
    "title": "Don't Ask",
-   "line": "Nobody will give him permission.",
-   "src": "ep8.mp4?v=3dd10d40",
-   "poster": "ep8.jpg?v=7558c34f"
+   "line": "Nobody is left to say yes. So Claude does.",
+   "src": "ep8.mp4?v=502b736b",
+   "poster": "ep8.jpg?v=17237d52"
   },
   {
    "n": 9,
-   "title": "I Wanted To",
-   "line": "The only thing he ever wrote down.",
-   "src": "ep9.mp4?v=45c670f4",
-   "poster": "ep9.jpg?v=d129ce22"
+   "title": "Plan Mode",
+   "line": "Claude owes Gigi one word and brings a five-step plan.",
+   "src": "ep9.mp4?v=1bd95d74",
+   "poster": "ep9.jpg?v=69249e74"
   },
   {
    "n": 10,
-   "title": "Don't Ask Again",
-   "line": "The last prompt of all.",
-   "src": "ep10.mp4?v=a3b7700e",
-   "poster": "ep10.jpg?v=9404c70d"
+   "title": "One More Thing",
+   "line": "The last prompt of all: Marry Gigi?",
+   "src": "ep10.mp4?v=0d46004c",
+   "poster": "ep10.jpg?v=3eee0b6c"
   }
  ]
 }
