@@ -1,0 +1,25 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Grateful Giraffes//Vision Board Night//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:2027-vision-board-night-dec-29@grateful.gg
+DTSTAMP:20261229T040000Z
+DTSTART:20261230T023000Z
+DTEND:20261230T033000Z
+SUMMARY:2027 Vision Board Night · Grateful Giraffes
+DESCRIPTION:Open https://grateful.gg/visionnight signed in with your Giraf
+ fe email. From 6:15 PM PT its first button takes you into the room. Quest
+ ions? Text Gigi at (516) 419-7249.
+LOCATION:https://grateful.gg/visionnight
+URL:https://grateful.gg/visionnight
+STATUS:CONFIRMED
+SEQUENCE:0
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:2027 Vision Board Night starts in 15 minutes
+END:VALARM
+END:VEVENT
+END:VCALENDAR
