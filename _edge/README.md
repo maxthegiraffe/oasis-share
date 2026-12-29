@@ -21,3 +21,12 @@ integrity check off, SSL Full, Always Use HTTPS on. Edit the Worker in the dashb
 `https://app.grateful.gg/...` link into the KV namespace `short-links` (binding `LINKS`), which runs out a day after the call. A code that
 is unknown or has run out goes to the Bubbles page. The `/b/` folder name is taken: never make a share page called `b`.
 Uploaded through the Cloudflare API with the binding, compatibility date 2026-12-02 and logs on; the route is unchanged.
+
+## Vision boards and the Welcome card (2026-12-28)
+
+`grateful.gg/ai/vision/<token>/` is answered by the Worker (no folder in this repo): the board's own card, "Max's 2027
+Vision Board", its word for the year, and a picture of the board drawn by the card service
+(`grateful-edge.gigi-grateful.workers.dev/vision/<token>/og.jpg?v=<version>`). The app's edge finds it for
+app.grateful.gg/ai/vision/<token>, so every board link Gigi texts shows that person's board.
+`og-default.jpg` (every app page without a card of its own) is the square Welcome to the Oasis picture (the iPhone app's
+icon); WhatsApp's fetcher gets `og-default-wide.jpg`.

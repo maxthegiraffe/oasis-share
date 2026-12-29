@@ -13,6 +13,69 @@
 //
 // Route: grateful.gg/*  (request limit failure mode: fail open)
 
+// A 2027 vision board's link preview (Max, 2026-12-28: "lets make sure each person gets a personalized thumbnail"). The
+// board lives at app.grateful.gg/ai/vision/<token>; the app's edge looks for its card at grateful.gg/ai/vision/<token>/
+// (oasis-stack apps/staging-edge/lib/link-preview.ts), and this answers it: "Max's 2027 Vision Board", their word for the
+// year, and a picture of their board drawn by the card service (grateful-edge, /vision/<token>/og.jpg; the address carries
+// the board's version, so a changed board is drawn again). A slow or failed lookup still answers, without the name.
+//
+// The basic Oasis picture (Max, 2026-12-28: "update that basic image for the oasis to the new one that says welcome to the
+// oasis"): /og-default.jpg is the square Welcome to the Oasis card; WhatsApp's fetcher gets its wide copy.
+const VISION = /^\/ai\/vision\/([a-f0-9]{24})\/?$/;
+const CARDS = "https://grateful-edge.gigi-grateful.workers.dev";
+const APP = "https://app.grateful.gg";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const firstName = (s) => String(s || "").trim().split(/\s+/)[0].slice(0, 16);
+const owns = (n) => (/s$/i.test(n) ? `${n}'` : `${n}'s`);
+// the same version the card service checks (grateful-edge src/vision-card.mjs boardVersion): keep the two in step
+function boardVersion(b) {
+  const goals = (Array.isArray(b && b.goals) ? b.goals : []).slice(0, 12);
+  const s = [b.name, b.partner, b.word, b.palette, b.couple ? 1 : 0, ...goals.map((g) => `${(g && g.part) || ""}:${(g && g.image_url) || ""}`)].join("|");
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+async function visionBoard(token, ctx) {
+  const key = new Request(`https://edge.internal/vision/${token}`);
+  const hit = await caches.default.match(key);
+  if (hit) return hit.json();
+  const b = await fetch(`${APP}/functions/visionBoard`, {
+    method: "POST", headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0 (Macintosh) GratefulGG/1.0" },
+    body: JSON.stringify({ action: "get", token }), signal: AbortSignal.timeout(650),
+  }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!b || !b.ok || !Array.isArray(b.goals)) return null;
+  ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(b), { headers: { "cache-control": "max-age=60" } })));
+  return b;
+}
+async function visionCard(token, ctx) {
+  const b = await visionBoard(token, ctx);
+  const n = b ? firstName(b.name) : "", p = b ? firstName(b.partner) : "";
+  const title = b && b.couple && n && p ? `${n} & ${owns(p)} 2027 Vision Board` : n && n !== "Your" && n !== "My" ? `${owns(n)} 2027 Vision Board` : "A 2027 Vision Board";
+  const word = b && b.word ? String(b.word).slice(0, 40) : "";
+  const desc = word ? `Word for the year: ${word} · Made with Gigi on the Oasis` : "Made with Gigi on the Oasis";
+  const img = `${CARDS}/vision/${token}/og.jpg${b ? `?v=${boardVersion(b)}` : ""}`;
+  const app = `${APP}/ai/vision/${token}`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${esc(img)}">
+<meta property="og:image:secure_url" content="${esc(img)}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1080">
+<meta property="og:image:height" content="1080">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${esc(img)}">
+<link rel="canonical" href="${esc(app)}">
+<meta http-equiv="refresh" content="0;url=${esc(app)}">
+</head><body><a href="${esc(app)}">${esc(title)}</a></body></html>`;
+  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": b ? "public, max-age=60" : "no-store", "x-robots-tag": "noindex" } });
+}
+
 const WIDE_W = "1200";
 const WIDE_H = "630";
 const SHORT = /^\/b\/([a-z0-9]{6,12})\/?$/i;
@@ -30,8 +93,12 @@ export default {
     ctx.passThroughOnException();
     const short = SHORT.exec(new URL(request.url).pathname);
     if (short && (request.method === "GET" || request.method === "HEAD")) return shortLink(short[1], env);
-    const res = await fetch(request);
+    const path = new URL(request.url).pathname;
     const ua = request.headers.get("user-agent") || "";
+    const vision = VISION.exec(path);
+    if (vision && (request.method === "GET" || request.method === "HEAD")) return visionCard(vision[1], ctx);
+    if (path === "/og-default.jpg" && /whatsapp/i.test(ua)) return fetch(new Request(new URL("/og-default-wide.jpg", request.url), request));
+    const res = await fetch(request);
     if (!/whatsapp/i.test(ua) || request.method !== "GET") return res;
     if (!(res.headers.get("content-type") || "").includes("text/html")) return res;
 
