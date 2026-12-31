@@ -30,3 +30,11 @@ Vision Board", its word for the year, and a picture of the board drawn by the ca
 app.grateful.gg/ai/vision/<token>, so every board link Gigi texts shows that person's board.
 `og-default.jpg` (every app page without a card of its own) is the square Welcome to the Oasis picture (the iPhone app's
 icon); WhatsApp's fetcher gets `og-default-wide.jpg`.
+
+## Personal page links (2026-12-30)
+
+`grateful.gg/p/<code>` is a Giraffe's own link to their page: their card (their photo, their name, drawn on this Mac and
+kept in Oasis storage under an unguessable name) and a redirect to their claim link. The script that mints them writes
+`p:<code>` -> `{ to, img, wide, title, desc }` into `short-links` (LINKS). Nothing about them is in this repo (it is public).
+Only `https://app.grateful.gg/claim/` is followed and only Oasis storage pictures are shown; an unknown code gets the plain
+Oasis card and goes to the Oasis. Never make a share page called `p`.

@@ -76,6 +76,42 @@ async function visionCard(token, ctx) {
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": b ? "public, max-age=60" : "no-store", "x-robots-tag": "noindex" } });
 }
 
+// A Giraffe's own page link (Max, 2026-12-18: "we always want to send their personal link & sharing thumbnail"; 2026-12-30
+// launch plan). grateful.gg/p/<code> shows their own card (their photo, their name) and goes on to their claim link. The
+// card and the claim link never live in this public repo: a script writes `p:<code>` -> { to, img, wide, title, desc } into
+// the same "short-links" KV (LINKS). Only an app.grateful.gg/claim/ link is followed and only our own storage pictures are
+// shown; anything else (an unknown code included) gets the plain Oasis card and goes to the Oasis.
+const PAGE_LINK = /^\/p\/([a-z0-9]{8,16})\/?$/i;
+const OUR_PICS = "https://axysrawypndwfzruqkdh.supabase.co/storage/v1/object/public/";
+async function pageLink(code, env, ua) {
+  let v = null;
+  try { v = JSON.parse((await env.LINKS.get(`p:${code.toLowerCase()}`)) || "null"); } catch (e) { console.error("page link", e && e.message); }
+  const to = v && typeof v.to === "string" && v.to.startsWith(`${APP}/claim/`) ? v.to : APP;
+  const pic = (u) => (typeof u === "string" && u.startsWith(OUR_PICS) ? u : "");
+  const wa = /whatsapp/i.test(ua);
+  const own = (wa && pic(v && v.wide)) || pic(v && v.img);
+  const img = own || `https://grateful.gg/og-default${wa ? "-wide" : ""}.jpg`;
+  const [w, h] = wa && (!own || own === pic(v && v.wide)) ? [WIDE_W, WIDE_H] : ["1080", "1080"];
+  const title = (v && v.title ? String(v.title) : "The Oasis").slice(0, 90), desc = (v && v.desc ? String(v.desc) : "").slice(0, 200);
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+${desc ? `<meta name="description" content="${esc(desc)}">\n<meta property="og:description" content="${esc(desc)}">\n<meta name="twitter:description" content="${esc(desc)}">` : ""}
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:image" content="${esc(img)}">
+<meta property="og:image:secure_url" content="${esc(img)}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="${w}">
+<meta property="og:image:height" content="${h}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:image" content="${esc(img)}">
+<meta http-equiv="refresh" content="0;url=${esc(to)}">
+</head><body><a href="${esc(to)}">${esc(title)}</a></body></html>`;
+  return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store", "referrer-policy": "no-referrer", "x-robots-tag": "noindex" } });
+}
+
 const WIDE_W = "1200";
 const WIDE_H = "630";
 const SHORT = /^\/b\/([a-z0-9]{6,12})\/?$/i;
@@ -95,6 +131,8 @@ export default {
     if (short && (request.method === "GET" || request.method === "HEAD")) return shortLink(short[1], env);
     const path = new URL(request.url).pathname;
     const ua = request.headers.get("user-agent") || "";
+    const pl = PAGE_LINK.exec(path);
+    if (pl && (request.method === "GET" || request.method === "HEAD")) return pageLink(pl[1], env, ua);
     const vision = VISION.exec(path);
     if (vision && (request.method === "GET" || request.method === "HEAD")) return visionCard(vision[1], ctx);
     if (path === "/og-default.jpg" && /whatsapp/i.test(ua)) return fetch(new Request(new URL("/og-default-wide.jpg", request.url), request));
