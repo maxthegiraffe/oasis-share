@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-30T19:43:08.121287Z",
+ "updated_at": "2026-12-31T19:58:49.181717Z",
  "channels": {
   "instagram": {
    "name": "Instagram",
@@ -185,11 +185,27 @@
    "url": "https://www.youtube.com/@gratefulgiraffes",
    "posts": [
     {
+     "url": "https://www.youtube.com/shorts/j5kuIPZDSs0",
+     "thumb": "https://i.ytimg.com/vi/j5kuIPZDSs0/hqdefault.jpg",
+     "caption": "Start 2027 with a breath #breathwork 🫁🦒",
+     "at": "2026-12-31T19:21:13+00:00",
+     "views": 262,
+     "video": true
+    },
+    {
+     "url": "https://www.youtube.com/shorts/4csoG2VXfbk",
+     "thumb": "https://i.ytimg.com/vi/4csoG2VXfbk/hqdefault.jpg",
+     "caption": "Sacred geometry #breathwork",
+     "at": "2026-12-30T20:08:05+00:00",
+     "views": 1040,
+     "video": true
+    },
+    {
      "url": "https://www.youtube.com/shorts/kHslDBh2i-s",
      "thumb": "https://i.ytimg.com/vi/kHslDBh2i-s/hqdefault.jpg",
      "caption": "Giraffe #breathwork",
      "at": "2026-12-28T21:07:53+00:00",
-     "views": 899,
+     "views": 931,
      "video": true
     },
     {
@@ -197,7 +213,7 @@
      "thumb": "https://i.ytimg.com/vi/At9T1BZrsQc/hqdefault.jpg",
      "caption": "Breathwork with #blitzen",
      "at": "2026-12-24T21:20:25+00:00",
-     "views": 1350,
+     "views": 1353,
      "video": true
     },
     {
@@ -205,7 +221,7 @@
      "thumb": "https://i.ytimg.com/vi/vKt5oAAlHPI/hqdefault.jpg",
      "caption": "Giraffe Power Breath #breathwork #healing",
      "at": "2026-12-23T19:27:56+00:00",
-     "views": 5491,
+     "views": 5503,
      "video": true
     },
     {
@@ -229,7 +245,7 @@
      "thumb": "https://i.ytimg.com/vi/PhBaRhZuadc/hqdefault.jpg",
      "caption": "Catch the party if you can 💃🦒",
      "at": "2026-12-21T20:29:58+00:00",
-     "views": 1015,
+     "views": 1016,
      "video": true
     },
     {
@@ -237,27 +253,11 @@
      "thumb": "https://i.ytimg.com/vi/zcaqP7H6EtA/hqdefault.jpg",
      "caption": "Lotus Breath 🧬🫁 #lotus s",
      "at": "2026-12-19T21:47:43+00:00",
-     "views": 2290,
-     "video": true
-    },
-    {
-     "url": "https://www.youtube.com/shorts/puIqvnBNWKc",
-     "thumb": "https://i.ytimg.com/vi/puIqvnBNWKc/hqdefault.jpg",
-     "caption": "Which is your favorite?",
-     "at": "2026-12-16T18:02:26+00:00",
-     "views": 2501,
-     "video": true
-    },
-    {
-     "url": "https://www.youtube.com/shorts/Nllx4BM1qzI",
-     "thumb": "https://i.ytimg.com/vi/Nllx4BM1qzI/hqdefault.jpg",
-     "caption": "Savanna #breathwork",
-     "at": "2026-12-15T20:29:26+00:00",
-     "views": 854,
+     "views": 2291,
      "video": true
     }
    ],
-   "updated_at": "2026-12-30T19:43:08.121142Z"
+   "updated_at": "2026-12-31T19:58:49.181565Z"
   }
  }
 }
